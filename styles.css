@@ -935,6 +935,53 @@ textarea.korean-editor:focus, input.korean-input:focus {
   font-weight: 600;
   color: var(--accent);
 }
+/* Collapsible Handbook sections */
+.hb-accordion { padding: 0; overflow: hidden; }
+.hb-acc-sum {
+  list-style: none;
+  cursor: pointer;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hb-acc-sum::-webkit-details-marker { display: none; }
+.hb-acc-sum h2 { margin: 0; font-size: 17px; letter-spacing: -0.015em; }
+.hb-acc-sum > div > span { font-size: 12.5px; color: var(--text-muted); }
+.hb-acc-sum::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-right: 1.9px solid var(--text-muted);
+  border-bottom: 1.9px solid var(--text-muted);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.16s ease;
+  flex-shrink: 0;
+}
+.hb-accordion[open] .hb-acc-sum::after { transform: rotate(-135deg) translateY(-1px); }
+.hb-acc-sum:hover { background: var(--surface-alt); }
+.hb-acc-body {
+  padding: 4px 20px 20px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.phrase-group + .phrase-group { margin-top: 18px; }
+.phrase-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.phrase-ex {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.45;
+  opacity: 0.9;
+}
 
 /* Style comparison table */
 .style-table-wrap { overflow-x: auto; }
