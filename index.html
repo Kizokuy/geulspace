@@ -274,8 +274,15 @@
       </div>
       <div class="field">
         <label for="aiModel">Модель</label>
-        <input id="aiModel" type="text" placeholder="gemini-2.5-flash" />
-        <div class="field-hint">Например: <code>gemini-2.5-flash</code> или <code>gpt-4o-mini</code>.</div>
+        <input id="aiModel" type="text" list="aiModelPresets" placeholder="gemini-helium" />
+        <datalist id="aiModelPresets">
+          <option value="gemini-helium">Gemini Helium — баланс скорости и качества (рекомендуется)</option>
+          <option value="gemini-4-neon">Gemini 4 Neon — максимальное качество проверки и быстро</option>
+          <option value="gemini-4-carbon">Gemini 4 Carbon — самый глубокий разбор</option>
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite — максимально быстро и экономно</option>
+          <option value="gpt-4o-mini">OpenAI gpt-4o-mini</option>
+        </datalist>
+        <div class="field-hint">Рекомендуем <code>gemini-helium</code> (по умолчанию) или <code>gemini-4-neon</code> для максимально строгого разбора TOPIK II.</div>
       </div>
       <div class="field" id="aiEndpointField" style="display:none">
         <label for="aiEndpoint">URL Endpoint</label>
