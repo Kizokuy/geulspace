@@ -7,14 +7,18 @@ window.GeulAI = (function () {
   const DEFAULT_SETTINGS = {
     provider: 'gemini', // 'gemini' | 'openai'
     apiKey: '',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-helium',
     endpoint: 'https://api.openai.com/v1/chat/completions'
   };
 
   function getSettings() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      return { ...DEFAULT_SETTINGS, ...saved };
+      const merged = { ...DEFAULT_SETTINGS, ...saved };
+      if (/^gemini-(2\.5|2\.0|1\.5)/.test(merged.model || '')) {
+        merged.model = 'gemini-helium';
+      }
+      return merged;
     } catch {
       return { ...DEFAULT_SETTINGS };
     }
@@ -187,7 +191,7 @@ ${typeof task.modelAnswer === 'string' ? task.modelAnswer : `㉠ ${task.modelAns
     const prompt = buildPrompt(task, answer);
 
     if (settings.provider === 'gemini') {
-      const model = (settings.model || 'gemini-2.5-flash').trim();
+      const model = (settings.model || 'gemini-helium').trim();
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey.trim())}`;
       const res = await fetch(url, {
         method: 'POST',
