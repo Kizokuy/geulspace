@@ -1788,3 +1788,28 @@ body.auth-entering main.app-main {
 input[type="range"] { accent-color: var(--accent); }
 /* Mask API key visually without triggering browser password-manager heuristics */
 .secret-input { -webkit-text-security: disc; }
+
+/* Subtle pulsing dot for newly updated sections (auto-expires & dismissible) */
+.has-new-dot { position: relative; }
+.has-new-dot::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold, #c58b2b);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--surface) 88%, transparent), 0 0 8px rgba(197, 139, 43, 0.55);
+  pointer-events: none;
+  animation: newDotPulse 2.4s ease-in-out infinite;
+}
+.topik-hub-card.has-new-dot::after { top: 10px; right: 10px; width: 8px; height: 8px; }
+.tab-btn.has-new-dot::after { top: 7px; right: 24%; width: 6px; height: 6px; }
+@keyframes newDotPulse {
+  0%, 100% { opacity: 0.72; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.18); box-shadow: 0 0 0 2px color-mix(in srgb, var(--surface) 88%, transparent), 0 0 12px rgba(197, 139, 43, 0.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .has-new-dot::after { animation: none; opacity: 0.95; }
+}
