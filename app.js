@@ -51,6 +51,7 @@
     grammarCategory: 'all',
     grammarPage: 1,
     hanjaPage: 1,
+    hanjaGrade: 'curated',
     hanjaDbPage: 1,
     hanjaDbHits: [],
     selectedHanja: hanjaSeed[0]?.hanja || null,
@@ -171,9 +172,14 @@
   }
 
   function updateAiIndicator() {
+    const configured = Boolean(window.GeulAI?.isConfigured());
     const dot = document.getElementById('aiDot');
-    if (!dot) return;
-    dot.classList.toggle('online', window.GeulAI.isConfigured());
+    if (dot) dot.classList.toggle('online', configured);
+    const lbl = document.getElementById('aiProfileStatus');
+    if (lbl) {
+      const s = window.GeulAI?.getSettings ? window.GeulAI.getSettings() : null;
+      lbl.textContent = configured ? `Активен · ${s?.model || 'Gemini'}` : 'Ключ не настроен';
+    }
   }
 
   function updateHomeStats() {
@@ -1468,6 +1474,54 @@
       }
     }
 
+    const grade = state.hanjaGrade || 'curated';
+    document.querySelectorAll('#hanjaGradeFilters .pill').forEach((p) => {
+      p.classList.toggle('active', p.dataset.hgrade === grade);
+    });
+
+    if (grade !== 'curated' && !q && window.GeulDictDB?.browseCatalog) {
+      const grid = document.getElementById('hanjaGrid');
+      const pager = document.getElementById('hanjaPager');
+      if (!grid) return;
+      if (!renderHanja._catalogCache) renderHanja._catalogCache = {};
+      const drawCatalog = (rows) => {
+        if (state.hanjaGrade !== grade) return;
+        const PER_PAGE = 24;
+        const totalPages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+        if (state.hanjaPage > totalPages) state.hanjaPage = totalPages;
+        if (state.hanjaPage < 1) state.hanjaPage = 1;
+        const slice = rows.slice((state.hanjaPage - 1) * PER_PAGE, state.hanjaPage * PER_PAGE);
+        grid.innerHTML = slice.map((r) => `
+          <div class="hanja-card" data-db-idx-char="${escapeHtml(r.hanja)}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px">
+              <div class="hanja-big">${escapeHtml(r.hanja)}</div>
+              ${r.level ? `<span class="badge badge-accent" style="font-size:10px;padding:2px 6px">${escapeHtml(r.level)}</span>` : ''}
+            </div>
+            <div class="hanja-read ko">${escapeHtml(r.hangul || '')}</div>
+            <div class="hanja-mean">${escapeHtml(r.meaning || '')}</div>
+          </div>`).join('') || `<div class="card-subtle">В этом уровне нет записей (подождите загрузки базы).</div>`;
+        grid.querySelectorAll('[data-db-idx-char]').forEach((card, i) => {
+          card.addEventListener('click', () => openDbEntryModal(slice[i]));
+        });
+        renderPagination(pager, state.hanjaPage, totalPages, (pg) => {
+          state.hanjaPage = pg;
+          drawCatalog(rows);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      };
+      if (renderHanja._catalogCache[grade]) {
+        drawCatalog(renderHanja._catalogCache[grade]);
+      } else {
+        grid.innerHTML = `<div class="card-subtle" style="grid-column:1/-1">Загружаю иероглифы уровня ${escapeHtml(grade === 'all' ? 'Все' : grade)}…</div>`;
+        if (pager) pager.innerHTML = '';
+        window.GeulDictDB.browseCatalog(grade).then((rows) => {
+          renderHanja._catalogCache[grade] = rows;
+          drawCatalog(rows);
+        });
+      }
+      return;
+    }
+
     const list = hanjaSeed.filter((h) => {
       if (!q) return true;
       if (h.hanja.includes(q) || h.reading.includes(q) || h.meaning.toLowerCase().includes(q)) return true;
@@ -1686,7 +1740,10 @@
       if (state.view === 'practice') { renderTaskList(); renderWorkspace(); }
       showToast('Все черновики сброшены');
     });
-    document.getElementById('openAiModal').addEventListener('click', openAiModal);
+    document.getElementById('openAiModal')?.addEventListener('click', () => {
+      document.getElementById('authModal')?.classList.remove('open');
+      openAiModal();
+    });
     document.getElementById('openAiFromHome')?.addEventListener('click', openAiModal);
     document.getElementById('closeAiModal').addEventListener('click', closeAiModal);
     document.getElementById('cancelAiModal').addEventListener('click', closeAiModal);
@@ -1831,7 +1888,7 @@
       if (gateGoogleBtn) gateGoogleBtn.style.display = info?.checking ? 'none' : 'inline-flex';
 
       if (dot) dot.classList.toggle('online', Boolean(info?.signedIn));
-      if (lbl) lbl.textContent = info?.signedIn ? 'В сети' : 'Аккаунт';
+      if (lbl) lbl.textContent = 'Профиль';
       if (box) box.style.display = info?.signedIn ? 'flex' : 'none';
       if (emailEl) emailEl.textContent = info?.email || '';
       if (gBtn) gBtn.style.display = info?.signedIn ? 'none' : '';
@@ -2335,6 +2392,17 @@
     document.getElementById('hanjaSearch').addEventListener('input', () => {
       clearTimeout(hanjaDebounce);
       hanjaDebounce = setTimeout(renderHanja, 120);
+    });
+    document.querySelectorAll('#hanjaGradeFilters .pill').forEach((p) => {
+      p.addEventListener('click', () => {
+        state.hanjaGrade = p.dataset.hgrade || 'curated';
+        state.hanjaPage = 1;
+        if (state.hanjaGrade !== 'curated') {
+          const hs = document.getElementById('hanjaSearch');
+          if (hs && hs.value) hs.value = '';
+        }
+        renderHanja();
+      });
     });
     const hanjaModal = document.getElementById('hanjaModal');
     const closeHanjaBtn = document.getElementById('closeHanjaModal');
