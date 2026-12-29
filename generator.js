@@ -179,7 +179,7 @@ window.GeulGenerator = (function () {
         points: 30,
         minChars: 200,
         maxChars: 300,
-        level: 'TOPIK II · 4–5급',
+        level: 'TOPIK II · 실전',
         title: base.title,
         subtitle: 'Сгенерированный график (200–300자)',
         promptPlain: `다음을 참고하여 ‘${base.chartTitle}’에 대한 글을 200~300자로 쓰십시오. 단, 글의 제목을 쓰지 마십시오.`,
@@ -223,7 +223,7 @@ window.GeulGenerator = (function () {
         points: 50,
         minChars: 600,
         maxChars: 700,
-        level: 'TOPIK II · 5–6급',
+        level: 'TOPIK II · 실전',
         title: pick.title,
         subtitle: 'Эссе-рассуждение (600–700자)',
         promptPlain: pick.prompt,
@@ -247,7 +247,7 @@ window.GeulGenerator = (function () {
         sourceTag: '🎲',
         type: '51',
         points: 10,
-        level: 'TOPIK II · 3–4급',
+        level: 'TOPIK II · 실전',
         title: 'Объявление о потере зонта в библиотеке',
         subtitle: 'Официальное объявление (-습니다 / -십시오)',
         promptHtml: `학생 여러분께 안내 말씀드립니다.\n어제 저녁 중앙 도서관 3층 열람실 앞에서 검은색 우산을 ( <span class="blank-chip">㉠</span> ).\n우산 손잡이에는 파란색 이름표가 붙어 있습니다.\n혹시 이 우산을 찾으시는 분은 1층 안내 데스크로 ( <span class="blank-chip">㉡</span> ).\n감사합니다.`,
@@ -268,7 +268,7 @@ window.GeulGenerator = (function () {
       sourceTag: '🎲',
       type: '52',
       points: 10,
-      level: 'TOPIK II · 4급',
+      level: 'TOPIK II · 실전',
       title: 'Почему важна разминка перед спортом',
       subtitle: 'Объяснительный текст (-ㄴ다/는다)',
       promptHtml: `운동을 시작하기 전에 가벼운 스트레칭을 하는 것은 매우 중요하다.\n갑자기 격렬한 운동을 하면 근육이 놀라 ( <span class="blank-chip">㉠</span> ).\n반면에 준비 운동으로 몸의 온도를 서서히 높여 주면 유연성이 좋아진다.\n따라서 부상을 예방하고 운동 효과를 높이기 위해서는 ( <span class="blank-chip">㉡</span> ).`,
@@ -283,11 +283,11 @@ window.GeulGenerator = (function () {
     };
   }
 
-  function buildGenerationPrompt(type, topic, level) {
+  function buildGenerationPrompt(type, topic) {
     const topicLine = topic ? `Тема: ${topic}` : 'Тема: выбери современную, актуальную для экзамена TOPIK II тему (общество, технологии, экология, работа, образование, здоровье, культура).';
-    const baseRules = `Сгенерируй ОДНО совершенно новое экзаменационное задание TOPIK II 쓰기 Q${type} в строгом соответствии с современными стандартами NIIED (국립국제교육원).
+    const baseRules = `Сгенерируй ОДНО реальное экзаменационное задание TOPIK II 쓰기 Q${type} БЕЗ каких-либо облегчений, в полном соответствии с официальными стандартами и сложностью единого экзамена NIIED (국립국제교육원).
+Не разделяй задание на уровни — создай аутентичный вариант как в настоящем экзаменационном буклете TOPIK II.
 ${topicLine}
-Уровень сложности: ${level}.
 ВАЖНО: Верни ТОЛЬКО валидный JSON (без markdown-ограждений \`\`\`, без пояснений вне JSON).`;
 
     if (type === '51') {
@@ -373,13 +373,13 @@ ${topicLine}
     return JSON.parse(cleaned.slice(start, end + 1));
   }
 
-  async function generateWithAI({ type, topic, level }) {
+  async function generateWithAI({ type, topic }) {
     const settings = window.GeulAI.getSettings();
     if (!settings.apiKey || !settings.apiKey.trim()) {
       throw new Error('Для ИИ-генерации нужен API-ключ (кнопка «ИИ-проверка» вверху), либо нажмите «Офлайн-генератор».');
     }
 
-    const prompt = buildGenerationPrompt(type, topic, level);
+    const prompt = buildGenerationPrompt(type, topic);
     let rawText = '';
 
     if (settings.provider === 'gemini') {
@@ -432,7 +432,7 @@ ${topicLine}
       sourceTag: '✨',
       type: String(type),
       points: ptsMap[type] || 10,
-      level,
+      level: 'TOPIK II · 실전',
       title: parsed.title || `Сгенерированное Q${type}`,
       subtitle: parsed.subtitle || `TOPIK II · Q${type}`,
       promptPlain: parsed.promptPlain || '',
