@@ -233,7 +233,9 @@
   function setView(viewName, opts = {}) {
     state.view = viewName;
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${viewName}`));
-    const navKey = (viewName === 'practice' || viewName === 'reading') ? 'topik' : viewName;
+    const navKey = (viewName === 'practice' || viewName === 'reading')
+      ? 'topik'
+      : (viewName === 'grammar' ? 'handbook' : viewName);
     document.querySelectorAll('.nav-btn, .tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === navKey));
     document.getElementById('openAuthModal')?.classList.toggle('active', viewName === 'profile');
 
@@ -2238,6 +2240,14 @@
     });
 
     renderFooterQuote(false);
+    document.querySelectorAll('#rulesTabs [data-rtab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.rtab;
+        document.querySelectorAll('#rulesTabs [data-rtab]').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.rules-tab-panel').forEach((p) => p.classList.toggle('active', p.id === `rulesPanel-${tab}`));
+      });
+    });
+
     document.getElementById('topikListeningBtn')?.addEventListener('click', () => {
       showToast('Раздел 듣기 (Аудирование) скоро появится!');
     });
