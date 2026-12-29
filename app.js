@@ -818,22 +818,29 @@
   }
 
   function renderEtymCard(targetEl, hanjaChar) {
-    if (!targetEl || !window.GeulDictDB?.getEtymology || !hanjaChar || hanjaChar.length !== 1) return;
-    window.GeulDictDB.getEtymology(hanjaChar).then((et) => {
-      if (!et) return;
-      const typeLabel = et.type === 'ideographic' ? 'Идеограмма (смысл из частей)'
-        : et.type === 'pictographic' ? 'Пиктограмма (рисунок)'
-        : et.type === 'pictophonetic' ? 'Фоносемантический (смысл + звук)'
-        : et.type;
-      const dec = formatDecomposition(et.decomposition);
-      const hintKey = (et.hint || '').trim().toLowerCase();
-      const hintRu = HINT_RU_MAP[hintKey] || '';
-      const hintLine = hintRu
-        ? `Смысловая часть: ${hintRu}`
-        : (et.hint || '');
-
-      targetEl.innerHTML = `
-        <div class="card-subtle" style="margin-bottom:12px">
+    if (!targetEl || !hanjaChar || hanjaChar.length !== 1) return;
+    Promise.all([
+      window.GeulDictDB?.getEtymology ? window.GeulDictDB.getEtymology(hanjaChar) : null,
+      window.GeulDictDB?.getCharMeta ? window.GeulDictDB.getCharMeta(hanjaChar) : null
+    ]).then(([et, meta]) => {
+      if (!et && !meta) return;
+      const parts = [];
+      if (meta && (meta.level || meta.strokes)) {
+        parts.push(`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+          ${meta.level ? `<span class="badge badge-gold">Уровень 한자: ${escapeHtml(meta.level)}</span>` : ''}
+          ${meta.strokes ? `<span class="badge badge-muted">${meta.strokes} черт</span>` : ''}
+        </div>`);
+      }
+      if (et) {
+        const typeLabel = et.type === 'ideographic' ? 'Идеограмма'
+          : et.type === 'pictographic' ? 'Пиктограмма'
+          : et.type === 'pictophonetic' ? 'Фоносемантический'
+          : et.type;
+        const dec = formatDecomposition(et.decomposition);
+        const hintKey = (et.hint || '').trim().toLowerCase();
+        const hintRu = HINT_RU_MAP[hintKey] || '';
+        const hintLine = hintRu ? `Смысловая часть: ${hintRu}` : (et.hint || '');
+        parts.push(`<div class="card-subtle" style="margin-bottom:10px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
             <span class="badge badge-accent">⚡ Этимология и структура (0 токенов)</span>
             ${typeLabel ? `<span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(typeLabel)}</span>` : ''}
@@ -846,7 +853,24 @@
             ${et.phonetic ? `<span class="badge badge-muted">Звук: <span class="hanja" style="color:var(--gold)">${escapeHtml(et.phonetic)}</span></span>` : ''}
           </div>
           ${hintLine ? `<div style="font-size:12.5px;color:var(--text-muted);font-style:italic">${escapeHtml(hintLine)}</div>` : ''}
-        </div>`;
+        </div>`);
+      }
+      if (meta?.words?.length) {
+        parts.push(`<div class="card-subtle" style="margin-bottom:10px">
+          <div style="font-size:12px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">Частые слова TOPIK / NIKL (${meta.words.length})</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:7px">
+            ${meta.words.map((w) => `
+              <div style="padding:7px 9px;border-radius:9px;background:var(--wongoji-bg);border:1px solid var(--border)">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px">
+                  <strong class="ko" style="color:var(--accent);font-size:13.5px">${escapeHtml(w[0])}</strong>
+                  <span class="hanja" style="color:var(--gold);font-size:12px">${escapeHtml(w[1])}</span>
+                </div>
+                ${w[2] || w[3] ? `<div class="ko" style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${escapeHtml(w[2] || '')}${w[3] ? ` <span class="badge badge-muted" style="font-size:10px;padding:1px 5px">${escapeHtml(w[3])}</span>` : ''}</div>` : ''}
+              </div>`).join('')}
+          </div>
+        </div>`);
+      }
+      targetEl.innerHTML = parts.join('');
     });
   }
 
@@ -934,19 +958,10 @@
       box.innerHTML = `<div class="card-subtle ai-markdown" style="font-size:13.5px"><div style="margin-bottom:6px"><span class="badge badge-ok">${escapeHtml(label)}</span></div>${window.GeulAI.renderMarkdown(md)}</div>`;
     };
 
-    // 1) Instant local cache check (0 tokens)
+    // Instant local cache check (0 tokens, zero Supabase DB load)
     const localCache = readHanjaCache();
     if (localCache[entry.hanja]) {
-      renderCachedNote(localCache[entry.hanja], '⚡ Из кэша (0 токенов)');
-    } else if (window.GeulAuth?.getSharedHanjaNote) {
-      // 2) Shared Supabase server cache check (0 tokens for ALL friends!)
-      window.GeulAuth.getSharedHanjaNote(entry.hanja).then((note) => {
-        if (!note?.ai_md) return;
-        const c = readHanjaCache();
-        c[entry.hanja] = note.ai_md;
-        writeHanjaCache(c);
-        renderCachedNote(note.ai_md, '☁️ Из общей базы (0 токенов)');
-      });
+      renderCachedNote(localCache[entry.hanja], '⚡ Из локального кэша (0 токенов)');
     }
 
     document.getElementById('dbModalAiBtn').addEventListener('click', async () => {
@@ -954,29 +969,11 @@
       const btn = document.getElementById('dbModalAiBtn');
       const cached = readHanjaCache()[entry.hanja];
       if (cached) {
-        renderCachedNote(cached, '⚡ Из кэша (0 токенов)');
+        renderCachedNote(cached, '⚡ Из локального кэша (0 токенов)');
         showToast('⚡ Уже есть в кэше (0 токенов)');
         return;
       }
-      // Check shared DB before spending tokens
-      if (window.GeulAuth?.getSharedHanjaNote) {
-        btn.disabled = true;
-        btn.textContent = '⏳ Ищу в базе…';
-        const shared = await window.GeulAuth.getSharedHanjaNote(entry.hanja);
-        if (shared?.ai_md) {
-          const c = readHanjaCache();
-          c[entry.hanja] = shared.ai_md;
-          writeHanjaCache(c);
-          renderCachedNote(shared.ai_md, '☁️ Из общей базы (0 токенов)');
-          btn.disabled = false;
-          btn.textContent = '✨ Объяснить с ИИ';
-          showToast('☁️ Найдено в общей базе (0 токенов)');
-          return;
-        }
-      }
       if (!window.GeulAI?.isConfigured()) {
-        btn.disabled = false;
-        btn.textContent = '✨ Объяснить с ИИ';
         modal.classList.remove('open');
         openAiModal();
         showToast('Добавьте API-ключ для объяснения иероглифов с ИИ');
@@ -996,11 +993,7 @@
         const c = readHanjaCache();
         c[entry.hanja] = txt;
         writeHanjaCache(c);
-        let sharedSaved = false;
-        if (window.GeulAuth?.saveSharedHanjaNote) {
-          sharedSaved = await window.GeulAuth.saveSharedHanjaNote(entry, txt);
-        }
-        renderCachedNote(txt, sharedSaved ? '✨ Сохранено в общую базу' : '✨ Сохранено локально');
+        renderCachedNote(txt, '✨ Сохранено локально (0 токенов при повторе)');
       } catch (err) {
         box.innerHTML = `<div class="check-item err">⚠️ ${escapeHtml(err.message || String(err))}</div>`;
       } finally {
