@@ -251,6 +251,9 @@
     if (viewName === 'grammar') {
       renderGrammar();
     }
+    if (viewName === 'reading') {
+      renderReadingList();
+    }
     if (viewName === 'hanja') {
       ensureServerDict();
       renderHanja();
@@ -271,6 +274,123 @@
   }
 
   let lastQuoteIdx = -1;
+  const readingList = window.GEUL_READING || [];
+  let activeReadingLevel = 'all';
+  function renderReadingList() {
+    const listWrap = document.getElementById('readingListWrap');
+    const detailWrap = document.getElementById('readingDetailView');
+    const grid = document.getElementById('readingGrid');
+    if (!grid || !listWrap || !detailWrap) return;
+    listWrap.style.display = 'block';
+    detailWrap.style.display = 'none';
+    const items = readingList.filter((r) => activeReadingLevel === 'all' || r.level === activeReadingLevel);
+    grid.innerHTML = items.map((r) => `
+      <button class="card reading-card" data-open-reading="${escapeHtml(r.id)}" type="button">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;width:100%">
+          <span class="badge badge-accent">${escapeHtml(r.level)}</span>
+          <span class="badge badge-muted">${escapeHtml(r.topic)} · ${r.questions.length} вопр.</span>
+        </div>
+        <div class="ko" style="font-size:16px;font-weight:700;margin-top:2px">${escapeHtml(r.titleKo)}</div>
+        <div style="font-size:12.5px;color:var(--text-muted)">${escapeHtml(r.titleRu)}</div>
+        <div style="font-size:11.5px;color:var(--accent);font-weight:600;margin-top:auto;padding-top:4px">${escapeHtml(r.format)} →</div>
+      </button>
+    `).join('');
+    grid.querySelectorAll('[data-open-reading]').forEach((btn) => {
+      btn.addEventListener('click', () => openReadingDetail(btn.dataset.openReading));
+    });
+  }
+  function openReadingDetail(id) {
+    const idx = readingList.findIndex((r) => r.id === id);
+    if (idx === -1) return;
+    const r = readingList[idx];
+    const listWrap = document.getElementById('readingListWrap');
+    const detailWrap = document.getElementById('readingDetailView');
+    if (!listWrap || !detailWrap) return;
+    listWrap.style.display = 'none';
+    detailWrap.style.display = 'block';
+
+    const prevR = idx > 0 ? readingList[idx - 1] : null;
+    const nextR = idx < readingList.length - 1 ? readingList[idx + 1] : null;
+    detailWrap.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <button class="btn btn-secondary btn-sm" id="readingBackBtn" type="button">← К текстам</button>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="badge badge-accent">${escapeHtml(r.level)}</span>
+            <span class="badge badge-muted">${escapeHtml(r.topic)}</span>
+            <button class="tts-btn" id="readingTtsBtn" type="button" title="Озвучить текст" aria-label="Озвучить текст">${ico('volume', 'ico-sm')}</button>
+          </div>
+        </div>
+        <h2 class="ko" style="margin:0 0 2px;font-size:20px">${escapeHtml(r.titleKo)}</h2>
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px">${escapeHtml(r.titleRu)}</div>
+
+        <div class="reading-passage ko">${escapeHtml(r.text)}</div>
+
+        ${r.grammarRefs?.length ? `
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px">
+            <span style="font-size:11.5px;color:var(--text-muted);font-weight:600">문법 в тексте:</span>
+            ${r.grammarRefs.map((gr) => `<button class="pill" data-read-grammar="${escapeHtml(gr.id)}" type="button">${escapeHtml(gr.pattern)}</button>`).join('')}
+          </div>` : ''}
+
+        ${r.vocab?.length ? `
+          <details class="mt-12" style="font-size:13px">
+            <summary style="cursor:pointer;font-weight:600;color:var(--accent)">Словарь текста (${r.vocab.length})</summary>
+            <div class="reading-vocab-list">
+              ${r.vocab.map((v) => `<div class="reading-vocab-item"><strong class="ko">${escapeHtml(v.ko)}</strong>${v.hanja ? ` <span class="hanja" style="font-size:11.5px;color:var(--text-muted)">(${escapeHtml(v.hanja)})</span>` : ''}<div style="color:var(--text-muted);font-size:12px">${escapeHtml(v.ru)}</div></div>`).join('')}
+            </div>
+          </details>` : ''}
+      </div>
+
+      <div class="card mt-16">
+        <h3 style="margin:0 0 10px;font-size:15px">Проверка понимания (${r.questions.length})</h3>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          ${r.questions.map((q, qi) => `
+            <div class="reading-q-block" data-rq-idx="${qi}">
+              <div class="ko" style="font-size:14px;font-weight:700;margin-bottom:8px">${qi + 1}. ${escapeHtml(q.prompt)}</div>
+              <div style="display:flex;flex-direction:column;gap:6px">
+                ${q.options.map((opt, oi) => `<button class="reading-opt ko" data-rq="${qi}" data-ro="${oi}" type="button">${['①','②','③','④'][oi]} ${escapeHtml(opt)}</button>`).join('')}
+              </div>
+              <div class="reading-explain" id="rqExplain-${qi}" style="display:none;margin-top:8px;font-size:12.5px;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border)"></div>
+            </div>`).join('')}
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap">
+          ${prevR ? `<button class="btn btn-ghost btn-sm" id="readingPrevBtn" type="button">← ${escapeHtml(prevR.titleKo)}</button>` : '<span></span>'}
+          ${nextR ? `<button class="btn btn-secondary btn-sm" id="readingNextBtn" type="button">${escapeHtml(nextR.titleKo)} →</button>` : ''}
+        </div>
+      </div>
+    `;
+
+    document.getElementById('readingBackBtn')?.addEventListener('click', renderReadingList);
+    document.getElementById('readingTtsBtn')?.addEventListener('click', (e) => speakKorean(r.text, e.currentTarget));
+    document.getElementById('readingPrevBtn')?.addEventListener('click', () => openReadingDetail(prevR.id));
+    document.getElementById('readingNextBtn')?.addEventListener('click', () => openReadingDetail(nextR.id));
+    detailWrap.querySelectorAll('[data-read-grammar]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setView('grammar');
+        openGrammarDetail(btn.dataset.readGrammar);
+      });
+    });
+    detailWrap.querySelectorAll('[data-rq]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.rq);
+        const oi = Number(btn.dataset.ro);
+        const q = r.questions[qi];
+        const block = btn.closest('.reading-q-block');
+        block.querySelectorAll('.reading-opt').forEach((b, bi) => {
+          b.disabled = true;
+          if (bi === q.answer) b.classList.add('correct');
+          else if (bi === oi && oi !== q.answer) b.classList.add('wrong');
+        });
+        const exp = document.getElementById(`rqExplain-${qi}`);
+        if (exp) {
+          exp.style.display = 'block';
+          exp.innerHTML = `<strong style="color:${oi === q.answer ? 'var(--ok)' : 'var(--err)'}">${oi === q.answer ? 'Верно!' : 'Неверно.'}</strong> ${escapeHtml(q.explainRu)}`;
+        }
+      });
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function renderFooterQuote(animate = false) {
     const quotes = window.GEUL_QUOTES || [];
     const footer = document.getElementById('quoteFooter');
@@ -2107,6 +2227,15 @@
     updateHomeStats();
     initSW();
     renderDailySpotlight();
+    document.querySelectorAll('#readingLevelFilters .pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#readingLevelFilters .pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeReadingLevel = btn.dataset.rlevel;
+        renderReadingList();
+      });
+    });
+
     renderFooterQuote(false);
     document.getElementById('quoteFooter')?.addEventListener('click', () => renderFooterQuote(true));
     document.getElementById('quoteFooterTts')?.addEventListener('click', (e) => {
