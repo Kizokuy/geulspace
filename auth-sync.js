@@ -328,6 +328,17 @@ window.GeulAuth = (function () {
     });
   }
 
+  function estimatePayloadBytes(payload) {
+    try {
+      const compact = compactPayload(payload || {});
+      const json = JSON.stringify(compact);
+      if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(json).length;
+      return json.length;
+    } catch {
+      return 0;
+    }
+  }
+
   return {
     getConfig,
     saveConfig,
@@ -339,6 +350,7 @@ window.GeulAuth = (function () {
     signOut,
     pullState,
     schedulePush,
+    estimatePayloadBytes,
     listWhitelist,
     addWhitelistEmail,
     removeWhitelistEmail
