@@ -48,9 +48,9 @@
 body.dark {
   color-scheme: dark;
   --bg: #0c1214;
-  --bg-accent-1: rgba(45, 134, 148, 0.18);
-  --bg-accent-2: rgba(212, 150, 74, 0.11);
-  --bg-accent-3: rgba(64, 140, 122, 0.12);
+  --bg-accent-1: rgba(58, 92, 96, 0.12);
+  --bg-accent-2: rgba(206, 156, 86, 0.10);
+  --bg-accent-3: rgba(68, 108, 96, 0.10);
   --surface: rgba(20, 29, 33, 0.86);
   --surface-solid: #162024;
   --surface-alt: rgba(28, 40, 45, 0.82);
@@ -61,9 +61,9 @@ body.dark {
   --text-muted: #98a8ab;
   --border: rgba(185, 215, 218, 0.12);
   --border-strong: rgba(185, 215, 218, 0.24);
-  --accent: #66b8b2;
-  --accent-hover: #83ccc6;
-  --accent-soft: rgba(102, 184, 178, 0.16);
+  --accent: #7ea39e;
+  --accent-hover: #9bb8b4;
+  --accent-soft: rgba(126, 163, 158, 0.14);
   --gold: #dfb060;
   --gold-soft: rgba(223, 176, 96, 0.15);
   --terracotta: #df8067;
@@ -1751,3 +1751,4 @@ body.auth-entering main.app-main {
 /* Unified Rules Hub tabs */
 .rules-tab-panel { display: none; }
 .rules-tab-panel.active { display: block; animation: fadeUp 0.24s ease both; }
+input[type="range"] { accent-color: var(--accent); }
