@@ -770,6 +770,32 @@
     }
   }
 
+  function renderEtymCard(targetEl, hanjaChar) {
+    if (!targetEl || !window.GeulDictDB?.getEtymology || !hanjaChar || hanjaChar.length !== 1) return;
+    window.GeulDictDB.getEtymology(hanjaChar).then((et) => {
+      if (!et) return;
+      const typeLabel = et.type === 'ideographic' ? 'Идеограмма (смысл из частей)'
+        : et.type === 'pictographic' ? 'Пиктограмма (рисунок)'
+        : et.type === 'pictophonetic' ? 'Фоносемантический (смысл + звук)'
+        : et.type;
+      targetEl.innerHTML = `
+        <div class="card-subtle" style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+            <span class="badge badge-accent">⚡ Этимология и структура (0 токенов)</span>
+            ${typeLabel ? `<span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(typeLabel)}</span>` : ''}
+          </div>
+          ${et.def ? `<div style="font-size:13.5px;margin-bottom:6px"><strong>Значение (EN):</strong> ${escapeHtml(et.def)}</div>` : ''}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;margin-bottom:${et.hint ? '6px' : '0'}">
+            ${et.radical ? `<span class="badge badge-muted">Ключ: <span class="hanja" style="color:var(--gold)">${escapeHtml(et.radical)}</span></span>` : ''}
+            ${et.decomposition ? `<span class="badge badge-muted">Структура: <span class="hanja">${escapeHtml(et.decomposition)}</span></span>` : ''}
+            ${et.semantic ? `<span class="badge badge-muted">Смысл: <span class="hanja" style="color:var(--accent)">${escapeHtml(et.semantic)}</span></span>` : ''}
+            ${et.phonetic ? `<span class="badge badge-muted">Звук: <span class="hanja" style="color:var(--gold)">${escapeHtml(et.phonetic)}</span></span>` : ''}
+          </div>
+          ${et.hint ? `<div style="font-size:12.5px;color:var(--text-muted);font-style:italic">${escapeHtml(et.hint)}</div>` : ''}
+        </div>`;
+    });
+  }
+
   function openHanjaModal(hanjaChar) {
     const modal = document.getElementById('hanjaModal');
     const body = document.getElementById('hanjaModalBody');
@@ -780,7 +806,8 @@
     state.selectedHanja = active.hanja;
     title.innerHTML = `<span class="hanja" style="font-size:22px;color:var(--gold)">${escapeHtml(active.hanja)}</span> · <span class="ko">${escapeHtml(active.reading)}</span>`;
     body.innerHTML = `
-      <p style="margin:0 0 14px;color:var(--text-muted);font-size:14.5px">${escapeHtml(active.meaning)}</p>
+      <p style="margin:0 0 12px;color:var(--text-muted);font-size:14.5px">${escapeHtml(active.meaning)}</p>
+      <div id="curatedEtymBox"></div>
       <div class="grid-2" style="gap:10px">
         ${active.words.map((w) => `
           <div class="card-subtle">
@@ -798,6 +825,7 @@
       </div>
     `;
     modal.classList.add('open');
+    renderEtymCard(document.getElementById('curatedEtymBox'), active.hanja);
     document.getElementById('hanjaModalCloseBtn').addEventListener('click', () => modal.classList.remove('open'));
     document.getElementById('hanjaModalSrsBtn').addEventListener('click', () => {
       modal.classList.remove('open');
@@ -829,6 +857,7 @@
         <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px">훈음 (чтение и значение)</div>
         <div class="ko" style="font-size:15.5px;font-weight:600">${escapeHtml(entry.meaning || emptyHint)}</div>
       </div>
+      <div id="dbEtymBox"></div>
       <div id="dbModalExtra"></div>
       <div id="dbModalAiBox" style="margin-top:12px"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap">
@@ -838,6 +867,7 @@
       </div>
     `;
     modal.classList.add('open');
+    renderEtymCard(document.getElementById('dbEtymBox'), entry.hanja);
     document.getElementById('dbModalCloseBtn').addEventListener('click', () => modal.classList.remove('open'));
     document.getElementById('dbModalCopyBtn').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(entry.hanja); showToast(`Скопировано: ${entry.hanja}`); }
