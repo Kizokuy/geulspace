@@ -849,25 +849,126 @@
     showToast('Резервная копия сохранена');
   }
 
-  // Register Service Worker with auto-update banner
+  // Service Worker lifecycle: honest update banner, single reload, auto-check on launch/resume, manual button
+  let swReg = null;
+  let swRefreshing = false;
+  let lastSwCheckAt = 0;
+
+  function showUpdateBanner(waitingWorker) {
+    const banner = document.getElementById('updateBanner');
+    const applyBtn = document.getElementById('applyUpdateBtn');
+    if (!banner || !applyBtn || !waitingWorker) return;
+    banner.classList.add('show');
+    applyBtn.onclick = () => {
+      applyBtn.disabled = true;
+      applyBtn.textContent = 'Обновляю…';
+      waitingWorker.postMessage('SKIP_WAITING');
+    };
+  }
+
+  function updateVersionLabel(reg) {
+    const lbl = document.getElementById('appVersionLabel');
+    if (!lbl || !reg?.active) return;
+    const ch = new MessageChannel();
+    ch.port1.onmessage = (e) => {
+      if (e.data?.version) lbl.textContent = `Версия: ${e.data.version}`;
+    };
+    try { reg.active.postMessage({ type: 'GET_VERSION' }, [ch.port2]); } catch {}
+  }
+
+  async function checkForAppUpdate(manual = false) {
+    const btn = document.getElementById('checkUpdateBtn');
+    if (!('serviceWorker' in navigator)) {
+      if (manual) window.location.reload();
+      return;
+    }
+    const now = Date.now();
+    if (!manual && now - lastSwCheckAt < 60000) return;
+    lastSwCheckAt = now;
+
+    if (manual && btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ Проверяю…';
+    }
+    try {
+      const reg = swReg || (await navigator.serviceWorker.getRegistration());
+      if (!reg) {
+        if (manual) {
+          showToast('Перезагружаю свежую версию…');
+          setTimeout(() => window.location.reload(), 400);
+        }
+        return;
+      }
+      await reg.update();
+      // Give browser a moment to transition installing -> waiting
+      const worker = reg.waiting || reg.installing;
+      if (worker) {
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+          if (manual) {
+            showToast('Найдено обновление — устанавливаю…');
+            worker.postMessage('SKIP_WAITING');
+          } else {
+            showUpdateBanner(worker);
+          }
+          return;
+        }
+        if (worker.state === 'installing') {
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+              if (manual) worker.postMessage('SKIP_WAITING');
+              else showUpdateBanner(worker);
+            }
+          });
+          return;
+        }
+      }
+      if (manual) showToast('У вас установлена последняя версия');
+    } catch {
+      if (manual) showToast('Не удалось проверить обновление (проверьте сеть)');
+    } finally {
+      if (manual && btn) {
+        btn.disabled = false;
+        btn.textContent = '🔄 Проверить обновление';
+      }
+    }
+  }
+
   function initSW() {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('./sw.js').then((reg) => {
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swRefreshing) return;
+      swRefreshing = true;
+      window.location.reload();
+    });
+
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+      swReg = reg;
+      updateVersionLabel(reg);
+
+      // If an update is already waiting on launch, activate it smoothly
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        showUpdateBanner(reg.waiting);
+      }
+
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
         if (!nw) return;
         nw.addEventListener('statechange', () => {
           if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-            const banner = document.getElementById('updateBanner');
-            banner.classList.add('show');
-            document.getElementById('applyUpdateBtn').onclick = () => {
-              nw.postMessage('SKIP_WAITING');
-              window.location.reload();
-            };
+            showUpdateBanner(nw);
           }
         });
       });
+
+      // Check for updates automatically on resume (Home Screen PWA friendly)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkForAppUpdate(false);
+      });
     }).catch(() => {});
+
+    const checkBtn = document.getElementById('checkUpdateBtn');
+    if (checkBtn) checkBtn.addEventListener('click', () => checkForAppUpdate(true));
   }
 
   // Wire events
