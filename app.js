@@ -782,7 +782,9 @@
         <div class="ko" style="font-size:16px;font-weight:600">${escapeHtml(entry.meaning || 'Значение отсутствует для этого составного слова — разберите по слогам ниже.')}</div>
       </div>
       <div id="dbModalExtra"></div>
+      <div id="dbModalAiBox" style="margin-top:12px"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn btn-gold btn-sm" id="dbModalAiBtn">✨ Объяснить с ИИ</button>
         <button class="btn btn-secondary btn-sm" id="dbModalCopyBtn">Копировать ${escapeHtml(entry.hanja)}</button>
         <button class="btn btn-primary btn-sm" id="dbModalCloseBtn">Закрыть</button>
       </div>
@@ -792,6 +794,34 @@
     document.getElementById('dbModalCopyBtn').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(entry.hanja); showToast(`Скопировано: ${entry.hanja}`); }
       catch { showToast(entry.hanja); }
+    });
+    document.getElementById('dbModalAiBtn').addEventListener('click', async () => {
+      const box = document.getElementById('dbModalAiBox');
+      const btn = document.getElementById('dbModalAiBtn');
+      if (!window.GeulAI?.isConfigured()) {
+        modal.classList.remove('open');
+        openAiModal();
+        showToast('Добавьте API-ключ для объяснения иероглифов с ИИ');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '⏳ Думаю…';
+      try {
+        const s = window.GeulAI.getSettings();
+        const prompt = `Коротко объясни по-русски корейский иероглиф/слово 한자: ${entry.hanja} (${entry.hangul || ''}${entry.meaning ? ', ' + entry.meaning : ''}).\n1. Значение и образ.\n2. 3 самых полезных корейских слова с этим иероглифом (хангыль + 한자 + перевод).`;
+        const txt = await window.GeulAI.callGeminiFast(s, prompt, {
+          systemInstruction: 'Ты — лаконичный преподаватель корейского 한자 для русскоязычных учеников.',
+          temperature: 0.25,
+          maxOutputTokens: 600,
+          timeoutMs: 30000
+        });
+        box.innerHTML = `<div class="card-subtle ai-markdown" style="font-size:13.5px">${window.GeulAI.renderMarkdown(txt)}</div>`;
+      } catch (err) {
+        box.innerHTML = `<div class="check-item err">⚠️ ${escapeHtml(err.message || String(err))}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ Объяснить с ИИ';
+      }
     });
     // If multi-syllable, offer instant breakdown right inside the modal
     if (entry.hangul && entry.hangul.length >= 2 && window.GeulDictDB) {
@@ -1786,6 +1816,38 @@
       if (e.key === 'Escape') {
         document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
       }
+    });
+
+    // Bulletproof iOS Safari background scroll lock when any modal is open
+    let lockedScrollY = 0;
+    let isScrollLocked = false;
+    const syncModalScrollLock = () => {
+      const anyOpen = Boolean(document.querySelector('.modal-backdrop.open'));
+      if (anyOpen && !isScrollLocked) {
+        isScrollLocked = true;
+        lockedScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+        document.documentElement.classList.add('modal-open');
+        document.body.classList.add('modal-open');
+        document.body.style.position = 'fixed';
+        document.body.style.top = `-${lockedScrollY}px`;
+        document.body.style.left = '0';
+        document.body.style.right = '0';
+        document.body.style.width = '100%';
+      } else if (!anyOpen && isScrollLocked) {
+        isScrollLocked = false;
+        document.documentElement.classList.remove('modal-open');
+        document.body.classList.remove('modal-open');
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.left = '';
+        document.body.style.right = '';
+        document.body.style.width = '';
+        window.scrollTo(0, lockedScrollY);
+      }
+    };
+    const modalObserver = new MutationObserver(syncModalScrollLock);
+    document.querySelectorAll('.modal-backdrop').forEach((m) => {
+      modalObserver.observe(m, { attributes: true, attributeFilter: ['class'] });
     });
   }
 
