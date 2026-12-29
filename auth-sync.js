@@ -1,0 +1,183 @@
+// Optional closed-circle Google Sign-In & cloud sync via Supabase Auth + RLS whitelist
+// Note: Supabase anon key is public-safe ONLY when paired with supabase/setup.sql RLS policies.
+window.GeulAuth = (function () {
+  const CFG_KEY = 'geulspace_supabase_cfg_v1';
+  let client = null;
+  let session = null;
+  let whitelisted = false;
+  let listeners = [];
+  let pushTimer = null;
+
+  function getConfig() {
+    // Allow optional hardcoded public project config for friends
+    const globalCfg = window.GEUL_SUPABASE_CONFIG || {};
+    try {
+      const saved = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
+      return {
+        url: (saved.url || globalCfg.url || '').trim(),
+        anonKey: (saved.anonKey || globalCfg.anonKey || '').trim()
+      };
+    } catch {
+      return { url: (globalCfg.url || '').trim(), anonKey: (globalCfg.anonKey || '').trim() };
+    }
+  }
+
+  function saveConfig(cfg) {
+    localStorage.setItem(CFG_KEY, JSON.stringify({
+      url: (cfg.url || '').trim().replace(/\/+$/, ''),
+      anonKey: (cfg.anonKey || '').trim()
+    }));
+    client = null;
+  }
+
+  function isConfigured() {
+    const c = getConfig();
+    return Boolean(c.url && c.anonKey);
+  }
+
+  function onChange(cb) {
+    listeners.push(cb);
+  }
+
+  function emit() {
+    const info = getStatus();
+    listeners.forEach((cb) => { try { cb(info); } catch {} });
+  }
+
+  function getStatus() {
+    return {
+      configured: isConfigured(),
+      signedIn: Boolean(session && session.user && whitelisted),
+      email: session?.user?.email || null,
+      whitelisted
+    };
+  }
+
+  function loadSdk() {
+    if (window.supabase && window.supabase.createClient) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('Не удалось загрузить Supabase SDK'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureClient() {
+    const cfg = getConfig();
+    if (!cfg.url || !cfg.anonKey) return null;
+    if (client) return client;
+    await loadSdk();
+    client = window.supabase.createClient(cfg.url, cfg.anonKey);
+    client.auth.onAuthStateChange(async (_evt, newSession) => {
+      session = newSession;
+      if (session?.user) {
+        await verifyWhitelistAndPull();
+      } else {
+        whitelisted = false;
+        emit();
+      }
+    });
+    return client;
+  }
+
+  async function verifyWhitelistAndPull() {
+    if (!client || !session?.user) return false;
+    const { data, error } = await client.rpc('is_whitelisted');
+    if (error || data !== true) {
+      whitelisted = false;
+      const email = session.user.email || '';
+      await client.auth.signOut();
+      session = null;
+      emit();
+      window.dispatchEvent(new CustomEvent('geul:auth-denied', { detail: { email } }));
+      return false;
+    }
+    whitelisted = true;
+    emit();
+    await pullState();
+    return true;
+  }
+
+  async function init() {
+    if (!isConfigured()) {
+      emit();
+      return;
+    }
+    try {
+      const c = await ensureClient();
+      const { data } = await c.auth.getSession();
+      session = data?.session || null;
+      if (session?.user) {
+        await verifyWhitelistAndPull();
+      } else {
+        emit();
+      }
+    } catch {
+      emit();
+    }
+  }
+
+  async function signInWithGoogle() {
+    const c = await ensureClient();
+    if (!c) throw new Error('Сначала укажите Supabase URL и Anon Key.');
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { error } = await c.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo }
+    });
+    if (error) throw error;
+  }
+
+  async function signOut() {
+    if (!client) return;
+    await client.auth.signOut();
+    session = null;
+    whitelisted = false;
+    emit();
+  }
+
+  async function pullState() {
+    if (!client || !session?.user || !whitelisted) return null;
+    const { data, error } = await client
+      .from('user_state')
+      .select('drafts, history, custom_tasks, updated_at')
+      .eq('user_id', session.user.id)
+      .maybeSingle();
+    if (error || !data) return null;
+    window.dispatchEvent(new CustomEvent('geul:cloud-pulled', { detail: data }));
+    return data;
+  }
+
+  function schedulePush(payload) {
+    if (!client || !session?.user || !whitelisted) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(async () => {
+      try {
+        await client.from('user_state').upsert({
+          user_id: session.user.id,
+          email: session.user.email || null,
+          drafts: payload.drafts || {},
+          history: payload.history || {},
+          custom_tasks: payload.customTasks || [],
+          updated_at: new Date().toISOString()
+        });
+      } catch {}
+    }, 1200);
+  }
+
+  return {
+    getConfig,
+    saveConfig,
+    isConfigured,
+    getStatus,
+    onChange,
+    init,
+    signInWithGoogle,
+    signOut,
+    pullState,
+    schedulePush
+  };
+})();
