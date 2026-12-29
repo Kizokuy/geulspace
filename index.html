@@ -35,9 +35,13 @@
       </nav>
 
       <div class="header-actions">
+        <button class="ai-pill-btn" id="openAuthModal" title="Аккаунт и облачная синхронизация">
+          <span class="ai-status-dot" id="authDot"></span>
+          <span class="ai-pill-label" id="authLabel">Аккаунт</span>
+        </button>
         <button class="ai-pill-btn" id="openAiModal" title="Настройки ИИ-проверки">
           <span class="ai-status-dot" id="aiDot"></span>
-          <span class="ai-pill-label">ИИ-проверка</span>
+          <span class="ai-pill-label">ИИ</span>
         </button>
         <button class="icon-btn" id="themeToggle" title="Переключить тему" aria-label="Переключить тему">🌙</button>
       </div>
@@ -335,6 +339,44 @@
     </div>
   </div>
 
+  <!-- Account / Sync Modal (Supabase Google OAuth + Whitelist) -->
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="authModalTitle">Аккаунт и синхронизация</h3>
+        <button class="btn btn-ghost btn-sm" id="closeAuthModal">✕</button>
+      </div>
+      <p style="margin:0 0 12px;font-size:13px;color:var(--text-muted)">
+        Закрытый вход через <strong>Google</strong> с белым списком (Supabase Auth + RLS). Прогресс, черновики, история ИИ и сгенерированные задания синхронизируются между устройствами.
+      </p>
+
+      <div id="authSignedInBox" class="check-item ok" style="display:none;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <span>✅ Вход выполнен: <strong id="authEmailText"></strong></span>
+        <button class="btn btn-ghost btn-sm" id="authSignOutBtn">Выйти</button>
+      </div>
+
+      <div id="authErrorBox" class="check-item err" style="display:none;margin-bottom:12px"></div>
+
+      <button class="btn btn-primary" id="authGoogleBtn" style="width:100%;margin-bottom:14px">Войти через Google</button>
+
+      <details class="box">
+        <summary>Настройка Supabase (один раз)</summary>
+        <div class="box-body">
+          <div class="field">
+            <label for="sbUrl">Supabase Project URL</label>
+            <input id="sbUrl" type="url" placeholder="https://xxxxxx.supabase.co" />
+          </div>
+          <div class="field">
+            <label for="sbAnonKey">Supabase Anon (public) Key</label>
+            <input id="sbAnonKey" type="text" placeholder="eyJhbGciOi..." autocomplete="off" />
+            <div class="field-hint">Anon-ключ безопасен для браузера только вместе с политиками RLS из <code>supabase/setup.sql</code>.</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="saveSbCfgBtn">Сохранить подключение</button>
+        </div>
+      </details>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script src="./data/tasks.js"></script>
@@ -343,6 +385,7 @@
   <script src="./wongoji.js"></script>
   <script src="./ai-service.js"></script>
   <script src="./generator.js"></script>
+  <script src="./auth-sync.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
