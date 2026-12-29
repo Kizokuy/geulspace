@@ -333,6 +333,17 @@ ${typeof task.modelAnswer === 'string' ? task.modelAnswer : `㉠ ${task.modelAns
     return s;
   }
 
+  // Extracts numeric score like "38 / 50" or "24/30" from AI review markdown
+  function extractScore(md, maxPoints) {
+    if (!md) return null;
+    const re = new RegExp(`(\\d{1,2}(?:[.,]\\d+)?)\\s*\\/\\s*${maxPoints}\\b`);
+    const m = String(md).match(re);
+    if (!m) return null;
+    const val = Number(m[1].replace(',', '.'));
+    if (Number.isNaN(val) || val < 0 || val > maxPoints) return null;
+    return Math.round(val * 10) / 10;
+  }
+
   return {
     getSettings,
     saveSettings,
@@ -341,6 +352,7 @@ ${typeof task.modelAnswer === 'string' ? task.modelAnswer : `㉠ ${task.modelAns
     buildPrompt,
     gradeWithAI,
     callGeminiFast,
-    renderMarkdown
+    renderMarkdown,
+    extractScore
   };
 })();
