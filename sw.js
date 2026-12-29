@@ -1,4 +1,4 @@
-const CACHE_NAME = 'geulspace-v5';
+const CACHE_NAME = 'geulspace-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   './wongoji.js',
   './ai-service.js',
   './generator.js',
+  './auth-sync.js',
   './data/tasks.js',
   './data/templates.js',
   './data/hanja_preview.js',
