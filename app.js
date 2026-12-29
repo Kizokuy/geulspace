@@ -845,7 +845,8 @@
             <span class="badge badge-accent">Этимология и структура</span>
             ${typeLabel ? `<span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(typeLabel)}</span>` : ''}
           </div>
-          ${et.def ? `<div style="font-size:13.5px;margin-bottom:6px"><strong>Значение (EN):</strong> ${escapeHtml(et.def)}</div>` : ''}
+          ${et.ru ? `<div style="font-size:14px;margin-bottom:4px"><strong>Значение:</strong> ${escapeHtml(et.ru)}</div>` : ''}
+          ${et.def ? `<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px"><strong>EN:</strong> ${escapeHtml(et.def)}</div>` : ''}
           <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;margin-bottom:${hintLine ? '6px' : '0'}">
             ${et.radical ? `<span class="badge badge-muted">Ключ: <span class="hanja" style="color:var(--gold)">${escapeHtml(et.radical)}</span></span>` : ''}
             ${dec.parts ? `<span class="badge badge-muted">Части${dec.layout ? ` (${dec.layout})` : ''}: <span class="hanja">${escapeHtml(dec.parts)}</span></span>` : ''}
@@ -865,7 +866,7 @@
                   <strong class="ko" style="color:var(--accent);font-size:13.5px">${escapeHtml(w[0])}</strong>
                   <span class="hanja" style="color:var(--gold);font-size:12px">${escapeHtml(w[1])}</span>
                 </div>
-                ${w[4] ? `<div style="font-size:12px;color:var(--text);font-weight:500;margin-top:2px">${escapeHtml(w[4])}</div>` : ''}
+                ${w[5] ? `<div style="font-size:12px;color:var(--text);font-weight:600;margin-top:2px">${escapeHtml(w[5])}</div>${w[4] ? `<div style="font-size:11px;color:var(--text-muted)">${escapeHtml(w[4])}</div>` : ''}` : (w[4] ? `<div style="font-size:12px;color:var(--text);font-weight:500;margin-top:2px">${escapeHtml(w[4])}</div>` : '')}
                 ${w[2] || w[3] ? `<div class="ko" style="font-size:11px;color:var(--text-muted);margin-top:2px">${escapeHtml(w[2] || '')}${w[3] ? ` <span class="badge badge-muted" style="font-size:10px;padding:1px 5px">${escapeHtml(w[3])}</span>` : ''}</div>` : ''}
               </div>`).join('')}
           </div>
