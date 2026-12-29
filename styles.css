@@ -843,6 +843,10 @@ details.box .box-body {
 }
 
 /* Modal */
+body:has(.modal-backdrop.open) {
+  overflow: hidden;
+  touch-action: none;
+}
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -853,12 +857,15 @@ details.box .box-body {
   align-items: center;
   justify-content: center;
   padding: 18px;
+  overscroll-behavior: contain;
 }
 .modal-backdrop.open { display: flex; }
 .modal {
   width: min(560px, 100%);
   max-height: 90vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: var(--surface-solid);
   border: 1px solid var(--border-strong);
   border-radius: 20px;
