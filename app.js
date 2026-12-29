@@ -1966,8 +1966,17 @@
       const gBtn = document.getElementById('authGoogleBtn');
       const adminPanel = document.getElementById('authAdminPanel');
 
+      const wasLocked = document.body.classList.contains('auth-locked');
       const shouldLock = Boolean(info?.configured && !info?.signedIn);
+      document.body.classList.toggle('auth-checking', Boolean(info?.checking));
       document.body.classList.toggle('auth-locked', shouldLock);
+      if (wasLocked && !shouldLock && info?.signedIn) {
+        document.body.classList.add('auth-entering');
+        clearTimeout(updateAuthUI._enterT);
+        updateAuthUI._enterT = setTimeout(() => {
+          document.body.classList.remove('auth-entering');
+        }, 480);
+      }
       if (gateChecking) gateChecking.style.display = info?.checking ? 'block' : 'none';
       if (gateGoogleBtn) gateGoogleBtn.style.display = info?.checking ? 'none' : 'inline-flex';
 
