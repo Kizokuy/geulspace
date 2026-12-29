@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#193a42" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GeulSpace" />
+  <title>GeulSpace — TOPIK II 쓰기 & Korean Studio</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand" id="brandHome" role="button" tabindex="0" aria-label="На главную">
+        <div class="brand-mark">글</div>
+        <div>
+          <div class="brand-title">GeulSpace</div>
+          <div class="brand-sub">TOPIK II 쓰기 · 한자 스튜디오</div>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" aria-label="Основная навигация">
+        <button class="nav-btn active" data-view="home">Обзор</button>
+        <button class="nav-btn" data-view="practice">쓰기 Тренажёр</button>
+        <button class="nav-btn" data-view="handbook">Справочник</button>
+        <button class="nav-btn" data-view="hanja">한자 Словарь</button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="ai-pill-btn" id="openAiModal" title="Настройки ИИ-проверки">
+          <span class="ai-status-dot" id="aiDot"></span>
+          <span class="ai-pill-label">ИИ-проверка</span>
+        </button>
+        <button class="icon-btn" id="themeToggle" title="Переключить тему" aria-label="Переключить тему">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="update-banner" id="updateBanner">
+    <span>Доступно обновление GeulSpace</span>
+    <button class="btn btn-gold btn-sm" id="applyUpdateBtn">Обновить</button>
+  </div>
+
+  <main class="app-main">
+    <!-- HOME / DASHBOARD -->
+    <section class="view active" id="view-home">
+      <div class="card hero-card">
+        <span class="eyebrow">MVP v1 · TOPIK II 쓰기 (100 баллов)</span>
+        <h1 class="hero-title">Студия письменного корейского и разбора с ИИ</h1>
+        <p class="hero-sub">
+          Начинаем с самой важной и высокобалльной части экзамена — <strong>쓰기 (Q51–Q54)</strong>.
+          Практикуйтесь прямо на интерактивной сетке <strong>원고지</strong>, получайте мгновенную проверку стиля и объёма офлайн, а при подключении API-ключа (Gemini / OpenAI) — развёрнутый экзаменационный разбор на русском.
+        </p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" data-goto="practice" data-filter="53">Начать с Q53 (графики)</button>
+          <button class="btn btn-gold" data-goto="practice" data-filter="54">Писать эссе Q54</button>
+          <button class="btn btn-secondary" data-goto="handbook">Правила 원고지 и шаблоны</button>
+        </div>
+      </div>
+
+      <div class="grid-4 mt-20">
+        <div class="stat-tile" data-goto="practice" data-filter="51">
+          <div class="stat-label">Q51 · Письмо</div>
+          <div class="stat-value">10 <span style="font-size:14px;color:var(--text-muted)">б.</span></div>
+          <div class="stat-meta" id="stat-51">0 из 2 сохранено</div>
+        </div>
+        <div class="stat-tile" data-goto="practice" data-filter="52">
+          <div class="stat-label">Q52 · Текст</div>
+          <div class="stat-value">10 <span style="font-size:14px;color:var(--text-muted)">б.</span></div>
+          <div class="stat-meta" id="stat-52">0 из 2 сохранено</div>
+        </div>
+        <div class="stat-tile" data-goto="practice" data-filter="53">
+          <div class="stat-label">Q53 · График</div>
+          <div class="stat-value">30 <span style="font-size:14px;color:var(--text-muted)">б.</span></div>
+          <div class="stat-meta" id="stat-53">0 из 2 сохранено</div>
+        </div>
+        <div class="stat-tile" data-goto="practice" data-filter="54">
+          <div class="stat-label">Q54 · Эссе</div>
+          <div class="stat-value">50 <span style="font-size:14px;color:var(--text-muted)">б.</span></div>
+          <div class="stat-meta" id="stat-54">0 из 2 сохранено</div>
+        </div>
+      </div>
+
+      <div class="grid-2 mt-20">
+        <div class="card">
+          <div class="section-head">
+            <h2>Ваш прогресс</h2>
+            <span id="totalProgressLabel">0 / 8 заданий</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="totalProgressBar" style="width: 0%"></div>
+          </div>
+          <p class="mt-12 mb-0" style="font-size:13.5px;color:var(--text-muted)">
+            Все черновики, история попыток и ИИ-разборы сохраняются локально в браузере (<code>localStorage</code>) — без регистрации и сторонних серверов.
+          </p>
+          <div class="mt-16" style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-secondary btn-sm" id="exportDataBtn">Экспорт прогресса (.json)</button>
+            <button class="btn btn-ghost btn-sm" id="openAiFromHome">Настроить ИИ-ключ</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2>Как работает ИИ-проверка</h2>
+            <span class="badge badge-accent">BYOK · Приватно</span>
+          </div>
+          <p style="margin:0 0 10px;font-size:13.5px;color:var(--text-muted)">
+            GitHub Pages — статический хостинг без секретного сервера, поэтому ключ хранится только у вас в браузере. Доступны <strong>3 режима</strong>:
+          </p>
+          <ul style="margin:0;padding-left:18px;font-size:13.5px;display:flex;flex-direction:column;gap:5px">
+            <li><strong>Офлайн-проверка (всегда):</strong> длина, стиль <code>-다</code> vs <code>-아요/-습니다</code>, абзацы, связки и найденные 한자-слова.</li>
+            <li><strong>Живой ИИ-разбор:</strong> прямой запрос к Gemini API или OpenAI-совместимому API с оценкой по рубрике NIIED и таблицей правок.</li>
+            <li><strong>Промпт в 1 клик:</strong> копирование идеального промпта для вставки в любой чат (ChatGPT, Gemini, Claude).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="section-head">
+          <h2>Дорожная карта большого приложения</h2>
+          <span>Модульная архитектура · легко расширять</span>
+        </div>
+        <div class="grid-2">
+          <div class="roadmap-item">
+            <div class="roadmap-num done">✓</div>
+            <div>
+              <h4>1. TOPIK II 쓰기 (Q51–Q54)</h4>
+              <p>Интерактивная 원고지, SVG-графики, автоподсчёт знаков, таймер, офлайн- и ИИ-проверка.</p>
+            </div>
+          </div>
+          <div class="roadmap-item">
+            <div class="roadmap-num">2</div>
+            <div>
+              <h4>2. Словарь с разбором 한자 (кандзи)</h4>
+              <p>Превью уже открыто во вкладке «한자 Словарь»! Дальше — поиск по слову/корню, тысячи карточек и связь с вашими эссе.</p>
+            </div>
+          </div>
+          <div class="roadmap-item">
+            <div class="roadmap-num">3</div>
+            <div>
+              <h4>3. Банк заданий и личная история</h4>
+              <p>Постепенное пополнение Q51–Q54 реальными темами, сравнение попыток и трекер ошибок.</p>
+            </div>
+          </div>
+          <div class="roadmap-item">
+            <div class="roadmap-num">4</div>
+            <div>
+              <h4>4. Грамматика, 읽기 и 듣기</h4>
+              <p>Отдельные модули для сино-корейских терминов, грамматики 3–6급 и чтения/аудирования.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRACTICE STUDIO -->
+    <section class="view" id="view-practice">
+      <div class="practice-layout">
+        <aside class="card task-sidebar">
+          <div class="section-head" style="margin-bottom:8px">
+            <h2 style="font-size:16px">Задания 쓰기</h2>
+            <span id="sidebarCount">8</span>
+          </div>
+          <div class="filter-pills" id="taskFilters">
+            <button class="pill active" data-filter="all">Все</button>
+            <button class="pill" data-filter="51">Q51</button>
+            <button class="pill" data-filter="52">Q52</button>
+            <button class="pill" data-filter="53">Q53</button>
+            <button class="pill" data-filter="54">Q54</button>
+          </div>
+          <div class="task-list" id="taskList"></div>
+        </aside>
+
+        <div class="card" id="workspaceCard">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- HANDBOOK -->
+    <section class="view" id="view-handbook">
+      <div class="card">
+        <div class="section-head">
+          <h2>Структура TOPIK II 쓰기 и критерии NIIED</h2>
+          <span class="badge badge-gold">Всего 100 баллов</span>
+        </div>
+        <div class="grid-4" id="hbScoring"></div>
+        <div class="rubric-grid mt-16" id="hbPillars"></div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="section-head">
+          <h2>Правила заполнения 원고지</h2>
+          <span>Обязательно для Q53 и Q54</span>
+        </div>
+        <div class="grid-2" id="hbWongojiRules"></div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="section-head">
+          <h2>Клише для Q53 (графики и данные)</h2>
+          <span>Нажмите, чтобы скопировать</span>
+        </div>
+        <div class="phrase-grid" id="hbQ53Phrases"></div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="section-head">
+          <h2>Связки и конструкции для Q54 (эссе 5–6급)</h2>
+          <span>Нажмите, чтобы скопировать</span>
+        </div>
+        <div class="phrase-grid" id="hbQ54Connectors"></div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="section-head">
+          <h2>Частые ошибки, которые снимают баллы</h2>
+        </div>
+        <div class="check-list" id="hbCommonErrors"></div>
+      </div>
+    </section>
+
+    <!-- HANJA PREVIEW -->
+    <section class="view" id="view-hanja">
+      <div class="card hero-card">
+        <span class="eyebrow">Превью будущего модуля · 한자 / Кандзи</span>
+        <h2 class="hero-title" style="font-size:26px">Поиск и разбор слов через 한자</h2>
+        <p class="hero-sub">
+          Это живой прототип будущей большой базы-словаря. Нажмите на любой иероглиф ниже — увидите чтение, значение и ключевые слова TOPIK II 쓰기, построенные на этом корне.
+        </p>
+        <div class="mt-16">
+          <input class="korean-input" id="hanjaSearch" type="search" placeholder="Поиск по слову, чтению (증, 사), иероглифу (增) или переводу…" />
+        </div>
+      </div>
+
+      <div class="grid-4 mt-20" id="hanjaGrid"></div>
+
+      <div class="card mt-20" id="hanjaDetail"></div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Tabbar -->
+  <nav class="mobile-tabbar" aria-label="Мобильная навигация">
+    <button class="tab-btn active" data-view="home"><span class="tab-ico">⌂</span>Обзор</button>
+    <button class="tab-btn" data-view="practice"><span class="tab-ico">✎</span>쓰기</button>
+    <button class="tab-btn" data-view="handbook"><span class="tab-ico">☰</span>Правила</button>
+    <button class="tab-btn" data-view="hanja"><span class="tab-ico">漢</span>한자</button>
+  </nav>
+
+  <!-- AI Settings Modal -->
+  <div class="modal-backdrop" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="aiModalTitle">Настройки ИИ-проверки</h3>
+        <button class="btn btn-ghost btn-sm" id="closeAiModal">✕</button>
+      </div>
+      <p style="margin:0 0 14px;font-size:13px;color:var(--text-muted)">
+        Ключ сохраняется <strong>только локально в вашем браузере</strong> и не отправляется ни на какие наши серверы. Для бесплатного/быстрого старта отлично подходит ключ Google Gemini API (AI Studio).
+      </p>
+      <div class="field">
+        <label for="aiProvider">Провайдер</label>
+        <select id="aiProvider">
+          <option value="gemini">Google Gemini API (рекомендуется)</option>
+          <option value="openai">OpenAI-совместимый API (OpenAI / OpenRouter / др.)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="aiModel">Модель</label>
+        <input id="aiModel" type="text" placeholder="gemini-2.5-flash" />
+        <div class="field-hint">Например: <code>gemini-2.5-flash</code> или <code>gpt-4o-mini</code>.</div>
+      </div>
+      <div class="field" id="aiEndpointField" style="display:none">
+        <label for="aiEndpoint">URL Endpoint</label>
+        <input id="aiEndpoint" type="url" placeholder="https://api.openai.com/v1/chat/completions" />
+      </div>
+      <div class="field">
+        <label for="aiApiKey">API-ключ</label>
+        <input id="aiApiKey" type="password" placeholder="Вставьте ключ…" autocomplete="off" />
+      </div>
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:18px">
+        <button class="btn btn-ghost btn-sm" id="clearAiKeyBtn">Удалить ключ</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary" id="cancelAiModal">Отмена</button>
+          <button class="btn btn-primary" id="saveAiModal">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./data/tasks.js"></script>
+  <script src="./data/templates.js"></script>
+  <script src="./data/hanja_preview.js"></script>
+  <script src="./wongoji.js"></script>
+  <script src="./ai-service.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
