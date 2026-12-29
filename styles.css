@@ -1426,15 +1426,90 @@ body.auth-locked .auth-gate {
   width: min(420px, 100%);
   text-align: center;
   padding: 34px 28px;
+  animation: modalPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.auth-gate-mark-wrap {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 14px;
+}
+.auth-gate-mark-wrap::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 24px;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+body.auth-checking .auth-gate-mark-wrap::after {
+  animation: gateHalo 1.6s ease-out infinite;
 }
 .auth-gate-mark {
   width: 72px;
   height: 72px;
-  margin: 0 auto 14px;
   border-radius: 18px;
   overflow: hidden;
   display: block;
   box-shadow: 0 10px 26px rgba(18, 38, 42, 0.25);
+  position: relative;
+  z-index: 1;
+}
+body.auth-checking .auth-gate-mark {
+  animation: gateBreathe 1.6s ease-in-out infinite;
+}
+.gate-progress {
+  width: 140px;
+  height: 3px;
+  margin: 10px auto 0;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+  position: relative;
+}
+.gate-progress span {
+  display: block;
+  width: 44%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--gold));
+  animation: gateSlide 1.1s ease-in-out infinite;
+}
+body.auth-entering .auth-gate {
+  display: flex;
+  pointer-events: none;
+  animation: gateExit 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+body.auth-entering header.app-header {
+  animation: headerEnter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+body.auth-entering main.app-main {
+  animation: appEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes gateHalo {
+  0% { transform: scale(0.92); opacity: 0.65; }
+  100% { transform: scale(1.26); opacity: 0; }
+}
+@keyframes gateBreathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+@keyframes gateSlide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(250%); }
+}
+@keyframes gateExit {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+@keyframes headerEnter {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes appEnter {
+  from { opacity: 0; transform: translateY(14px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* Daily Spotlight card on Home */
