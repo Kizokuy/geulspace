@@ -903,6 +903,26 @@ textarea.korean-editor:focus, input.korean-input:focus {
   color: var(--accent);
   font-weight: 600;
 }
+.hb-details summary,
+.hb-bp-sum {
+  list-style: none;
+  cursor: pointer;
+}
+.hb-details summary::-webkit-details-marker,
+.hb-bp-sum::-webkit-details-marker { display: none; }
+.hb-bp-sum { display: flex; flex-direction: column; gap: 6px; }
+.hb-bp-more {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-top: 2px;
+}
+.hb-bp[open] .hb-bp-more { opacity: 0.65; }
+.hb-expand-body {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-strong);
+}
 
 /* Style comparison table */
 .style-table-wrap { overflow-x: auto; }
@@ -970,6 +990,40 @@ textarea.korean-editor:focus, input.korean-input:focus {
 .formula-cond { font-size: 11.5px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px; }
 .formula-rule { font-family: var(--mono); font-size: 13px; color: var(--accent); font-weight: 700; }
 .formula-ex { font-size: 13px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); color: var(--text); }
+.nuance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 9px;
+}
+.nuance-item {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.nuance-item .ico { margin-top: 2px; }
+.nuance-item.ok { background: var(--ok-soft); border-color: rgba(31, 95, 71, 0.25); }
+.nuance-item.ok .ico { color: var(--ok); }
+.nuance-item.err { background: var(--err-soft); border-color: rgba(148, 48, 56, 0.26); }
+.nuance-item.err .ico { color: var(--err); }
+.nuance-item.warn { background: var(--warn-soft); border-color: rgba(143, 92, 22, 0.26); }
+.nuance-item.warn .ico { color: var(--warn); }
+.nuance-item.info { background: var(--accent-soft); border-color: rgba(29, 86, 97, 0.22); }
+.nuance-item.info .ico { color: var(--accent); }
+.nuance-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
 .example-card {
   background: var(--wongoji-bg);
   border: 1px solid var(--border);
