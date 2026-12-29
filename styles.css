@@ -1,40 +1,42 @@
 :root {
   color-scheme: light;
-  --bg: #d9d1c2;
-  --bg-accent-1: rgba(26, 86, 98, 0.16);
-  --bg-accent-2: rgba(168, 102, 42, 0.15);
-  --bg-accent-3: rgba(66, 112, 96, 0.14);
-  --surface: rgba(235, 229, 217, 0.90);
-  --surface-solid: #e8e1d3;
-  --surface-alt: rgba(216, 208, 193, 0.78);
-  --header-bg: rgba(21, 48, 55, 0.96);
-  --header-text: #efe9dc;
-  --header-muted: rgba(239, 233, 220, 0.72);
-  --text: #1b2224;
-  --text-muted: #465356;
-  --border: rgba(25, 48, 54, 0.17);
-  --border-strong: rgba(25, 48, 54, 0.30);
-  --accent: #1d5661;
-  --accent-hover: #143f47;
-  --accent-soft: rgba(29, 86, 97, 0.14);
-  --gold: #9e6522;
-  --gold-soft: rgba(158, 101, 34, 0.16);
-  --terracotta: #a3432e;
-  --terracotta-soft: rgba(163, 67, 46, 0.15);
-  --ok: #1f5f47;
-  --ok-soft: rgba(31, 95, 71, 0.15);
-  --warn: #8f5c16;
-  --warn-soft: rgba(143, 92, 22, 0.16);
-  --err: #943038;
-  --err-soft: rgba(148, 48, 56, 0.15);
-  --wongoji-bg: #ebe4d6;
-  --wongoji-line: #b85e43;
-  --wongoji-line-soft: rgba(184, 94, 67, 0.42);
+  /* Palette v0.39.0: calm mineral celadon-stone (rollback backup: geulspace-backups/styles.css.v0.38.0.bak) */
+  --bg: #cfd5d3;
+  --bg-accent-1: rgba(42, 92, 98, 0.12);
+  --bg-accent-2: rgba(94, 114, 128, 0.10);
+  --bg-accent-3: rgba(68, 108, 96, 0.10);
+  --surface: rgba(236, 240, 238, 0.88);
+  --surface-solid: #e8ecea;
+  --surface-alt: rgba(212, 219, 216, 0.78);
+  --header-bg: rgba(22, 39, 44, 0.95);
+  --header-text: #eef1ef;
+  --header-muted: rgba(238, 241, 239, 0.72);
+  --text: #1c2426;
+  --text-muted: #4b5a5d;
+  --border: rgba(28, 46, 50, 0.15);
+  --border-strong: rgba(28, 46, 50, 0.27);
+  --accent: #275e66;
+  --accent-hover: #1b464c;
+  --accent-soft: rgba(39, 94, 102, 0.13);
+  --gold: #8c6a38;
+  --gold-soft: rgba(140, 106, 56, 0.14);
+  --terracotta: #9e4b3c;
+  --terracotta-soft: rgba(158, 75, 60, 0.14);
+  --ok: #26614d;
+  --ok-soft: rgba(38, 97, 77, 0.14);
+  --warn: #865f26;
+  --warn-soft: rgba(134, 95, 38, 0.15);
+  --err: #8e3840;
+  --err-soft: rgba(142, 56, 64, 0.14);
+  --wongoji-bg: #eef1ef;
+  --wongoji-line: #a85e4e;
+  --wongoji-line-soft: rgba(168, 94, 78, 0.40);
   --scroll-track: transparent;
-  --scroll-thumb: rgba(29, 86, 97, 0.24);
-  --scroll-thumb-hover: rgba(29, 86, 97, 0.42);
-  --shadow: 0 12px 30px rgba(24, 34, 36, 0.14), 0 1px 0 rgba(255, 250, 240, 0.45) inset;
-  --shadow-sm: 0 4px 12px rgba(24, 34, 36, 0.10);
+  --scroll-thumb: rgba(39, 94, 102, 0.22);
+  --scroll-thumb-hover: rgba(39, 94, 102, 0.40);
+  --shadow: 0 12px 28px rgba(20, 32, 34, 0.12), 0 1px 0 rgba(255, 255, 255, 0.50) inset;
+  --shadow-sm: 0 4px 12px rgba(20, 32, 34, 0.08);
+  --grain-opacity: 0.042;
   --radius: 18px;
   --radius-sm: 12px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Segoe UI", Roboto, sans-serif;
@@ -82,6 +84,7 @@ body.dark {
   --scroll-thumb-hover: rgba(102, 184, 178, 0.42);
   --shadow: 0 16px 38px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
   --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.32);
+  --grain-opacity: 0.028;
 }
 
 *, *::before, *::after {
@@ -130,6 +133,17 @@ body {
     var(--bg);
   background-attachment: fixed;
 }
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--grain-opacity, 0.04);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+.app-header, .app-main, .mobile-tabbar { position: relative; z-index: 1; }
 
 .ko {
   font-family: var(--font);
