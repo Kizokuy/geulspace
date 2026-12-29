@@ -25,7 +25,8 @@
     refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>',
     shuffle: '<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>',
     award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
-    volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>'
+    volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/>'
   };
   function ico(name, cls = '') {
     const body = ICONS[name] || '';
@@ -2573,6 +2574,7 @@
 
     let cachedInviteItems = [];
     let inviteHasPresenceCols = true;
+    let editingInviteEmail = null;
 
     const paintInviteRows = () => {
       const box = document.getElementById('inviteList');
@@ -2596,7 +2598,9 @@
         !q || it.email.toLowerCase().includes(q) || (it.note || '').toLowerCase().includes(q)
       );
       box.innerHTML = rows.map((item) => {
-        const isMe = item.email.toLowerCase() === myEmail;
+        const emailLower = item.email.toLowerCase();
+        const isMe = emailLower === myEmail;
+        const isEditing = editingInviteEmail === emailLower;
         const ls = inviteHasPresenceCols ? formatLastSeen(item.last_seen_at) : null;
         const roleTag = isMe
           ? '<span class="badge badge-gold">вы</span>'
@@ -2604,6 +2608,25 @@
         const dotHtml = ls
           ? `<span class="ai-status-dot${ls.online ? ' online' : ''}" style="margin:0;flex-shrink:0" title="${escapeHtml(ls.text)}"></span>`
           : '';
+        if (isEditing) {
+          return `
+            <div class="check-item info" style="justify-content:space-between;align-items:center;padding:9px 12px;gap:10px;flex-wrap:wrap">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
+                ${dotHtml}
+                <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:6px">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                    <strong style="word-break:break-all">${escapeHtml(item.email)}</strong>
+                    ${roleTag}
+                  </div>
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                    <input type="text" class="input" data-note-input value="${escapeHtml(item.note || '')}" maxlength="60" placeholder="Имя или заметка (пусто — убрать)" style="flex:1;min-width:160px;padding:6px 10px;font-size:13px" />
+                    <button class="btn btn-primary btn-sm" data-save-note="${escapeHtml(item.email)}" title="Сохранить имя" aria-label="Сохранить имя">${ico('check', 'ico-sm')}</button>
+                    <button class="btn btn-ghost btn-sm" data-cancel-note title="Отмена" aria-label="Отмена">${ico('x', 'ico-sm')}</button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }
         return `
           <div class="check-item info" style="justify-content:space-between;align-items:center;padding:9px 12px;gap:10px;flex-wrap:wrap">
             <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
@@ -2617,13 +2640,57 @@
                 ${ls ? `<div style="font-size:11.5px;color:${ls.online ? 'var(--ok)' : 'var(--text-muted)'};font-weight:${ls.online ? '600' : '400'}">${escapeHtml(ls.text)}</div>` : ''}
               </div>
             </div>
-            ${isMe ? '' : `
-              <div style="display:flex;gap:6px;align-items:center">
+            <div style="display:flex;gap:6px;align-items:center">
+              <button class="btn btn-ghost btn-sm" data-edit-note="${escapeHtml(item.email)}" title="Изменить имя" aria-label="Изменить имя">${ico('edit', 'ico-sm')}</button>
+              ${isMe ? '' : `
                 ${inviteHasPresenceCols ? `<button class="btn btn-ghost btn-sm" data-toggle-invite="${escapeHtml(item.email)}" data-next-val="${item.can_invite ? '0' : '1'}" title="${item.can_invite ? 'Снять право приглашать' : 'Разрешить приглашать друзей'}">${item.can_invite ? 'Снять права' : '+ Приглашать'}</button>` : ''}
-                <button class="btn btn-ghost btn-sm" data-rm-email="${escapeHtml(item.email)}" title="Отозвать доступ" aria-label="Отозвать доступ">${ico('x', 'ico-sm')}</button>
-              </div>`}
+                <button class="btn btn-ghost btn-sm" data-rm-email="${escapeHtml(item.email)}" title="Отозвать доступ" aria-label="Отозвать доступ">${ico('x', 'ico-sm')}</button>`}
+            </div>
           </div>`;
       }).join('') || `<div style="font-size:12.5px;color:var(--text-muted)">Список пока пуст.</div>`;
+
+      box.querySelectorAll('[data-edit-note]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          editingInviteEmail = btn.dataset.editNote.toLowerCase();
+          paintInviteRows();
+          const inp = box.querySelector('[data-note-input]');
+          if (inp) { inp.focus(); inp.select(); }
+        });
+      });
+
+      const cancelBtn = box.querySelector('[data-cancel-note]');
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', () => {
+          editingInviteEmail = null;
+          paintInviteRows();
+        });
+      }
+
+      const saveBtn = box.querySelector('[data-save-note]');
+      const noteInput = box.querySelector('[data-note-input]');
+      if (saveBtn && noteInput) {
+        const doSave = async () => {
+          const target = saveBtn.dataset.saveNote;
+          const nextNote = noteInput.value.trim();
+          saveBtn.disabled = true;
+          try {
+            await window.GeulAuth.updateWhitelistNote(target, nextNote);
+            const idx = cachedInviteItems.findIndex((it) => it.email.toLowerCase() === target.toLowerCase());
+            if (idx >= 0) cachedInviteItems[idx].note = nextNote || null;
+            editingInviteEmail = null;
+            paintInviteRows();
+            showToast(nextNote ? `Имя обновлено: ${nextNote}` : `Имя очищено: ${target}`);
+          } catch (err) {
+            saveBtn.disabled = false;
+            showToast(err.message || 'Не удалось сохранить имя');
+          }
+        };
+        saveBtn.addEventListener('click', doSave);
+        noteInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); doSave(); }
+          else if (e.key === 'Escape') { editingInviteEmail = null; paintInviteRows(); }
+        });
+      }
 
       box.querySelectorAll('[data-toggle-invite]').forEach((btn) => {
         btn.addEventListener('click', async () => {
