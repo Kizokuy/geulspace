@@ -727,15 +727,25 @@
       }
     });
 
-    // Auth / Sync modal wiring
+    // Auth / Sync modal + closed Login Gate wiring
     const authModal = document.getElementById('authModal');
     const authErr = document.getElementById('authErrorBox');
+    const gateChecking = document.getElementById('gateChecking');
+    const gateErr = document.getElementById('gateError');
+    const gateGoogleBtn = document.getElementById('gateGoogleBtn');
+
     const updateAuthUI = (info) => {
       const dot = document.getElementById('authDot');
       const lbl = document.getElementById('authLabel');
       const box = document.getElementById('authSignedInBox');
       const emailEl = document.getElementById('authEmailText');
       const gBtn = document.getElementById('authGoogleBtn');
+
+      const shouldLock = Boolean(info?.configured && !info?.signedIn);
+      document.body.classList.toggle('auth-locked', shouldLock);
+      if (gateChecking) gateChecking.style.display = info?.checking ? 'block' : 'none';
+      if (gateGoogleBtn) gateGoogleBtn.style.display = info?.checking ? 'none' : 'inline-flex';
+
       if (dot) dot.classList.toggle('online', Boolean(info?.signedIn));
       if (lbl) lbl.textContent = info?.signedIn ? 'В сети' : 'Аккаунт';
       if (box) box.style.display = info?.signedIn ? 'flex' : 'none';
@@ -743,14 +753,30 @@
       if (gBtn) gBtn.style.display = info?.signedIn ? 'none' : '';
     };
 
+    if (gateGoogleBtn) {
+      gateGoogleBtn.addEventListener('click', async () => {
+        gateErr.style.display = 'none';
+        try {
+          await window.GeulAuth.signInWithGoogle();
+        } catch (err) {
+          gateErr.textContent = `⚠️ ${err.message || String(err)}`;
+          gateErr.style.display = 'flex';
+        }
+      });
+    }
+
     if (window.GeulAuth) {
       window.GeulAuth.onChange(updateAuthUI);
       window.GeulAuth.init();
 
       window.addEventListener('geul:auth-denied', (e) => {
-        authErr.textContent = `⛔ Доступ закрыт: ${e.detail?.email || 'этот email'} не найден в whitelist.`;
+        const msg = `⛔ Доступ закрыт: ${e.detail?.email || 'этот email'} не найден в списке приглашённых (whitelist).`;
+        authErr.textContent = msg;
         authErr.style.display = 'flex';
-        authModal.classList.add('open');
+        if (gateErr) {
+          gateErr.textContent = msg;
+          gateErr.style.display = 'flex';
+        }
       });
 
       window.addEventListener('geul:cloud-pulled', (e) => {
