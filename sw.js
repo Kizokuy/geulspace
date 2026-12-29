@@ -1,4 +1,4 @@
-const APP_VERSION = '0.37.0';
+const APP_VERSION = '0.38.0';
 const CACHE_NAME = `geulspace-${APP_VERSION}`;
 const ASSETS = [
   './',
@@ -18,6 +18,7 @@ const ASSETS = [
   './data/hanja_preview.js',
   './data/hanja_ext.js',
   './data/quotes.js',
+  './data/changelog.js',
   './data/HANJA_LICENSE.txt',
   './icon.svg',
   './favicon-32.png',
