@@ -1689,3 +1689,61 @@ body.auth-entering main.app-main {
   background: var(--accent-soft);
   animation: dotPulse 1.2s ease-in-out infinite;
 }
+
+/* Compact Reading (읽기) view */
+.reading-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  cursor: pointer;
+  padding: 14px 16px;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.reading-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.reading-passage {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--wongoji-bg);
+  border: 1px solid var(--border-strong);
+  font-size: 16px;
+  line-height: 1.82;
+  letter-spacing: -0.005em;
+}
+.reading-q-block {
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+.reading-opt {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.reading-opt:hover:not(:disabled) { border-color: var(--accent); }
+.reading-opt.correct { background: var(--ok-soft); border-color: var(--ok); font-weight: 600; }
+.reading-opt.wrong { background: var(--err-soft); border-color: var(--err); }
+.reading-vocab-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  padding: 10px 0 4px;
+}
+.reading-vocab-item {
+  font-size: 12.5px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
