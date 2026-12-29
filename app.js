@@ -1665,7 +1665,27 @@
 
     document.getElementById('themeToggle').addEventListener('click', toggleTheme);
     document.getElementById('brandHome').addEventListener('click', () => setView('home'));
-    document.getElementById('exportDataBtn').addEventListener('click', exportProgress);
+    document.getElementById('exportDataBtn')?.addEventListener('click', exportProgress);
+    document.getElementById('resetScoresBtn')?.addEventListener('click', () => {
+      if (!window.confirm('Сбросить всю историю ИИ-оценок и средний балл? Черновики сохранятся.')) return;
+      state.history = {};
+      state.lastAI = {};
+      state.historyIndex = {};
+      saveJson(HISTORY_KEY, state.history);
+      updateHomeStats();
+      if (state.view === 'practice') { renderTaskList(); renderWorkspace(); }
+      showToast('История ИИ-оценок сброшена');
+    });
+    document.getElementById('resetDraftsBtn')?.addEventListener('click', () => {
+      if (!window.confirm('Удалить все сохранённые черновики? Это действие нельзя отменить.')) return;
+      state.drafts = {};
+      state.draftMeta = {};
+      localStorage.setItem(DRAFT_META_KEY, JSON.stringify(state.draftMeta));
+      saveJson(DRAFT_KEY, state.drafts);
+      updateHomeStats();
+      if (state.view === 'practice') { renderTaskList(); renderWorkspace(); }
+      showToast('Все черновики сброшены');
+    });
     document.getElementById('openAiModal').addEventListener('click', openAiModal);
     document.getElementById('openAiFromHome')?.addEventListener('click', openAiModal);
     document.getElementById('closeAiModal').addEventListener('click', closeAiModal);
