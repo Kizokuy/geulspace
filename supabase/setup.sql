@@ -1,12 +1,18 @@
 -- GeulSpace: закрытый контур + панель владельца (приглашение друзей)
 -- Вставьте этот скрипт целиком в Supabase → SQL Editor → Run
 
--- 1. Белый список приглашённых email
+-- 1. Белый список приглашённых email (ультралёгкий: только 2 доп. поля, ~9 байт/пользователь)
 create table if not exists public.whitelist (
   email text primary key,
   note text,
-  added_at timestamptz not null default now()
+  added_at timestamptz not null default now(),
+  last_seen_at timestamptz,
+  can_invite boolean not null default false
 );
+
+-- Для уже созданной таблицы (безопасно выполнять повторно):
+alter table public.whitelist add column if not exists last_seen_at timestamptz;
+alter table public.whitelist add column if not exists can_invite boolean not null default false;
 
 alter table public.whitelist enable row level security;
 
@@ -45,10 +51,39 @@ as $$
   );
 $$;
 
+create or replace function public.can_invite_users()
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select public.is_admin() or exists (
+    select 1
+    from public.whitelist w
+    where lower(w.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      and w.can_invite = true
+  );
+$$;
+
+-- Сверхлёгкий пинг «онлайн» (только перезаписывает 1 timestamp в своей строке, 0 логов)
+create or replace function public.ping_presence()
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.whitelist
+  set last_seen_at = now()
+  where lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''));
+$$;
+
 grant execute on function public.is_whitelisted() to authenticated;
 grant execute on function public.is_admin() to authenticated;
+grant execute on function public.can_invite_users() to authenticated;
+grant execute on function public.ping_presence() to authenticated;
 
--- 4. Права и RLS-политики для whitelist: управлять и видеть список может ТОЛЬКО админ
+-- 4. Права и RLS-политики для whitelist:
+--    видеть/менять роли/удалять может ТОЛЬКО владелец; приглашать может владелец или пользователь с can_invite = true
 grant select, insert, update, delete on public.whitelist to authenticated;
 
 drop policy if exists "whitelist_admin_select" on public.whitelist;
@@ -59,6 +94,12 @@ create policy "whitelist_admin_select" on public.whitelist
 drop policy if exists "whitelist_admin_insert" on public.whitelist;
 create policy "whitelist_admin_insert" on public.whitelist
   for insert to authenticated
+  with check (public.can_invite_users() and coalesce(can_invite, false) = false);
+
+drop policy if exists "whitelist_admin_update" on public.whitelist;
+create policy "whitelist_admin_update" on public.whitelist
+  for update to authenticated
+  using (public.is_admin())
   with check (public.is_admin());
 
 drop policy if exists "whitelist_admin_delete" on public.whitelist;
