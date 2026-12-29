@@ -1,4 +1,4 @@
-const APP_VERSION = '0.24.1';
+const APP_VERSION = '0.25.0';
 const CACHE_NAME = `geulspace-${APP_VERSION}`;
 const ASSETS = [
   './',
@@ -14,6 +14,7 @@ const ASSETS = [
   './data/tasks.js',
   './data/templates.js',
   './data/grammar.js',
+  './data/reading.js',
   './data/hanja_preview.js',
   './data/hanja_ext.js',
   './data/quotes.js',
