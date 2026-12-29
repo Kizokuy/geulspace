@@ -1664,3 +1664,28 @@ body.auth-entering main.app-main {
   border: 1px dashed var(--border-strong);
   background: var(--surface-alt);
 }
+
+/* Lightweight Korean TTS button */
+.tts-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+.tts-btn:hover { color: var(--accent); border-color: var(--accent); }
+.tts-btn:active { transform: scale(0.92); }
+.tts-btn.speaking {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  animation: dotPulse 1.2s ease-in-out infinite;
+}
