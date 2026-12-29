@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — TOPIK II 쓰기 & Korean Studio</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.24.1" />
-  <link rel="icon" href="./favicon-32.png?v=0.24.1" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.24.1" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.24.1" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.24.1" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.25.0" />
+  <link rel="icon" href="./favicon-32.png?v=0.25.0" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.25.0" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.25.0" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.25.0" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.24.1" />
+  <link rel="stylesheet" href="./styles.css?v=0.25.0" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -76,6 +76,7 @@
         <button class="nav-btn active" data-view="home">Обзор</button>
         <button class="nav-btn" data-view="practice">쓰기 Тренажёр</button>
         <button class="nav-btn" data-view="grammar">문법 Грамматика</button>
+        <button class="nav-btn" data-view="reading">읽기</button>
         <button class="nav-btn" data-view="handbook">Справочник</button>
         <button class="nav-btn" data-view="hanja">한자 Словарь</button>
       </nav>
@@ -135,21 +136,26 @@
         </div>
       </div>
 
-      <div class="grid-3 mt-20">
+      <div class="grid-4 mt-20">
         <div class="stat-tile" data-goto="grammar">
           <div class="stat-label">문법 Грамматика</div>
-          <div class="stat-value" style="font-size:22px">90 <span style="font-size:13px;color:var(--text-muted);font-weight:500">конструкций</span></div>
-          <div class="stat-meta">Схемы, нюансы, примеры и сравнения</div>
+          <div class="stat-value" style="font-size:21px">90 <span style="font-size:12.5px;color:var(--text-muted);font-weight:500">правил</span></div>
+          <div class="stat-meta">Схемы, нюансы и сравнения</div>
+        </div>
+        <div class="stat-tile" data-goto="reading">
+          <div class="stat-label">읽기 Чтение</div>
+          <div class="stat-value" style="font-size:21px">6 <span style="font-size:12.5px;color:var(--text-muted);font-weight:500">текстов</span></div>
+          <div class="stat-meta">12 вопросов TOPIK II и словарь</div>
         </div>
         <div class="stat-tile" data-goto="handbook">
           <div class="stat-label">Справочник</div>
-          <div class="stat-value" style="font-size:22px">102 <span style="font-size:13px;color:var(--text-muted);font-weight:500">клише и связки</span></div>
-          <div class="stat-meta">Схемы Q53/Q54, нормы NIIED и 원고지</div>
+          <div class="stat-value" style="font-size:21px">102 <span style="font-size:12.5px;color:var(--text-muted);font-weight:500">клише</span></div>
+          <div class="stat-meta">Схемы Q53/Q54, NIIED и 원고지</div>
         </div>
         <div class="stat-tile" data-goto="hanja">
           <div class="stat-label">한자 Словарь</div>
-          <div class="stat-value" style="font-size:22px">9 031 <span style="font-size:13px;color:var(--text-muted);font-weight:500">иероглиф</span></div>
-          <div class="stat-meta">Чтения, этимология и слова TOPIK</div>
+          <div class="stat-value" style="font-size:21px">9 031 <span style="font-size:12.5px;color:var(--text-muted);font-weight:500">знаков</span></div>
+          <div class="stat-meta">Чтения, этимология и TOPIK</div>
         </div>
       </div>
 
@@ -371,6 +377,29 @@
       <div id="hanjaPager" class="mt-16"></div>
     </section>
 
+    <!-- READING VIEW (Compact TOPIK II 읽기) -->
+    <section class="view" id="view-reading">
+      <div id="readingListWrap">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+            <div>
+              <span class="eyebrow">TOPIK II 읽기 · 3–6급</span>
+              <h2 class="section-title" style="margin:6px 0 4px">Компактное чтение</h2>
+              <p class="section-sub" style="margin:0">Короткие тексты в формате экзамена с кликабельной грамматикой, словарём и автопроверкой.</p>
+            </div>
+            <div class="filter-pills" id="readingLevelFilters">
+              <button class="pill active" data-rlevel="all">Все (6)</button>
+              <button class="pill" data-rlevel="3–4급">3–4급</button>
+              <button class="pill" data-rlevel="4–5급">4–5급</button>
+              <button class="pill" data-rlevel="5–6급">5–6급</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2 mt-16" id="readingGrid"></div>
+      </div>
+      <div id="readingDetailView" style="display:none"></div>
+    </section>
+
     <!-- PROFILE PAGE (Progress & Analytics / Settings / Owner Access) -->
     <section class="view" id="view-profile">
       <div class="card">
@@ -499,7 +528,7 @@
         <div class="card mt-16">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
             <h3 class="card-title" style="margin:0">Данные и управление</h3>
-            <span id="appVersionLabel" style="font-size:11.5px;color:var(--text-muted)">Версия: 0.24.1</span>
+            <span id="appVersionLabel" style="font-size:11.5px;color:var(--text-muted)">Версия: 0.25.0</span>
           </div>
           <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-bottom:10px">
             <span id="homeDraftsCount" style="color:var(--text-muted)">Черновиков: <strong style="color:var(--text)">0</strong></span>
@@ -701,18 +730,19 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.24.1"></script>
-  <script src="./data/templates.js?v=0.24.1"></script>
-  <script src="./data/grammar.js?v=0.24.1"></script>
-  <script src="./data/hanja_preview.js?v=0.24.1"></script>
-  <script src="./data/hanja_ext.js?v=0.24.1"></script>
-  <script src="./data/quotes.js?v=0.24.1"></script>
-  <script src="./dict-db.js?v=0.24.1"></script>
-  <script src="./wongoji.js?v=0.24.1"></script>
-  <script src="./ai-service.js?v=0.24.1"></script>
-  <script src="./generator.js?v=0.24.1"></script>
-  <script src="./srs.js?v=0.24.1"></script>
-  <script src="./auth-sync.js?v=0.24.1"></script>
-  <script src="./app.js?v=0.24.1"></script>
+  <script src="./data/tasks.js?v=0.25.0"></script>
+  <script src="./data/templates.js?v=0.25.0"></script>
+  <script src="./data/grammar.js?v=0.25.0"></script>
+  <script src="./data/reading.js?v=0.25.0"></script>
+  <script src="./data/hanja_preview.js?v=0.25.0"></script>
+  <script src="./data/hanja_ext.js?v=0.25.0"></script>
+  <script src="./data/quotes.js?v=0.25.0"></script>
+  <script src="./dict-db.js?v=0.25.0"></script>
+  <script src="./wongoji.js?v=0.25.0"></script>
+  <script src="./ai-service.js?v=0.25.0"></script>
+  <script src="./generator.js?v=0.25.0"></script>
+  <script src="./srs.js?v=0.25.0"></script>
+  <script src="./auth-sync.js?v=0.25.0"></script>
+  <script src="./app.js?v=0.25.0"></script>
 </body>
 </html>
