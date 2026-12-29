@@ -3521,6 +3521,75 @@
       p.addEventListener('click', () => openSrs(p.dataset.srsDeck));
     });
 
+    // Universal instant search on Home (Обзор) — zero server/DB queries
+    const homeSearch = document.getElementById('homeGlobalSearch');
+    const homeSearchClear = document.getElementById('homeSearchClear');
+    const homeSearchRes = document.getElementById('homeSearchResults');
+    const renderHomeSearch = () => {
+      if (!homeSearch || !homeSearchRes) return;
+      const raw = homeSearch.value.trim();
+      const q = raw.toLowerCase();
+      if (homeSearchClear) homeSearchClear.style.display = raw ? '' : 'none';
+      if (!q) {
+        homeSearchRes.style.display = 'none';
+        homeSearchRes.innerHTML = '';
+        return;
+      }
+      const gHits = grammarList.filter((g) =>
+        (g.pattern || '').toLowerCase().includes(q) ||
+        (g.meaningRu || '').toLowerCase().includes(q) ||
+        (g.explanation || '').toLowerCase().includes(q) ||
+        (g.exampleKo || '').toLowerCase().includes(q)
+      ).slice(0, 6);
+      const rHits = readingList.filter((r) =>
+        (r.titleKo || '').toLowerCase().includes(q) ||
+        (r.titleRu || '').toLowerCase().includes(q) ||
+        (r.topic || '').toLowerCase().includes(q) ||
+        (r.text || '').toLowerCase().includes(q)
+      ).slice(0, 4);
+      const tHits = getAllTasks().filter((t) =>
+        (t.title || '').toLowerCase().includes(q) ||
+        (t.topic || '').toLowerCase().includes(q) ||
+        String(t.prompt || '').toLowerCase().includes(q) ||
+        `q${t.type}` === q || String(t.type) === q
+      ).slice(0, 4);
+      const hHits = hanjaSeed.filter((h) =>
+        (h.hanja || '').includes(raw) ||
+        (h.hangul || '').toLowerCase().includes(q) ||
+        (h.meaning || '').toLowerCase().includes(q) ||
+        (h.hun || '').toLowerCase().includes(q) ||
+        (h.words || []).some((w) => (w.ko || '').includes(raw) || (w.ru || '').toLowerCase().includes(q))
+      ).slice(0, 4);
+
+      const rows = [];
+      gHits.forEach((g) => rows.push(`<button class="home-sr-item" type="button" data-hs-g="${escapeHtml(g.id)}"><div class="home-sr-main"><span class="home-sr-title ko">${escapeHtml(g.pattern)}</span><span class="home-sr-sub">${escapeHtml(g.meaningRu)}</span></div><span class="badge badge-gold">문법</span></button>`));
+      rHits.forEach((r) => rows.push(`<button class="home-sr-item" type="button" data-hs-r="${escapeHtml(r.id)}"><div class="home-sr-main"><span class="home-sr-title ko">${escapeHtml(r.titleKo)}</span><span class="home-sr-sub">${escapeHtml(r.titleRu)}</span></div><span class="badge badge-accent">읽기</span></button>`));
+      tHits.forEach((t) => rows.push(`<button class="home-sr-item" type="button" data-hs-t="${escapeHtml(t.id)}"><div class="home-sr-main"><span class="home-sr-title">${escapeHtml(t.title)}</span><span class="home-sr-sub">Q${escapeHtml(t.type)} · ${escapeHtml(t.topic || '')}</span></div><span class="badge badge-muted">쓰기</span></button>`));
+      hHits.forEach((h) => rows.push(`<button class="home-sr-item" type="button" data-hs-h="${escapeHtml(h.hanja)}"><div class="home-sr-main"><span class="home-sr-title"><span class="hanja">${escapeHtml(h.hanja)}</span> · <span class="ko">${escapeHtml(h.hangul || '')}</span></span><span class="home-sr-sub">${escapeHtml(h.meaning || h.hun || '')}</span></div><span class="badge badge-ok">한자</span></button>`));
+      rows.push(`<button class="home-sr-item" type="button" data-hs-fullhanja="1"><div class="home-sr-main"><span class="home-sr-title">Искать «${escapeHtml(raw)}» в полной базе 한자</span><span class="home-sr-sub">9 031 знак · этимология · слова TOPIK</span></div><span class="badge badge-muted">→</span></button>`);
+
+      homeSearchRes.innerHTML = rows.join('');
+      homeSearchRes.style.display = 'flex';
+      homeSearchRes.querySelectorAll('[data-hs-g]').forEach((b) => b.addEventListener('click', () => { setView('grammar'); openGrammarDetail(b.dataset.hsG); }));
+      homeSearchRes.querySelectorAll('[data-hs-r]').forEach((b) => b.addEventListener('click', () => { setView('reading'); openReadingDetail(b.dataset.hsR); }));
+      homeSearchRes.querySelectorAll('[data-hs-t]').forEach((b) => b.addEventListener('click', () => { state.activeTaskId = b.dataset.hsT; setView('practice'); }));
+      homeSearchRes.querySelectorAll('[data-hs-h]').forEach((b) => b.addEventListener('click', () => { openHanjaModal(b.dataset.hsH); }));
+      homeSearchRes.querySelector('[data-hs-fullhanja]')?.addEventListener('click', () => {
+        const hs = document.getElementById('hanjaSearch');
+        if (hs) hs.value = raw;
+        setView('hanja');
+        if (hs) hs.dispatchEvent(new Event('input'));
+      });
+    };
+    homeSearch?.addEventListener('input', renderHomeSearch);
+    homeSearch?.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { homeSearch.value = ''; renderHomeSearch(); }
+    });
+    homeSearchClear?.addEventListener('click', () => {
+      if (homeSearch) { homeSearch.value = ''; homeSearch.focus(); }
+      renderHomeSearch();
+    });
+
     document.getElementById('hanjaSearch').addEventListener('input', () => {
       clearTimeout(hanjaDebounce);
       hanjaDebounce = setTimeout(renderHanja, 120);
