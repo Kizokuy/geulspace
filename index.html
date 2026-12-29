@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — TOPIK II 쓰기 & Korean Studio</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.12.0" />
-  <link rel="icon" href="./favicon-32.png?v=0.12.0" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.12.0" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.12.0" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.12.0" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.13.0" />
+  <link rel="icon" href="./favicon-32.png?v=0.13.0" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.13.0" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.13.0" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.13.0" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.12.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.13.0" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -156,7 +156,7 @@
             <button class="btn btn-ghost btn-sm" id="openAiFromHome">Настроить ИИ-ключ</button>
             <button class="btn btn-ghost btn-sm" id="checkUpdateBtn"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Проверить обновление</button>
           </div>
-          <div style="margin-top:8px;font-size:11.5px;color:var(--text-muted)" id="appVersionLabel">Версия: 0.12.0</div>
+          <div style="margin-top:8px;font-size:11.5px;color:var(--text-muted)" id="appVersionLabel">Версия: 0.13.0</div>
         </div>
 
         <div class="card">
@@ -318,7 +318,7 @@
       <div class="card mt-20">
         <div class="section-head">
           <h2>Клише для Q53 (графики и данные)</h2>
-          <span>Нажмите, чтобы скопировать</span>
+          <span>32 проверенных варианта · клик — копировать</span>
         </div>
         <div class="phrase-grid" id="hbQ53Phrases"></div>
       </div>
@@ -326,7 +326,7 @@
       <div class="card mt-20">
         <div class="section-head">
           <h2>Связки и конструкции для Q54 (эссе 5–6급)</h2>
-          <span>Нажмите, чтобы скопировать</span>
+          <span>28 проверенных вариантов · клик — копировать</span>
         </div>
         <div class="phrase-grid" id="hbQ54Connectors"></div>
       </div>
@@ -336,6 +336,11 @@
           <h2>Частые ошибки, которые снимают баллы</h2>
         </div>
         <div class="check-list" id="hbCommonErrors"></div>
+      </div>
+
+      <div class="card mt-20" style="padding:14px 18px">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Проверенные источники и стандарты</div>
+        <div id="hbSourcesBox" style="display:flex;gap:8px;flex-wrap:wrap"></div>
       </div>
     </section>
 
@@ -554,17 +559,17 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.12.0"></script>
-  <script src="./data/templates.js?v=0.12.0"></script>
-  <script src="./data/grammar.js?v=0.12.0"></script>
-  <script src="./data/hanja_preview.js?v=0.12.0"></script>
-  <script src="./data/hanja_ext.js?v=0.12.0"></script>
-  <script src="./dict-db.js?v=0.12.0"></script>
-  <script src="./wongoji.js?v=0.12.0"></script>
-  <script src="./ai-service.js?v=0.12.0"></script>
-  <script src="./generator.js?v=0.12.0"></script>
-  <script src="./srs.js?v=0.12.0"></script>
-  <script src="./auth-sync.js?v=0.12.0"></script>
-  <script src="./app.js?v=0.12.0"></script>
+  <script src="./data/tasks.js?v=0.13.0"></script>
+  <script src="./data/templates.js?v=0.13.0"></script>
+  <script src="./data/grammar.js?v=0.13.0"></script>
+  <script src="./data/hanja_preview.js?v=0.13.0"></script>
+  <script src="./data/hanja_ext.js?v=0.13.0"></script>
+  <script src="./dict-db.js?v=0.13.0"></script>
+  <script src="./wongoji.js?v=0.13.0"></script>
+  <script src="./ai-service.js?v=0.13.0"></script>
+  <script src="./generator.js?v=0.13.0"></script>
+  <script src="./srs.js?v=0.13.0"></script>
+  <script src="./auth-sync.js?v=0.13.0"></script>
+  <script src="./app.js?v=0.13.0"></script>
 </body>
 </html>
