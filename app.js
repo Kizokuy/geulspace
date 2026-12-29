@@ -786,7 +786,8 @@
           });
         });
       } catch (err) {
-        box.innerHTML = `<div class="check-item warn" style="font-size:12.5px">Выполните обновлённый <code>supabase/setup.sql</code> (с таблицей <code>admins</code>), чтобы включить приглашения из сайта.</div>`;
+        const detail = err?.message || err?.error_description || String(err);
+        box.innerHTML = `<div class="check-item warn" style="font-size:12.5px;flex-direction:column;gap:4px"><strong>Не удалось загрузить список:</strong><code>${escapeHtml(detail)}</code></div>`;
       }
     };
 
@@ -841,9 +842,6 @@
 
     document.getElementById('openAuthModal').addEventListener('click', () => {
       authErr.style.display = 'none';
-      const c = window.GeulAuth ? window.GeulAuth.getConfig() : {};
-      document.getElementById('sbUrl').value = c.url || '';
-      document.getElementById('sbAnonKey').value = c.anonKey || '';
       authModal.classList.add('open');
       if (window.GeulAuth?.getStatus().isAdmin) renderInviteList();
     });
@@ -867,14 +865,17 @@
     document.getElementById('closeAuthModal').addEventListener('click', () => authModal.classList.remove('open'));
     authModal.addEventListener('click', (e) => { if (e.target.id === 'authModal') authModal.classList.remove('open'); });
 
-    document.getElementById('saveSbCfgBtn').addEventListener('click', () => {
-      window.GeulAuth.saveConfig({
-        url: document.getElementById('sbUrl').value,
-        anonKey: document.getElementById('sbAnonKey').value
+    const saveSbBtn = document.getElementById('saveSbCfgBtn');
+    if (saveSbBtn) {
+      saveSbBtn.addEventListener('click', () => {
+        window.GeulAuth.saveConfig({
+          url: document.getElementById('sbUrl').value,
+          anonKey: document.getElementById('sbAnonKey').value
+        });
+        window.GeulAuth.init();
+        showToast('Подключение Supabase сохранено');
       });
-      window.GeulAuth.init();
-      showToast('Подключение Supabase сохранено');
-    });
+    }
 
     document.getElementById('authGoogleBtn').addEventListener('click', async () => {
       authErr.style.display = 'none';
