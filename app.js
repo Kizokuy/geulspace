@@ -5,6 +5,32 @@
   const HISTORY_KEY = 'geulspace_history_v1';
   const THEME_KEY = 'geulspace_theme_v1';
 
+  // Crisp linear SVG icons matching GeulSpace editorial aesthetic
+  const ICONS = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+    moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    checkCircle: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+    x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    xCircle: '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>',
+    alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>',
+    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+    sparkles: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 3v4"/><path d="M21 5h-4"/>',
+    copy: '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+    lightbulb: '<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.4 1 1.1 1 1.8V17h6v-.5c0-.7.4-1.4 1-1.8A7 7 0 0 0 12 2z"/>',
+    layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+    refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>',
+    shuffle: '<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>',
+    award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>'
+  };
+  function ico(name, cls = '') {
+    const body = ICONS[name] || '';
+    return `<svg class="ico${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+  }
+
   const baseTasks = window.GEUL_TASKS || [];
   const handbook = window.GEUL_HANDBOOK || {};
   const grammarList = window.GEUL_GRAMMAR || [];
@@ -108,13 +134,13 @@
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     const isDark = saved ? saved === 'dark' : prefersDark;
     document.body.classList.toggle('dark', isDark);
-    document.getElementById('themeToggle').textContent = isDark ? '☀️' : '🌙';
+    document.getElementById('themeToggle').innerHTML = isDark ? ico('sun') : ico('moon');
   }
   function toggleTheme() {
     const isDark = !document.body.classList.contains('dark');
     document.body.classList.toggle('dark', isDark);
     localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
-    document.getElementById('themeToggle').textContent = isDark ? '☀️' : '🌙';
+    document.getElementById('themeToggle').innerHTML = isDark ? ico('sun') : ico('moon');
   }
 
   // Navigation
@@ -206,12 +232,13 @@
       const isActive = t.id === state.activeTaskId;
       const hasDraft = Boolean(state.drafts[t.id] && (typeof state.drafts[t.id] === 'string' ? state.drafts[t.id].trim() : (state.drafts[t.id].a || state.drafts[t.id].b)));
       const hasAI = Boolean(state.lastAI[t.id] || (state.history[t.id] && state.history[t.id].length));
-      const tag = t.sourceTag ? `<span style="margin-right:3px">${t.sourceTag}</span>` : '';
+      const tagIcon = t.sourceTag === 'ai' ? ico('sparkles', 'ico-sm') : (t.sourceTag === 'gen' ? ico('shuffle', 'ico-sm') : '');
+      const tag = tagIcon ? `<span style="display:inline-flex;margin-right:3px">${tagIcon}</span>` : (t.sourceTag ? `<span style="margin-right:3px">${escapeHtml(t.sourceTag)}</span>` : '');
       return `
         <button class="task-item ${isActive ? 'active' : ''}" data-task-id="${t.id}">
           <div class="task-item-top">
             <span class="badge ${t.type === '54' ? 'badge-gold' : 'badge-accent'}">${tag}Q${t.type} · ${t.points}б.</span>
-            ${hasAI ? '<span class="badge badge-ok">✓</span>' : (hasDraft ? '<span class="badge badge-muted">черновик</span>' : '')}
+            ${hasAI ? `<span class="badge badge-ok">${ico('check', 'ico-sm')}</span>` : (hasDraft ? '<span class="badge badge-muted">черновик</span>' : '')}
           </div>
           <div class="task-item-title">${escapeHtml(t.title)}</div>
           <div class="task-item-meta"><span>${escapeHtml(t.level)}</span><span>${t.minChars ? `${t.minChars}–${t.maxChars}자` : '2 пропуска'}</span></div>
@@ -242,7 +269,7 @@
         state.timerSec++;
         const el = document.getElementById('timerBtn');
         if (el) {
-          el.textContent = `⏱ ${formatTimer(state.timerSec)}`;
+          el.innerHTML = `${ico('clock', 'ico-sm')} ${formatTimer(state.timerSec)}`;
           el.classList.add('running');
         }
       }, 1000);
@@ -250,7 +277,7 @@
     const el = document.getElementById('timerBtn');
     if (el) {
       el.classList.toggle('running', Boolean(state.timerId));
-      el.textContent = `⏱ ${formatTimer(state.timerSec)}${state.timerId ? '' : ' (пауза)'}`;
+      el.innerHTML = `${ico('clock', 'ico-sm')} ${formatTimer(state.timerSec)}${state.timerId ? '' : ' (пауза)'}`;
     }
   }
 
@@ -327,7 +354,7 @@
           <span class="char-counter" id="charCounter">0 / ${task.minChars}–${task.maxChars}자</span>
           <button class="btn btn-ghost btn-sm" id="toggleWongojiBtn">${state.showWongoji ? 'Скрыть 원고지' : 'Показать 원고지'}</button>
         </div>
-        <button class="timer-badge ${state.timerId ? 'running' : ''}" id="timerBtn">⏱ ${formatTimer(state.timerSec)}</button>
+        <button class="timer-badge ${state.timerId ? 'running' : ''}" id="timerBtn">${ico('clock', 'ico-sm')} ${formatTimer(state.timerSec)}</button>
       </div>
       <textarea class="korean-editor ko" id="essayInput" rows="${task.type === '54' ? 11 : 6}" placeholder="${task.type === '53' ? 'Начните описание графика в стиле -ㄴ다/는다 (без заголовка)…' : 'Напишите эссе из 4 абзацев (서론 · 본론 1 · 본론 2 · 결론) в стиле -ㄴ다/는다…'}">${escapeHtml(draft)}</textarea>
       <div id="wongojiContainer" style="${state.showWongoji ? '' : 'display:none'}"></div>
@@ -358,7 +385,7 @@
           <p style="margin:3px 0 0;font-size:13.5px;color:var(--text-muted)">${escapeHtml(task.subtitle)}</p>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          ${task.isCustom ? '<button class="btn btn-ghost btn-sm" id="deleteTaskBtn" title="Удалить сгенерированное задание">🗑 Удалить</button>' : ''}
+          ${task.isCustom ? `<button class="btn btn-ghost btn-sm" id="deleteTaskBtn" title="Удалить сгенерированное задание">${ico('trash', 'ico-sm')} Удалить</button>` : ''}
           <button class="btn btn-ghost btn-sm" id="clearDraftBtn">Очистить</button>
         </div>
       </div>
@@ -373,8 +400,8 @@
 
       <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:14px">
         <button class="btn btn-primary" id="offlineCheckBtn">Быстрая проверка (офлайн)</button>
-        <button class="btn btn-gold" id="aiGradeBtn">✨ Проверить с ИИ (развёрнуто)</button>
-        <button class="btn btn-secondary" id="copyPromptBtn">📋 Скопировать промпт для чата</button>
+        <button class="btn btn-gold" id="aiGradeBtn">${ico('sparkles')} Проверить с ИИ (развёрнуто)</button>
+        <button class="btn btn-secondary" id="copyPromptBtn">${ico('copy')} Скопировать промпт для чата</button>
         ${isEssay ? '<button class="btn btn-ghost btn-sm" id="insertModelBtn">Вставить эталон</button>' : ''}
       </div>
 
@@ -533,15 +560,15 @@
         }
         renderFeedback(task);
         renderTaskList();
-        showToast(cached ? '⚡ Взято из кэша (0 токенов)' : (tokens ? `ИИ-разбор готов (${tokens} ток.)` : 'ИИ-разбор готов!'));
+        showToast(cached ? 'Взято из кэша (0 токенов)' : (tokens ? `ИИ-разбор готов (${tokens} ток.)` : 'ИИ-разбор готов!'));
       } catch (err) {
         showToast(err.message || 'Ошибка ИИ-проверки');
         const box = document.getElementById('feedbackContainer');
-        box.innerHTML = `<div class="feedback-panel"><div class="check-item err">⚠️ ${escapeHtml(err.message || String(err))}</div></div>`;
+        box.innerHTML = `<div class="feedback-panel"><div class="check-item err">${ico('alert')}<span>${escapeHtml(err.message || String(err))}</span></div></div>`;
       } finally {
         clearInterval(tick);
         btn.disabled = false;
-        btn.innerHTML = '✨ Проверить с ИИ (развёрнуто)';
+        btn.innerHTML = `${ico('sparkles')} Проверить с ИИ (развёрнуто)`;
       }
     });
 
@@ -563,8 +590,8 @@
     if (off) {
       html += `<h3 style="margin:0 0 6px;font-size:15px">Офлайн-диагностика</h3>`;
       html += `<div class="check-list">${off.checks.map((c) => {
-        const ico = c.level === 'ok' ? '✅' : c.level === 'err' ? '⛔' : c.level === 'warn' ? '⚠️' : 'ℹ️';
-        return `<div class="check-item ${c.level}"><span>${ico}</span><span>${escapeHtml(c.text)}</span></div>`;
+        const icoHtml = c.level === 'ok' ? ico('checkCircle') : c.level === 'err' ? ico('xCircle') : c.level === 'warn' ? ico('alert') : ico('info');
+        return `<div class="check-item ${c.level}">${icoHtml}<span>${escapeHtml(c.text)}</span></div>`;
       }).join('')}</div>`;
     }
     if (aiMd) {
@@ -584,10 +611,10 @@
       html += `<div class="card-subtle mt-16">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-            <span class="badge badge-gold">✨ Развёрнутый разбор ИИ</span>
+            <span class="badge badge-gold">${ico('sparkles', 'ico-sm')} Развёрнутый разбор ИИ</span>
             ${scoreBadge}
           </div>
-          <span style="font-size:11.5px;color:var(--text-muted)">${activeEntry?.tokens ? `⚡ ${activeEntry.tokens} ток. · ` : ''}${dateStr ? `${dateStr} · ` : ''}Сохранено локально</span>
+          <span style="font-size:11.5px;color:var(--text-muted)">${activeEntry?.tokens ? `${ico('zap', 'ico-sm')} ${activeEntry.tokens} ток. · ` : ''}${dateStr ? `${dateStr} · ` : ''}Сохранено локально</span>
         </div>
         ${historyPills}
         <div class="ai-markdown">${window.GeulAI.renderMarkdown(aiMd)}</div>
@@ -652,7 +679,7 @@
 
     document.getElementById('hbCommonErrors').innerHTML = (handbook.commonErrors || []).map((e) => `
       <div class="check-item warn" style="flex-direction:column;gap:4px">
-        <div class="ko"><strong style="color:var(--err)">✗ ${escapeHtml(e.bad)}</strong> → <strong style="color:var(--ok)">✓ ${escapeHtml(e.good)}</strong></div>
+        <div class="ko"><strong style="color:var(--err)">${ico('x', 'ico-sm')} ${escapeHtml(e.bad)}</strong> → <strong style="color:var(--ok)">${ico('check', 'ico-sm')} ${escapeHtml(e.good)}</strong></div>
         <div style="font-size:12.5px;color:var(--text-muted)">${escapeHtml(e.why)}</div>
       </div>`).join('');
   }
@@ -719,7 +746,7 @@
           <div class="ko" style="font-size:14px;font-weight:500">${escapeHtml(g.exampleKo)}</div>
           <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px">${escapeHtml(g.exampleRu)}</div>
         </div>
-        <div style="font-size:12.5px;color:var(--text-muted)">💡 ${escapeHtml(g.examTip)}</div>
+        <div style="font-size:12.5px;color:var(--text-muted);display:flex;align-items:flex-start;gap:5px">${ico('lightbulb', 'ico-sm')}<span>${escapeHtml(g.examTip)}</span></div>
       </div>
     `).join('') || `<div class="card-subtle">Ничего не найдено по запросу «${escapeHtml(q)}».</div>`;
 
@@ -760,7 +787,7 @@
       });
       await updateDictBadge();
       if (res?.loaded) {
-        showToast(`📚 Загружен словарь: ${res.count.toLocaleString()} записей`);
+        showToast(`Загружен словарь: ${res.count.toLocaleString()} записей`);
         renderHanja();
       }
     } catch {
@@ -900,7 +927,7 @@
           </div>`).join('')}
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
-        <button class="btn btn-gold btn-sm" id="hanjaModalSrsBtn">🧠 Учить 한자 в SRS</button>
+        <button class="btn btn-gold btn-sm" id="hanjaModalSrsBtn">${ico('layers', 'ico-sm')} Учить 한자 в SRS</button>
         <button class="btn btn-secondary btn-sm" id="hanjaModalCloseBtn">Закрыть</button>
       </div>
     `;
@@ -930,8 +957,8 @@
     const writeHanjaCache = (m) => { try { localStorage.setItem(HANJA_NOTES_CACHE_KEY, JSON.stringify(m)); } catch {} };
 
     const emptyHint = (entry.hanja && entry.hanja.length === 1)
-      ? 'Редкий иероглиф — в базе нет краткого описания. Нажмите «✨ Объяснить с ИИ», чтобы получить значение, образ и примеры.'
-      : 'Значение отсутствует для этого составного слова — разберите по слогам ниже или нажмите «✨ Объяснить с ИИ».';
+      ? 'Редкий иероглиф — в базе нет краткого описания. Нажмите «Объяснить с ИИ», чтобы получить значение, образ и примеры.'
+      : 'Значение отсутствует для этого составного слова — разберите по слогам ниже или нажмите «Объяснить с ИИ».';
     body.innerHTML = `
       <div class="card-subtle" style="margin-bottom:12px">
         <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px">훈음 (чтение и значение)</div>
@@ -941,7 +968,7 @@
       <div id="dbModalExtra"></div>
       <div id="dbModalAiBox" style="margin-top:12px"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap">
-        <button class="btn btn-gold btn-sm" id="dbModalAiBtn">✨ Объяснить с ИИ</button>
+        <button class="btn btn-gold btn-sm" id="dbModalAiBtn">${ico('sparkles', 'ico-sm')} Объяснить с ИИ</button>
         <button class="btn btn-secondary btn-sm" id="dbModalCopyBtn">Копировать ${escapeHtml(entry.hanja)}</button>
         <button class="btn btn-primary btn-sm" id="dbModalCloseBtn">Закрыть</button>
       </div>
@@ -982,7 +1009,7 @@
         return;
       }
       btn.disabled = true;
-      btn.textContent = '⏳ Думаю…';
+      btn.innerHTML = '<span class="spinner"></span> Думаю…';
       try {
         const s = window.GeulAI.getSettings();
         const prompt = `Коротко объясни по-русски корейский иероглиф/слово 한자: ${entry.hanja} (${entry.hangul || ''}${entry.meaning ? ', ' + entry.meaning : ''}).\n1. Значение и образ.\n2. 3 самых полезных корейских слова с этим иероглифом (хангыль + 한자 + перевод).`;
@@ -997,10 +1024,10 @@
         writeHanjaCache(c);
         renderCachedNote(txt, 'Сохранено локально');
       } catch (err) {
-        box.innerHTML = `<div class="check-item err">⚠️ ${escapeHtml(err.message || String(err))}</div>`;
+        box.innerHTML = `<div class="check-item err">${ico('alert')}<span>${escapeHtml(err.message || String(err))}</span></div>`;
       } finally {
         btn.disabled = false;
-        btn.textContent = '✨ Объяснить с ИИ';
+        btn.innerHTML = `${ico('sparkles', 'ico-sm')} Объяснить с ИИ`;
       }
     });
     // If multi-syllable, offer instant breakdown right inside the modal
@@ -1233,7 +1260,7 @@
 
     if (manual && btn) {
       btn.disabled = true;
-      btn.textContent = '⏳ Проверяю…';
+      btn.innerHTML = '<span class="spinner"></span> Проверяю…';
     }
     try {
       const reg = swReg || (await navigator.serviceWorker.getRegistration());
@@ -1273,7 +1300,7 @@
     } finally {
       if (manual && btn) {
         btn.disabled = false;
-        btn.textContent = '🔄 Проверить обновление';
+        btn.innerHTML = `${ico('refresh', 'ico-sm')} Проверить обновление`;
       }
     }
   }
@@ -1412,7 +1439,7 @@
       renderTaskList();
       renderWorkspace();
       updateHomeStats();
-      showToast(`🎲 Новое задание Q${type} готово!`);
+      showToast(`Новое задание Q${type} готово!`);
     });
 
     document.getElementById('genAiBtn').addEventListener('click', async () => {
@@ -1442,14 +1469,14 @@
         renderTaskList();
         renderWorkspace();
         updateHomeStats();
-        showToast(`✨ Сгенерировано новое Q${type}!`);
+        showToast(`Сгенерировано новое Q${type}!`);
       } catch (err) {
-        genErr.textContent = `⚠️ ${err.message || String(err)}`;
+        genErr.innerHTML = `${ico('alert')}<span>${escapeHtml(err.message || String(err))}</span>`;
         genErr.style.display = 'flex';
       } finally {
         clearInterval(tick);
         btn.disabled = false;
-        btn.innerHTML = '✨ Сгенерировать с ИИ';
+        btn.innerHTML = `${ico('sparkles')} Сгенерировать с ИИ`;
       }
     });
 
@@ -1496,7 +1523,7 @@
             </div>
             ${item.email.toLowerCase() === myEmail
               ? '<span class="badge badge-gold">вы</span>'
-              : `<button class="btn btn-ghost btn-sm" data-rm-email="${escapeHtml(item.email)}" title="Отозвать доступ">✕</button>`}
+              : `<button class="btn btn-ghost btn-sm" data-rm-email="${escapeHtml(item.email)}" title="Отозвать доступ" aria-label="Отозвать доступ">${ico('x', 'ico-sm')}</button>`}
           </div>
         `).join('') || `<div style="font-size:12.5px;color:var(--text-muted)">Список пока пуст.</div>`;
 
@@ -1525,7 +1552,7 @@
         try {
           await window.GeulAuth.signInWithGoogle();
         } catch (err) {
-          gateErr.textContent = `⚠️ ${err.message || String(err)}`;
+          gateErr.innerHTML = `${ico('alert')}<span>${escapeHtml(err.message || String(err))}</span>`;
           gateErr.style.display = 'flex';
         }
       });
@@ -1536,11 +1563,11 @@
       window.GeulAuth.init();
 
       window.addEventListener('geul:auth-denied', (e) => {
-        const msg = `⛔ Доступ закрыт: ${e.detail?.email || 'этот email'} не найден в списке приглашённых (whitelist).`;
-        authErr.textContent = msg;
+        const msg = `Доступ закрыт: ${e.detail?.email || 'этот email'} не найден в списке приглашённых (whitelist).`;
+        authErr.innerHTML = `${ico('xCircle')}<span>${escapeHtml(msg)}</span>`;
         authErr.style.display = 'flex';
         if (gateErr) {
-          gateErr.textContent = msg;
+          gateErr.innerHTML = `${ico('xCircle')}<span>${escapeHtml(msg)}</span>`;
           gateErr.style.display = 'flex';
         }
       });
@@ -1627,7 +1654,7 @@
         }
         updateHomeStats();
         if (state.view === 'practice') { renderTaskList(); renderWorkspace(); }
-        showToast('☁️ Прогресс синхронизирован');
+        showToast('Прогресс синхронизирован');
       });
     }
 
@@ -1646,7 +1673,7 @@
           const added = await window.GeulAuth.addWhitelistEmail(emailInp.value, noteInp.value);
           emailInp.value = '';
           noteInp.value = '';
-          showToast(`✅ Приглашён: ${added}`);
+          showToast(`Приглашён: ${added}`);
           renderInviteList();
         } catch (err) {
           showToast(err.message || 'Не удалось добавить email');
@@ -1673,7 +1700,7 @@
       try {
         await window.GeulAuth.signInWithGoogle();
       } catch (err) {
-        authErr.textContent = `⚠️ ${err.message || String(err)}`;
+        authErr.innerHTML = `${ico('alert')}<span>${escapeHtml(err.message || String(err))}</span>`;
         authErr.style.display = 'flex';
       }
     });
@@ -1696,7 +1723,7 @@
     const renderMockTimer = () => {
       const m = String(Math.floor(mockState.remaining / 60)).padStart(2, '0');
       const s = String(mockState.remaining % 60).padStart(2, '0');
-      if (mockTimerBadge) mockTimerBadge.textContent = `⏱ ${m}:${s}`;
+      if (mockTimerBadge) mockTimerBadge.innerHTML = `${ico('clock', 'ico-sm')} ${m}:${s}`;
     };
 
     const renderMock = () => {
@@ -1832,7 +1859,7 @@
           stopMockTimer();
           mockState.finished = true;
           renderMock();
-          showToast('⏱ Время экзамена вышло!');
+          showToast('Время экзамена вышло!');
         }
       }, 1000);
       mockModal.classList.add('open');
@@ -1869,7 +1896,7 @@
       if (!window.GeulSRS) return;
       const dueAll = window.GeulSRS.getDueCards('all').due.length;
       const btnHome = document.getElementById('openSrsHome');
-      if (btnHome) btnHome.textContent = `🧠 Карточки SRS (${dueAll})`;
+      if (btnHome) btnHome.innerHTML = `${ico('layers')} Карточки SRS (${dueAll})`;
     };
 
     const renderSrsCard = () => {
@@ -1883,7 +1910,7 @@
       if (!srsState.queue.length) {
         srsBody.innerHTML = `
           <div class="card-subtle" style="text-align:center;padding:28px 18px">
-            <div style="font-size:32px;margin-bottom:8px">🎉</div>
+            <div style="color:var(--gold);margin-bottom:10px">${ico('award', 'ico-xl')}</div>
             <h4 style="margin:0 0 6px">На сегодня всё повторено!</h4>
             <p style="margin:0 0 14px;font-size:13.5px;color:var(--text-muted)">Отличная работа. Прогресс сохранён и синхронизирован с аккаунтом.</p>
             <button class="btn btn-primary btn-sm" id="srsDoneCloseBtn">Закрыть</button>
@@ -1922,7 +1949,7 @@
             ${escapeHtml(card.backExample)}
             ${card.backExampleRu ? `<div style="font-size:12.5px;color:var(--text-muted);margin-top:4px">${escapeHtml(card.backExampleRu)}</div>` : ''}
           </div>
-          <div style="font-size:12.5px;color:var(--text-muted);margin-top:9px">💡 ${escapeHtml(card.backNote)}</div>
+          <div style="font-size:12.5px;color:var(--text-muted);margin-top:9px;display:flex;align-items:flex-start;gap:5px">${ico('lightbulb', 'ico-sm')}<span>${escapeHtml(card.backNote)}</span></div>
         </div>
         <div class="grid-4" style="margin-top:14px;gap:8px">
           <button class="btn btn-secondary btn-sm" data-srs-rate="1" style="border-color:var(--err);color:var(--err)">Снова<br><small>10 мин</small></button>
@@ -2004,11 +2031,11 @@
           const saved = await window.GeulDictDB.importEntries(entries, (done, total) => {
             importStatus.textContent = `Импорт в IndexedDB: ${done.toLocaleString()} / ${total.toLocaleString()}…`;
           });
-          importStatus.textContent = `✅ Готово! Сохранено ${saved.toLocaleString()} записей.`;
+          importStatus.textContent = `Готово! Сохранено ${saved.toLocaleString()} записей.`;
           updateDictBadge();
           renderHanja();
         } catch (err) {
-          importStatus.textContent = `⚠️ Ошибка импорта: ${err.message || String(err)}`;
+          importStatus.textContent = `Ошибка импорта: ${err.message || String(err)}`;
         }
       });
     }
