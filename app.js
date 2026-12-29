@@ -2568,7 +2568,83 @@
     renderChangelogBox();
     applyNewDots();
 
-    document.getElementById('brandHome').addEventListener('click', () => setView('home'));
+    // Subtle ambient drifting petals (respects prefers-reduced-motion) + 5-tap logo Easter egg
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const spawnPetal = (layer, opts = {}) => {
+      if (!layer || reduceMotion) return;
+      const p = document.createElement('span');
+      p.className = 'hanok-petal';
+      const startX = opts.x ?? (5 + Math.random() * 90);
+      const size = opts.size ?? (8 + Math.random() * 6);
+      const dur = opts.dur ?? (12 + Math.random() * 8);
+      const sway = (Math.random() < 0.5 ? -1 : 1) * (26 + Math.random() * 44);
+      const endX = sway + (Math.random() - 0.5) * 90;
+      p.style.left = `${startX}vw`;
+      p.style.setProperty('--p-size', `${size.toFixed(1)}px`);
+      p.style.setProperty('--p-dur', `${dur.toFixed(1)}s`);
+      p.style.setProperty('--p-sway', `${sway.toFixed(0)}px`);
+      p.style.setProperty('--p-end-x', `${endX.toFixed(0)}px`);
+      p.style.setProperty('--p-op', (opts.op ?? (0.34 + Math.random() * 0.24)).toFixed(2));
+      layer.appendChild(p);
+      setTimeout(() => p.remove(), Math.ceil(dur * 1000) + 400);
+    };
+    if (!reduceMotion) {
+      const ambientLayer = document.createElement('div');
+      ambientLayer.className = 'petal-layer';
+      ambientLayer.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(ambientLayer);
+      const scheduleAmbient = () => {
+        if (document.visibilityState === 'visible') {
+          spawnPetal(ambientLayer);
+          if (Math.random() < 0.45) setTimeout(() => spawnPetal(ambientLayer), 1800);
+        }
+        setTimeout(scheduleAmbient, 14000 + Math.random() * 14000);
+      };
+      setTimeout(scheduleAmbient, 3500);
+
+      // Ghost calligraphy character drifting softly in the background (auto-removed from DOM)
+      const INK_GLYPHS = ['글', '문', '心', '道', '學', '和', '春', '風', '月', '夢', '筆', '詩', '林', '靜'];
+      const spawnInkGlyph = () => {
+        if (document.visibilityState === 'visible') {
+          const g = document.createElement('span');
+          g.className = 'ink-glyph';
+          g.setAttribute('aria-hidden', 'true');
+          g.textContent = INK_GLYPHS[Math.floor(Math.random() * INK_GLYPHS.length)];
+          g.style.left = `${(8 + Math.random() * 68).toFixed(1)}vw`;
+          g.style.top = `${(14 + Math.random() * 56).toFixed(1)}vh`;
+          g.style.setProperty('--g-op', (0.042 + Math.random() * 0.025).toFixed(3));
+          ambientLayer.appendChild(g);
+          setTimeout(() => g.remove(), 14500);
+        }
+        setTimeout(spawnInkGlyph, 22000 + Math.random() * 16000);
+      };
+      setTimeout(spawnInkGlyph, 5000);
+    }
+    const EASTER_NOTES = [
+      '꾸준함이 실력이다 — Постоянство рождает мастерство',
+      '천리 길도 한 걸음부터 — Путь в тысячу ли начинается с шага',
+      '오늘도 잘 해내고 있어요 — У вас сегодня отлично получается',
+      '작은 기록이 큰 변화를 만든다 — Малые записи ведут к большим переменам'
+    ];
+    let logoTaps = [];
+    document.getElementById('brandHome').addEventListener('click', () => {
+      setView('home');
+      const now = Date.now();
+      logoTaps = logoTaps.filter((t) => now - t < 1800);
+      logoTaps.push(now);
+      if (logoTaps.length >= 5) {
+        logoTaps = [];
+        const burstLayer = document.createElement('div');
+        burstLayer.className = 'petal-layer burst';
+        burstLayer.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(burstLayer);
+        for (let i = 0; i < 12; i++) {
+          setTimeout(() => spawnPetal(burstLayer, { dur: 4.5 + Math.random() * 2.5, op: 0.72, size: 9 + Math.random() * 6 }), i * 90);
+        }
+        setTimeout(() => burstLayer.remove(), 8000);
+        showToast(EASTER_NOTES[Math.floor(Math.random() * EASTER_NOTES.length)]);
+      }
+    });
     document.getElementById('exportDataBtn')?.addEventListener('click', exportProgress);
     document.getElementById('resetScoresBtn')?.addEventListener('click', () => {
       if (!window.confirm('Сбросить всю историю ИИ-оценок и средний балл? Черновики сохранятся.')) return;
