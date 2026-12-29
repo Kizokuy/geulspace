@@ -937,7 +937,7 @@ details.box .box-body {
   background: var(--header-bg);
   backdrop-filter: blur(22px);
   border-top: 1px solid rgba(223, 176, 96, 0.22);
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
 }
 .tab-btn {
   appearance: none;
