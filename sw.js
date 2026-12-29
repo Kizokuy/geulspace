@@ -1,4 +1,5 @@
-const CACHE_NAME = 'geulspace-v20';
+const APP_VERSION = 'v21';
+const CACHE_NAME = `geulspace-${APP_VERSION}`;
 const ASSETS = [
   './',
   './index.html',
@@ -23,9 +24,11 @@ const ASSETS = [
   './manifest.webmanifest'
 ];
 
+// Do NOT call skipWaiting() unconditionally here — wait for explicit SKIP_WAITING
+// or natural cold restart so the "Update available" banner is always honest and accurate.
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   );
 });
 
@@ -38,7 +41,13 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
+  if (event.data && event.data.type === 'GET_VERSION' && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ version: APP_VERSION });
+  }
 });
 
 self.addEventListener('fetch', (event) => {
@@ -47,9 +56,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML/JS/CSS so auto-updates arrive quickly
+  // Network-first so fresh deploys arrive immediately on online restart
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.ok) {
           const clone = res.clone();
