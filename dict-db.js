@@ -333,11 +333,42 @@ window.GeulDictDB = (function () {
     };
   }
 
+  async function browseCatalog(gradeFilter = 'all') {
+    if (!metaCache) await getCharMeta('中');
+    const db = await openDB();
+    const allRows = await new Promise((resolve) => {
+      const rows = [];
+      const seen = new Set();
+      const tx = db.transaction(STORE, 'readonly');
+      const req = tx.objectStore(STORE).openCursor();
+      req.onsuccess = (e) => {
+        const cursor = e.target.result;
+        if (!cursor) { resolve(rows); return; }
+        const v = cursor.value;
+        if (v.hanja && v.hanja.length === 1 && !seen.has(v.hanja)) {
+          const m = metaCache?.[v.hanja];
+          const level = Array.isArray(m) ? (m[0] || '') : '';
+          const rank = Array.isArray(m) ? (m[1] || 99) : 99;
+          const match = gradeFilter === 'all' || (level && level.startsWith(gradeFilter));
+          if (match) {
+            seen.add(v.hanja);
+            rows.push({ ...v, level, rank });
+          }
+        }
+        cursor.continue();
+      };
+      req.onerror = () => resolve(rows);
+    });
+    allRows.sort((a, b) => (a.rank - b.rank) || a.hangul.localeCompare(b.hangul, 'ko'));
+    return allRows;
+  }
+
   return {
     getCuratedRoots,
     decomposeWord,
     lookupSyllableInDB,
     ensureBundledLoaded,
+    browseCatalog,
     getEtymology,
     getCharMeta,
     countImported,
