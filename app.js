@@ -456,18 +456,23 @@
       try {
         const answer = getDraftFor(task);
         state.lastOffline[task.id] = window.GeulAI.analyzeOffline(task, answer);
-        const md = await window.GeulAI.gradeWithAI(task, answer);
+        const res = await window.GeulAI.gradeWithAI(task, answer);
+        const md = typeof res === 'string' ? res : res.text;
+        const tokens = typeof res === 'object' ? res.tokens : null;
+        const cached = typeof res === 'object' ? Boolean(res.cached) : false;
         const score = window.GeulAI.extractScore ? window.GeulAI.extractScore(md, task.points) : null;
         state.lastAI[task.id] = md;
-        const arr = state.history[task.id] || [];
-        arr.unshift({ at: new Date().toISOString(), md, score, maxPoints: task.points });
-        state.history[task.id] = arr.slice(0, 10);
-        state.historyIndex[task.id] = 0;
-        saveJson(HISTORY_KEY, state.history);
-        updateHomeStats();
+        if (!cached) {
+          const arr = state.history[task.id] || [];
+          arr.unshift({ at: new Date().toISOString(), md, score, maxPoints: task.points, tokens });
+          state.history[task.id] = arr.slice(0, 10);
+          state.historyIndex[task.id] = 0;
+          saveJson(HISTORY_KEY, state.history);
+          updateHomeStats();
+        }
         renderFeedback(task);
         renderTaskList();
-        showToast('ИИ-разбор готов!');
+        showToast(cached ? '⚡ Взято из кэша (0 токенов)' : (tokens ? `ИИ-разбор готов (${tokens} ток.)` : 'ИИ-разбор готов!'));
       } catch (err) {
         showToast(err.message || 'Ошибка ИИ-проверки');
         const box = document.getElementById('feedbackContainer');
@@ -520,7 +525,7 @@
             <span class="badge badge-gold">✨ Развёрнутый разбор ИИ</span>
             ${scoreBadge}
           </div>
-          <span style="font-size:11.5px;color:var(--text-muted)">${dateStr ? `${dateStr} · ` : ''}Сохранено локально</span>
+          <span style="font-size:11.5px;color:var(--text-muted)">${activeEntry?.tokens ? `⚡ ${activeEntry.tokens} ток. · ` : ''}${dateStr ? `${dateStr} · ` : ''}Сохранено локально</span>
         </div>
         ${historyPills}
         <div class="ai-markdown">${window.GeulAI.renderMarkdown(aiMd)}</div>
