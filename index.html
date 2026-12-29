@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — TOPIK II 쓰기 & Korean Studio</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.24.0" />
-  <link rel="icon" href="./favicon-32.png?v=0.24.0" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.24.0" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.24.0" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.24.0" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.24.1" />
+  <link rel="icon" href="./favicon-32.png?v=0.24.1" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.24.1" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.24.1" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.24.1" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.24.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.24.1" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -476,8 +476,30 @@
 
         <div class="card mt-16">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+            <h3 class="card-title" style="margin:0">Озвучка примеров (ko-KR)</h3>
+            <button class="btn btn-secondary btn-sm" id="ttsTestBtn" type="button"><svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Прослушать тест</button>
+          </div>
+          <div class="grid-2" style="gap:12px">
+            <div class="field" style="margin:0">
+              <label for="ttsVoiceSelect">Голос браузера</label>
+              <select id="ttsVoiceSelect">
+                <option value="">Авто (лучший доступный)</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0">
+              <label for="ttsRateRange">Скорость речи: <strong id="ttsRateLabel">0.92×</strong></label>
+              <input id="ttsRateRange" type="range" min="0.7" max="1.2" step="0.02" value="0.92" style="width:100%;margin-top:8px" />
+            </div>
+          </div>
+          <p style="margin:10px 0 0;font-size:12px;color:var(--text-muted);line-height:1.45">
+            Выбор сохраняется только на этом устройстве. Если в Safari голос звучит сухо, скачайте <strong>Yuna (Улучшенный)</strong> в настройках устройства (Универсальный доступ → Устный контент → Голоса → Корейский) — он сразу появится в списке.
+          </p>
+        </div>
+
+        <div class="card mt-16">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
             <h3 class="card-title" style="margin:0">Данные и управление</h3>
-            <span id="appVersionLabel" style="font-size:11.5px;color:var(--text-muted)">Версия: 0.24.0</span>
+            <span id="appVersionLabel" style="font-size:11.5px;color:var(--text-muted)">Версия: 0.24.1</span>
           </div>
           <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-bottom:10px">
             <span id="homeDraftsCount" style="color:var(--text-muted)">Черновиков: <strong style="color:var(--text)">0</strong></span>
@@ -679,18 +701,18 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.24.0"></script>
-  <script src="./data/templates.js?v=0.24.0"></script>
-  <script src="./data/grammar.js?v=0.24.0"></script>
-  <script src="./data/hanja_preview.js?v=0.24.0"></script>
-  <script src="./data/hanja_ext.js?v=0.24.0"></script>
-  <script src="./data/quotes.js?v=0.24.0"></script>
-  <script src="./dict-db.js?v=0.24.0"></script>
-  <script src="./wongoji.js?v=0.24.0"></script>
-  <script src="./ai-service.js?v=0.24.0"></script>
-  <script src="./generator.js?v=0.24.0"></script>
-  <script src="./srs.js?v=0.24.0"></script>
-  <script src="./auth-sync.js?v=0.24.0"></script>
-  <script src="./app.js?v=0.24.0"></script>
+  <script src="./data/tasks.js?v=0.24.1"></script>
+  <script src="./data/templates.js?v=0.24.1"></script>
+  <script src="./data/grammar.js?v=0.24.1"></script>
+  <script src="./data/hanja_preview.js?v=0.24.1"></script>
+  <script src="./data/hanja_ext.js?v=0.24.1"></script>
+  <script src="./data/quotes.js?v=0.24.1"></script>
+  <script src="./dict-db.js?v=0.24.1"></script>
+  <script src="./wongoji.js?v=0.24.1"></script>
+  <script src="./ai-service.js?v=0.24.1"></script>
+  <script src="./generator.js?v=0.24.1"></script>
+  <script src="./srs.js?v=0.24.1"></script>
+  <script src="./auth-sync.js?v=0.24.1"></script>
+  <script src="./app.js?v=0.24.1"></script>
 </body>
 </html>
