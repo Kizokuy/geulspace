@@ -260,6 +260,17 @@ window.GeulAuth = (function () {
     return clean;
   }
 
+  async function updateWhitelistNote(email, note) {
+    if (!client || !isAdmin) throw new Error('Доступно только владельцу');
+    const clean = String(email || '').trim().toLowerCase();
+    const { error } = await client
+      .from('whitelist')
+      .update({ note: (note || '').trim() || null })
+      .eq('email', clean);
+    if (error) throw error;
+    return clean;
+  }
+
   async function removeWhitelistEmail(email) {
     if (!client || !isAdmin) throw new Error('Доступно только владельцу');
     const clean = String(email || '').trim().toLowerCase();
@@ -396,6 +407,7 @@ window.GeulAuth = (function () {
     estimatePayloadBytes,
     listWhitelist,
     addWhitelistEmail,
+    updateWhitelistNote,
     setCanInvite,
     removeWhitelistEmail,
     pingPresence
