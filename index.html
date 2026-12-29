@@ -14,7 +14,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
+  <style>
+    body.auth-locked { overflow: hidden; }
+    body.auth-locked header.app-header,
+    body.auth-locked main.app-main,
+    body.auth-locked nav.mobile-tabbar { display: none !important; }
+    .auth-gate {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: var(--bg, #ece7dc);
+    }
+    body.auth-locked .auth-gate { display: flex; }
+  </style>
 </head>
 <body class="auth-locked">
   <!-- Closed-circle Login Gate -->
@@ -402,13 +419,13 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js"></script>
-  <script src="./data/templates.js"></script>
-  <script src="./data/hanja_preview.js"></script>
-  <script src="./wongoji.js"></script>
-  <script src="./ai-service.js"></script>
-  <script src="./generator.js"></script>
-  <script src="./auth-sync.js"></script>
-  <script src="./app.js"></script>
+  <script src="./data/tasks.js?v=8"></script>
+  <script src="./data/templates.js?v=8"></script>
+  <script src="./data/hanja_preview.js?v=8"></script>
+  <script src="./wongoji.js?v=8"></script>
+  <script src="./ai-service.js?v=8"></script>
+  <script src="./generator.js?v=8"></script>
+  <script src="./auth-sync.js?v=8"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>
