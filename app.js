@@ -641,6 +641,7 @@
             <span class="badge badge-gold">${escapeHtml(s.pts)}</span>
           </div>
           <div style="font-size:12.5px;color:var(--text-muted);font-weight:400;margin-top:5px;text-align:left">${escapeHtml(s.desc)}</div>
+          <span class="hb-details-more">Подробнее ▾</span>
         </summary>
         <div class="hb-expand-body">
           <ul style="margin:0 0 8px;padding-left:17px;font-size:12.5px;display:flex;flex-direction:column;gap:4px">
