@@ -150,33 +150,76 @@ window.GeulDictDB = (function () {
     return saved;
   }
 
-  async function searchImported(query, limit = 30) {
-    const q = String(query || '').trim().toLowerCase();
+  async function searchImported(query, limit = 24) {
+    const rawQ = String(query || '').trim();
+    const q = rawQ.toLowerCase();
     if (!q) return [];
     try {
       const db = await openDB();
-      return await new Promise((resolve) => {
-        const hits = [];
-        const tx = db.transaction(STORE, 'readonly');
-        const req = tx.objectStore(STORE).openCursor();
-        req.onsuccess = (e) => {
-          const cursor = e.target.result;
-          if (!cursor || hits.length >= limit) {
-            resolve(hits);
-            return;
-          }
-          const v = cursor.value;
-          if (
-            (v.hangul && v.hangul.toLowerCase().includes(q)) ||
-            (v.hanja && v.hanja.includes(q)) ||
-            (v.meaning && v.meaning.toLowerCase().includes(q))
-          ) {
-            hits.push(v);
-          }
-          cursor.continue();
-        };
-        req.onerror = () => resolve(hits);
+      const hits = [];
+      const seen = new Set();
+      const pushHit = (v) => {
+        if (!v || seen.has(v.id)) return false;
+        seen.add(v.id);
+        hits.push(v);
+        return hits.length >= limit;
+      };
+
+      // 1) Instant exact index lookup by hangul or hanja
+      const exactFetch = (indexName, key) => new Promise((resolve) => {
+        const out = [];
+        try {
+          const tx = db.transaction(STORE, 'readonly');
+          const req = tx.objectStore(STORE).index(indexName).openCursor(IDBKeyRange.only(key));
+          req.onsuccess = (e) => {
+            const c = e.target.result;
+            if (!c || out.length >= limit * 2) { resolve(out); return; }
+            out.push(c.value);
+            c.continue();
+          };
+          req.onerror = () => resolve(out);
+        } catch { resolve(out); }
       });
+
+      const [exH, exC] = await Promise.all([
+        exactFetch('hangul', rawQ),
+        exactFetch('hanja', rawQ)
+      ]);
+      // Sort entries with meaning (훈음) first
+      const exactSorted = [...exH, ...exC].sort((a, b) => (b.meaning ? 1 : 0) - (a.meaning ? 1 : 0));
+      for (const v of exactSorted) {
+        if (pushHit(v)) return hits;
+      }
+
+      // 2) Prefix/substring scan prioritizing entries with meaning
+      if (hits.length < limit) {
+        const fallbackNoMeaning = [];
+        await new Promise((resolve) => {
+          const tx = db.transaction(STORE, 'readonly');
+          const req = tx.objectStore(STORE).openCursor();
+          req.onsuccess = (e) => {
+            const cursor = e.target.result;
+            if (!cursor || hits.length >= limit) { resolve(); return; }
+            const v = cursor.value;
+            if (
+              !seen.has(v.id) && (
+                (v.hangul && v.hangul.toLowerCase().includes(q)) ||
+                (v.hanja && v.hanja.includes(rawQ)) ||
+                (v.meaning && v.meaning.toLowerCase().includes(q))
+              )
+            ) {
+              if (v.meaning) pushHit(v);
+              else if (fallbackNoMeaning.length < limit) fallbackNoMeaning.push(v);
+            }
+            cursor.continue();
+          };
+          req.onerror = () => resolve();
+        });
+        for (const v of fallbackNoMeaning) {
+          if (pushHit(v)) break;
+        }
+      }
+      return hits;
     } catch {
       return [];
     }
