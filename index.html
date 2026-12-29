@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — Студия корейского языка & TOPIK II</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.35.2" />
-  <link rel="icon" href="./favicon-32.png?v=0.35.2" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.35.2" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.35.2" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.35.2" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.35.3" />
+  <link rel="icon" href="./favicon-32.png?v=0.35.3" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.35.3" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.35.3" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.35.3" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.35.2" />
+  <link rel="stylesheet" href="./styles.css?v=0.35.3" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -229,7 +229,7 @@
             Полная справочная база конструкций уровня <strong>3–6급</strong> с объяснениями, схемами присоединения, тремя примерами, ловушками и сравнениями. Нажмите на любую карточку, чтобы открыть подробный урок на весь экран.
           </p>
           <div class="mt-16">
-            <input class="korean-input" id="grammarSearch" type="search" placeholder="Поиск по грамматике (반면, 인해, 비로소), переводу или подсказке…" />
+            <input class="korean-input" id="grammarSearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Поиск по грамматике (반면, 인해, 비로소), переводу или подсказке…" />
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
             <select id="grammarLevelFilter" style="font:inherit;font-size:13px;padding:7px 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text)">
@@ -496,7 +496,7 @@
           Введите любое корейское слово (например, <strong>환경보호</strong> или <strong>경제발전</strong>) для разбора по слогам, либо выберите уровень <strong>한국어문회</strong> (<code>8급 → 특급</code>) ниже.
         </p>
         <div class="mt-16">
-          <input class="korean-input" id="hanjaSearch" type="search" placeholder="Поиск или разбор слова по слогам (환경보호, 증, 增, экономика)…" />
+          <input class="korean-input" id="hanjaSearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Поиск или разбор слова по слогам (환경보호, 증, 增, экономика)…" />
         </div>
         <div class="filter-pills mt-12" id="hanjaGradeFilters" style="margin-bottom:0">
           <button class="pill active" data-hgrade="curated">Ядро (60)</button>
@@ -678,7 +678,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
             <div>
               <h3 class="card-title" style="margin:0 0 2px">Обновление приложения</h3>
-              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.35.2</span>
+              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.35.3</span>
             </div>
             <button class="btn btn-secondary btn-sm" id="checkUpdateBtn"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Проверить обновление</button>
           </div>
@@ -717,12 +717,12 @@
             Добавленные email получают только статус друга (без доступа к вашим черновикам или ключу ИИ). Владелец может выдать право приглашать других.
           </p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-            <input id="inviteEmailInput" type="email" placeholder="friend@gmail.com" style="flex:2;min-width:170px;font:inherit;font-size:13.5px;padding:8px 11px;border-radius:10px;border:1px solid var(--border-strong);background:var(--wongoji-bg);color:var(--text)" />
-            <input id="inviteNoteInput" type="text" placeholder="Имя (необяз.)" style="flex:1;min-width:110px;font:inherit;font-size:13.5px;padding:8px 11px;border-radius:10px;border:1px solid var(--border-strong);background:var(--wongoji-bg);color:var(--text)" />
+            <input id="inviteEmailInput" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="friend@gmail.com" style="flex:2;min-width:170px;font:inherit;font-size:13.5px;padding:8px 11px;border-radius:10px;border:1px solid var(--border-strong);background:var(--wongoji-bg);color:var(--text)" />
+            <input id="inviteNoteInput" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Имя (необяз.)" style="flex:1;min-width:110px;font:inherit;font-size:13.5px;padding:8px 11px;border-radius:10px;border:1px solid var(--border-strong);background:var(--wongoji-bg);color:var(--text)" />
             <button class="btn btn-gold btn-sm" id="inviteAddBtn">+ Добавить</button>
           </div>
           <div id="inviteSearchWrap" style="display:none;margin-bottom:10px">
-            <input id="inviteSearchInput" type="search" placeholder="Поиск по email или имени…" style="width:100%;font:inherit;font-size:13px;padding:7px 11px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text)" />
+            <input id="inviteSearchInput" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Поиск по email или имени…" style="width:100%;font:inherit;font-size:13px;padding:7px 11px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text)" />
           </div>
           <div id="inviteMigrationHint" class="check-item warn" style="display:none;font-size:12px;margin-bottom:10px">
             Чтобы включить маркер «онлайн» и права приглашения, выполните обновлённый <code>supabase/setup.sql</code> в Supabase SQL Editor (добавляются только 2 лёгкие колонки: <code>last_seen_at</code> и <code>can_invite</code>).
@@ -768,7 +768,7 @@
       </div>
       <div class="field">
         <label for="aiModel">Модель</label>
-        <input id="aiModel" type="text" list="aiModelPresets" placeholder="gemini-helium" />
+        <input id="aiModel" type="text" list="aiModelPresets" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="gemini-helium" />
         <datalist id="aiModelPresets">
           <option value="gemini-helium">Gemini Helium — баланс скорости и качества (рекомендуется)</option>
           <option value="gemini-4-neon">Gemini 4 Neon — максимальное качество проверки и быстро</option>
@@ -780,11 +780,11 @@
       </div>
       <div class="field" id="aiEndpointField" style="display:none">
         <label for="aiEndpoint">URL Endpoint</label>
-        <input id="aiEndpoint" type="url" placeholder="https://api.openai.com/v1/chat/completions" />
+        <input id="aiEndpoint" type="url" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="https://api.openai.com/v1/chat/completions" />
       </div>
       <div class="field">
         <label for="aiApiKey">API-ключ</label>
-        <input id="aiApiKey" type="password" placeholder="Вставьте ключ…" autocomplete="off" />
+        <input id="aiApiKey" class="secret-input" type="text" placeholder="Вставьте ключ…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" />
       </div>
       <div class="field" style="display:flex;align-items:center;gap:8px;margin-top:8px">
         <input id="aiSyncToggle" type="checkbox" style="width:auto;accent-color:var(--accent)" />
@@ -821,7 +821,7 @@
       </div>
       <div class="field">
         <label for="genTopic">Тема (необязательно)</label>
-        <input id="genTopic" type="text" placeholder="Например: 환경 보호, 고령화, AI 교육, 1인 가구…" />
+        <input id="genTopic" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Например: 환경 보호, 고령화, AI 교육, 1인 가구…" />
         <div class="field-hint">Оставьте пустым, чтобы модель выбрала случайную актуальную тему экзамена.</div>
       </div>
       <div id="genError" class="check-item err" style="display:none;margin-bottom:12px"></div>
@@ -895,19 +895,19 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.35.2"></script>
-  <script src="./data/templates.js?v=0.35.2"></script>
-  <script src="./data/grammar.js?v=0.35.2"></script>
-  <script src="./data/reading.js?v=0.35.2"></script>
-  <script src="./data/hanja_preview.js?v=0.35.2"></script>
-  <script src="./data/hanja_ext.js?v=0.35.2"></script>
-  <script src="./data/quotes.js?v=0.35.2"></script>
-  <script src="./dict-db.js?v=0.35.2"></script>
-  <script src="./wongoji.js?v=0.35.2"></script>
-  <script src="./ai-service.js?v=0.35.2"></script>
-  <script src="./generator.js?v=0.35.2"></script>
-  <script src="./srs.js?v=0.35.2"></script>
-  <script src="./auth-sync.js?v=0.35.2"></script>
-  <script src="./app.js?v=0.35.2"></script>
+  <script src="./data/tasks.js?v=0.35.3"></script>
+  <script src="./data/templates.js?v=0.35.3"></script>
+  <script src="./data/grammar.js?v=0.35.3"></script>
+  <script src="./data/reading.js?v=0.35.3"></script>
+  <script src="./data/hanja_preview.js?v=0.35.3"></script>
+  <script src="./data/hanja_ext.js?v=0.35.3"></script>
+  <script src="./data/quotes.js?v=0.35.3"></script>
+  <script src="./dict-db.js?v=0.35.3"></script>
+  <script src="./wongoji.js?v=0.35.3"></script>
+  <script src="./ai-service.js?v=0.35.3"></script>
+  <script src="./generator.js?v=0.35.3"></script>
+  <script src="./srs.js?v=0.35.3"></script>
+  <script src="./auth-sync.js?v=0.35.3"></script>
+  <script src="./app.js?v=0.35.3"></script>
 </body>
 </html>
