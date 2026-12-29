@@ -303,6 +303,43 @@
         scoreEl.textContent = `Оценено заданий: ${scored.length} · средний результат: ${avgPct}%`;
       }
     }
+    updateProfileDataSize();
+  }
+
+  function formatBytesRu(bytes) {
+    if (!bytes || bytes < 1024) return `${Math.max(0, Math.round(bytes || 0))} Б`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace('.', ',')} КБ`;
+    return `${(bytes / (1024 * 1024)).toFixed(2).replace('.', ',')} МБ`;
+  }
+
+  function updateProfileDataSize() {
+    const el = document.getElementById('profileDataSize');
+    if (!el) return;
+    const rawPayload = {
+      drafts: buildCloudDraftPayload(),
+      history: state.history,
+      customTasks: window.GeulGenerator ? window.GeulGenerator.loadCustomTasks() : []
+    };
+    let cloudBytes = 0;
+    if (window.GeulAuth?.estimatePayloadBytes) {
+      cloudBytes = window.GeulAuth.estimatePayloadBytes(rawPayload);
+    } else {
+      try {
+        const s = JSON.stringify(rawPayload);
+        cloudBytes = typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(s).length : s.length;
+      } catch { cloudBytes = 0; }
+    }
+    let localBytes = 0;
+    try {
+      const enc = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith('geulspace_')) continue;
+        const v = localStorage.getItem(k) || '';
+        localBytes += enc ? enc.encode(k + v).length : (k.length + v.length);
+      }
+    } catch {}
+    el.innerHTML = `В облаке (Supabase): <strong style="color:var(--text)">${formatBytesRu(cloudBytes)}</strong> · Локально (браузер): <strong style="color:var(--text)">${formatBytesRu(localBytes)}</strong>`;
   }
 
   // Practice sidebar
@@ -2142,6 +2179,7 @@
 
     document.getElementById('openAuthModal').addEventListener('click', () => {
       authErr.style.display = 'none';
+      updateProfileDataSize();
       authModal.classList.add('open');
       if (window.GeulAuth?.getStatus().isAdmin) renderInviteList();
     });
