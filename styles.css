@@ -855,10 +855,14 @@ textarea.korean-editor:focus, input.korean-input:focus {
 .phrase-ru { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
 
 /* Blueprint flow diagrams (Q53 / Q54) */
+#hbScoring {
+  align-items: start;
+}
 .blueprint-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
+  align-items: start;
 }
 .blueprint-step {
   background: var(--surface-alt);
@@ -918,6 +922,14 @@ textarea.korean-editor:focus, input.korean-input:focus {
   margin-top: 2px;
 }
 .hb-bp[open] .hb-bp-more { opacity: 0.65; }
+.hb-details-more {
+  display: inline-block;
+  margin-top: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.hb-details[open] .hb-details-more { display: none; }
 .hb-expand-body {
   margin-top: 10px;
   padding-top: 10px;
