@@ -631,16 +631,24 @@
     });
   }
 
-  // Handbook rendering
+  // Handbook rendering (expandable Q51–Q54 rules, blueprints, categorized clichés, verified sources)
   function renderHandbook() {
     document.getElementById('hbScoring').innerHTML = (handbook.scoring || []).map((s) => `
-      <div class="card-subtle">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <strong style="color:var(--accent)">${escapeHtml(s.q)}</strong>
-          <span class="badge badge-gold">${escapeHtml(s.pts)}</span>
+      <details class="card-subtle hb-details">
+        <summary class="hb-summary">
+          <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px">
+            <strong style="color:var(--accent);font-size:15px">${escapeHtml(s.q)}</strong>
+            <span class="badge badge-gold">${escapeHtml(s.pts)}</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-muted);font-weight:400;margin-top:5px;text-align:left">${escapeHtml(s.desc)}</div>
+        </summary>
+        <div class="hb-expand-body">
+          <ul style="margin:0 0 8px;padding-left:17px;font-size:12.5px;display:flex;flex-direction:column;gap:4px">
+            ${(s.details || []).map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
+          </ul>
+          ${s.sample ? `<div class="blueprint-formula ko" style="font-size:12px">${escapeHtml(s.sample)}</div>` : ''}
         </div>
-        <p style="margin:6px 0 0;font-size:12.5px;color:var(--text-muted)">${escapeHtml(s.desc)}</p>
-      </div>`).join('');
+      </details>`).join('');
 
     document.getElementById('hbPillars').innerHTML = (handbook.pillars || []).map((p) => `
       <div class="rubric-card">
@@ -649,33 +657,31 @@
         <p style="margin:0;font-size:12.5px;color:var(--text-muted)">${escapeHtml(p.note)}</p>
       </div>`).join('');
 
-    const q53bp = document.getElementById('hbQ53Blueprint');
-    if (q53bp) {
-      q53bp.innerHTML = (handbook.q53Blueprint || []).map((b) => `
-        <div class="blueprint-step">
-          <div class="blueprint-step-head">
-            <span class="blueprint-num">Шаг ${escapeHtml(b.step)}</span>
-            <span class="blueprint-chars">${escapeHtml(b.chars)}</span>
+    const renderBlueprint = (el, items, isGold) => {
+      if (!el) return;
+      el.innerHTML = (items || []).map((b) => `
+        <details class="blueprint-step ${isGold ? 'gold' : ''} hb-bp">
+          <summary class="hb-bp-sum">
+            <div class="blueprint-step-head">
+              <span class="blueprint-num ${isGold ? 'ko' : ''}">${isGold ? escapeHtml(b.step) : `Шаг ${escapeHtml(b.step)}`}</span>
+              <span class="blueprint-chars">${escapeHtml(b.chars)}</span>
+            </div>
+            <div class="blueprint-title ko">${escapeHtml(b.name)}</div>
+            <div class="blueprint-desc">${escapeHtml(b.desc)}</div>
+            <div class="blueprint-formula ko">${escapeHtml(b.formula)}</div>
+            <span class="hb-bp-more">Подробнее и пример ▾</span>
+          </summary>
+          <div class="hb-expand-body">
+            <ul style="margin:0 0 8px;padding-left:17px;font-size:12.5px;display:flex;flex-direction:column;gap:4px">
+              ${(b.tips || []).map((t) => `<li>${escapeHtml(t)}</li>`).join('')}
+            </ul>
+            ${b.example ? `<div class="example-card ko" style="font-size:12.5px;padding:8px 10px" data-copy="${escapeHtml(b.example)}">${escapeHtml(b.example)}</div>` : ''}
           </div>
-          <div class="blueprint-title ko">${escapeHtml(b.name)}</div>
-          <div class="blueprint-desc">${escapeHtml(b.desc)}</div>
-          <div class="blueprint-formula ko">${escapeHtml(b.formula)}</div>
-        </div>`).join('');
-    }
+        </details>`).join('');
+    };
 
-    const q54bp = document.getElementById('hbQ54Blueprint');
-    if (q54bp) {
-      q54bp.innerHTML = (handbook.q54Blueprint || []).map((b) => `
-        <div class="blueprint-step gold">
-          <div class="blueprint-step-head">
-            <span class="blueprint-num ko">${escapeHtml(b.step)}</span>
-            <span class="blueprint-chars">${escapeHtml(b.chars)}</span>
-          </div>
-          <div class="blueprint-title">${escapeHtml(b.name)}</div>
-          <div class="blueprint-desc">${escapeHtml(b.desc)}</div>
-          <div class="blueprint-formula ko">${escapeHtml(b.formula)}</div>
-        </div>`).join('');
-    }
+    renderBlueprint(document.getElementById('hbQ53Blueprint'), handbook.q53Blueprint, false);
+    renderBlueprint(document.getElementById('hbQ54Blueprint'), handbook.q54Blueprint, true);
 
     const styleTbl = document.getElementById('hbStyleCompare');
     if (styleTbl) {
@@ -710,22 +716,29 @@
 
     document.getElementById('hbQ53Phrases').innerHTML = (handbook.q53Phrases || []).map((p) => `
       <div class="phrase-card" data-copy="${escapeHtml(p.ko)}">
+        ${p.cat ? `<span class="badge badge-accent" style="margin-bottom:5px;font-size:10.5px">${escapeHtml(p.cat)}</span>` : ''}
         <div class="phrase-ko ko">${escapeHtml(p.ko)}</div>
         <div class="phrase-ru">${escapeHtml(p.ru)}</div>
       </div>`).join('');
 
     document.getElementById('hbQ54Connectors').innerHTML = (handbook.q54Connectors || []).map((p) => `
       <div class="phrase-card" data-copy="${escapeHtml(p.ko)}">
+        ${p.cat ? `<span class="badge badge-gold" style="margin-bottom:5px;font-size:10.5px">${escapeHtml(p.cat)}</span>` : ''}
         <div class="phrase-ko ko">${escapeHtml(p.ko)}</div>
         <div class="phrase-ru">${escapeHtml(p.ru)}</div>
       </div>`).join('');
-    bindCopy('.phrase-card');
+    bindCopy('.phrase-card, [data-copy].example-card');
 
     document.getElementById('hbCommonErrors').innerHTML = (handbook.commonErrors || []).map((e) => `
       <div class="check-item warn" style="flex-direction:column;gap:4px">
         <div class="ko"><strong style="color:var(--err)">${ico('x', 'ico-sm')} ${escapeHtml(e.bad)}</strong> → <strong style="color:var(--ok)">${ico('check', 'ico-sm')} ${escapeHtml(e.good)}</strong></div>
         <div style="font-size:12.5px;color:var(--text-muted)">${escapeHtml(e.why)}</div>
       </div>`).join('');
+
+    const srcBox = document.getElementById('hbSourcesBox');
+    if (srcBox && handbook.sources) {
+      srcBox.innerHTML = (handbook.sources || []).map((s) => `<span class="badge badge-muted">${escapeHtml(s)}</span>`).join('');
+    }
   }
 
   // Reusable compact page-based pagination (← 1 2 3 … →)
@@ -760,6 +773,7 @@
       if (state.grammarCategory !== 'all' && g.category !== state.grammarCategory) return false;
       if (!q) return true;
       const exMatch = (g.examples || []).some((ex) => ex.ko.toLowerCase().includes(q) || ex.ru.toLowerCase().includes(q));
+      const nMatch = (g.nuances || []).some((n) => n.label.toLowerCase().includes(q) || n.value.toLowerCase().includes(q));
       return (
         g.pattern.toLowerCase().includes(q) ||
         g.meaningRu.toLowerCase().includes(q) ||
@@ -767,7 +781,8 @@
         (g.exampleKo || '').toLowerCase().includes(q) ||
         (g.exampleRu || '').toLowerCase().includes(q) ||
         (g.examTip || '').toLowerCase().includes(q) ||
-        exMatch
+        exMatch ||
+        nMatch
       );
     });
   }
@@ -806,6 +821,28 @@
               <div class="formula-rule ko">${escapeHtml(f.form)}</div>
               <div class="formula-ex ko">${escapeHtml(f.ex)}</div>
             </div>`).join('')}
+        </div>
+      </div>` : '';
+
+    const nuancesHtml = (g.nuances && g.nuances.length) ? `
+      <div class="card mt-16">
+        <div class="section-head" style="margin-bottom:8px">
+          <h3 style="margin:0;font-size:16px">Нюансы и ограничения использования</h3>
+          <span>Время · подлежащее · части речи</span>
+        </div>
+        <div class="nuance-grid">
+          ${g.nuances.map((n) => {
+            const k = n.kind || 'info';
+            const nIco = k === 'ok' ? 'checkCircle' : (k === 'err' ? 'xCircle' : (k === 'warn' ? 'alert' : 'info'));
+            return `
+              <div class="nuance-item ${k}">
+                ${ico(nIco, 'ico-sm')}
+                <div>
+                  <span class="nuance-label">${escapeHtml(n.label)}</span>
+                  <span>${escapeHtml(n.value)}</span>
+                </div>
+              </div>`;
+          }).join('')}
         </div>
       </div>` : '';
 
@@ -853,6 +890,7 @@
       </div>
 
       ${formulaHtml}
+      ${nuancesHtml}
 
       <div class="card mt-16">
         <div class="section-head" style="margin-bottom:8px">
@@ -953,7 +991,7 @@
           <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px">${escapeHtml(g.exampleRu)}</div>
         </div>
         <div class="grammar-card-foot">
-          <span style="color:var(--text-muted);font-weight:500">${(g.examples || []).length || 1} прим. · схема · ошибки</span>
+          <span style="color:var(--text-muted);font-weight:500">${(g.examples || []).length || 1} прим. · ${(g.nuances || []).length} нюанс. · схема</span>
           <span>Открыть разбор →</span>
         </div>
       </div>
