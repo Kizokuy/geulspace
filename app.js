@@ -465,14 +465,16 @@
 
         <div class="reading-passage ko">${escapeHtml(r.text)}</div>
 
-        <details class="reading-gloss-toggle mt-12" id="readingRuWrap">
-          <summary>Показать перевод текста</summary>
-          <div class="reading-gloss-body" id="readingRuBody"><span style="color:var(--text-muted)">Загрузка перевода…</span></div>
-        </details>
-
-        <details class="reading-gloss-toggle mt-8" id="readingGlossWrap">
-          <summary>Разбор по предложениям (грамматика · лексика)</summary>
-          <div class="reading-gloss-body" id="readingGlossBody"><span style="color:var(--text-muted)">Загрузка разбора…</span></div>
+        <details class="reading-gloss-toggle mt-12" id="readingGlossPanel">
+          <summary>Перевод и разбор текста</summary>
+          <div class="reading-gloss-tabs" role="tablist">
+            <button type="button" class="reading-gloss-tab active" data-gloss-tab="ru">Перевод</button>
+            <button type="button" class="reading-gloss-tab" data-gloss-tab="sents">По предложениям</button>
+          </div>
+          <div class="reading-gloss-scroll">
+            <div class="reading-gloss-pane" id="readingRuBody"><span style="color:var(--text-muted)">Загрузка перевода…</span></div>
+            <div class="reading-gloss-pane" id="readingGlossBody" style="display:none"><span style="color:var(--text-muted)">Загрузка разбора…</span></div>
+          </div>
         </details>
 
         ${r.grammarRefs?.length ? `
@@ -519,29 +521,17 @@
       window._geulReadingGloss = await res.json();
       return window._geulReadingGloss;
     };
-    const ruWrap = detailWrap.querySelector('#readingRuWrap');
-    const glossWrap = detailWrap.querySelector('#readingGlossWrap');
-    ruWrap?.addEventListener('toggle', async () => {
-      if (!ruWrap.open) return;
-      const body = detailWrap.querySelector('#readingRuBody');
-      if (!body || body.dataset.loaded) return;
+    const glossPanel = detailWrap.querySelector('#readingGlossPanel');
+    const ruBody = detailWrap.querySelector('#readingRuBody');
+    const sentsBody = detailWrap.querySelector('#readingGlossBody');
+    const ensureGlossLoaded = async () => {
+      if (!ruBody || !sentsBody || ruBody.dataset.loaded) return;
       try {
         const all = await loadReadingGloss();
         const entry = all[r.id];
-        body.textContent = entry?.ru || 'Перевод пока не добавлен.';
-        body.dataset.loaded = '1';
-      } catch {
-        body.textContent = 'Не удалось загрузить перевод. Проверьте подключение.';
-      }
-    });
-    glossWrap?.addEventListener('toggle', async () => {
-      if (!glossWrap.open) return;
-      const body = detailWrap.querySelector('#readingGlossBody');
-      if (!body || body.dataset.loaded) return;
-      try {
-        const all = await loadReadingGloss();
-        const sents = all[r.id]?.sentences || [];
-        body.innerHTML = sents.map((s, si) => `
+        ruBody.textContent = entry?.ru || 'Перевод пока не добавлен.';
+        const sents = entry?.sentences || [];
+        sentsBody.innerHTML = sents.map((s, si) => `
           <div class="reading-sent-item">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
               <div class="ko" style="font-size:13.5px;font-weight:600;line-height:1.55">${si + 1}. ${escapeHtml(s.ko)}</div>
@@ -555,16 +545,29 @@
               </div>` : ''}
           </div>
         `).join('') || 'Разбор пока не добавлен.';
-        body.querySelectorAll('[data-sent-tts]').forEach((btn) => {
+        sentsBody.querySelectorAll('[data-sent-tts]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const sent = sents[Number(btn.dataset.sentTts)];
             if (sent) speakKorean(sent.ko, btn);
           });
         });
-        body.dataset.loaded = '1';
+        ruBody.dataset.loaded = '1';
       } catch {
-        body.textContent = 'Не удалось загрузить разбор. Проверьте подключение.';
+        ruBody.textContent = 'Не удалось загрузить перевод. Проверьте подключение.';
+        sentsBody.textContent = 'Не удалось загрузить разбор. Проверьте подключение.';
       }
+    };
+    glossPanel?.addEventListener('toggle', () => {
+      if (glossPanel.open) ensureGlossLoaded();
+    });
+    glossPanel?.querySelectorAll('[data-gloss-tab]').forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => {
+        const key = tabBtn.dataset.glossTab;
+        glossPanel.querySelectorAll('[data-gloss-tab]').forEach((b) => b.classList.toggle('active', b === tabBtn));
+        if (ruBody) ruBody.style.display = key === 'ru' ? 'block' : 'none';
+        if (sentsBody) sentsBody.style.display = key === 'sents' ? 'block' : 'none';
+        ensureGlossLoaded();
+      });
     });
     document.getElementById('readingPrevBtn')?.addEventListener('click', () => openReadingDetail(prevR.id));
     document.getElementById('readingNextBtn')?.addEventListener('click', () => openReadingDetail(nextR.id));
