@@ -237,21 +237,95 @@ window.GeulAuth = (function () {
     return data;
   }
 
+  let lastPushedHash = '';
+  let pendingPayload = null;
+
+  function compactPayload(payload) {
+    // 1. Strip empty drafts (keep meta keys like __meta, __deleted, __srs, __ai)
+    const drafts = {};
+    const rawDrafts = payload.drafts || {};
+    Object.keys(rawDrafts).forEach((k) => {
+      const v = rawDrafts[k];
+      if (k.startsWith('__')) {
+        if (k === '__deleted' && Array.isArray(v)) drafts[k] = v.slice(-100);
+        else if (v !== undefined && v !== null) drafts[k] = v;
+      } else if (typeof v === 'string') {
+        if (v.trim()) drafts[k] = v;
+      } else if (v && typeof v === 'object' && ((v.a || '').trim() || (v.b || '').trim())) {
+        drafts[k] = v;
+      }
+    });
+
+    // 2. Cap AI review history (max 10 attempts/task, max 5000 chars/review)
+    const history = {};
+    const rawHist = payload.history || {};
+    Object.keys(rawHist).forEach((tid) => {
+      const arr = rawHist[tid];
+      if (!Array.isArray(arr) || !arr.length) return;
+      history[tid] = arr.slice(0, 10).map((item) => ({
+        at: item.at,
+        score: typeof item.score === 'number' ? item.score : null,
+        maxPoints: item.maxPoints || 0,
+        tokens: item.tokens || 0,
+        md: typeof item.md === 'string' ? item.md.slice(0, 5000) : ''
+      }));
+    });
+
+    // 3. Cap custom tasks (max 40)
+    const customTasks = Array.isArray(payload.customTasks) ? payload.customTasks.slice(0, 40) : [];
+
+    return { drafts, history, customTasks };
+  }
+
+  function fastHash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36) + ':' + str.length;
+  }
+
+  async function flushPush() {
+    if (!pendingPayload || !client || !session?.user || !whitelisted) return;
+    const raw = pendingPayload;
+    pendingPayload = null;
+    clearTimeout(pushTimer);
+    pushTimer = null;
+    try {
+      const compact = compactPayload(raw);
+      const sig = fastHash(JSON.stringify(compact));
+      if (sig === lastPushedHash) return; // Zero redundant DB writes
+      const { error } = await client.from('user_state').upsert({
+        user_id: session.user.id,
+        email: session.user.email || null,
+        drafts: compact.drafts,
+        history: compact.history,
+        custom_tasks: compact.customTasks,
+        updated_at: new Date().toISOString()
+      });
+      if (!error) lastPushedHash = sig;
+    } catch {}
+  }
+
   function schedulePush(payload) {
     if (!client || !session?.user || !whitelisted) return;
+    pendingPayload = payload;
     clearTimeout(pushTimer);
-    pushTimer = setTimeout(async () => {
-      try {
-        await client.from('user_state').upsert({
-          user_id: session.user.id,
-          email: session.user.email || null,
-          drafts: payload.drafts || {},
-          history: payload.history || {},
-          custom_tasks: payload.customTasks || [],
-          updated_at: new Date().toISOString()
-        });
-      } catch {}
-    }, 1200);
+    // Gentler 3.5s debounce to cut DB write load by ~3x
+    pushTimer = setTimeout(flushPush, 3500);
+  }
+
+  // Flush unsaved edits cleanly when user switches tab or closes app
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && pendingPayload) flushPush();
+    });
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', () => {
+      if (pendingPayload) flushPush();
+    });
   }
 
   return {
