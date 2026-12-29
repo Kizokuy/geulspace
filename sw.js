@@ -1,4 +1,4 @@
-const CACHE_NAME = 'geulspace-v3';
+const CACHE_NAME = 'geulspace-v4';
 const ASSETS = [
   './',
   './index.html',
