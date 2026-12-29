@@ -24,11 +24,62 @@
     layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
     refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>',
     shuffle: '<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>',
-    award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>'
+    award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
+    volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>'
   };
   function ico(name, cls = '') {
     const body = ICONS[name] || '';
     return `<svg class="ico${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+  }
+
+  // Lightweight natural Korean TTS (browser SpeechSynthesis, 0 KB audio files)
+  let _activeTtsBtn = null;
+  let _koVoiceCache = null;
+  function pickKoreanVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const ko = voices.filter((v) => /^ko([_-]|$)/i.test(v.lang || ''));
+    if (!ko.length) return null;
+    const score = (v) => {
+      const n = (v.name || '').toLowerCase();
+      let s = 0;
+      if (/^ko-kr$/i.test(v.lang || '')) s += 10;
+      if (/premium|enhanced|natural|siri|neural/.test(n)) s += 30;
+      if (/yuna|sora|sunhi|injoon|google 한국의|heami/.test(n)) s += 20;
+      if (v.localService) s += 5;
+      return s;
+    };
+    ko.sort((a, b) => score(b) - score(a));
+    return ko[0];
+  }
+  function speakKorean(text, btn) {
+    const clean = String(text || '').replace(/[\(\)（）\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    if (!('speechSynthesis' in window)) {
+      showToast('Озвучка не поддерживается этим браузером');
+      return;
+    }
+    const wasSame = _activeTtsBtn === btn && window.speechSynthesis.speaking;
+    window.speechSynthesis.cancel();
+    if (_activeTtsBtn) { _activeTtsBtn.classList.remove('speaking'); _activeTtsBtn = null; }
+    if (wasSame) return;
+
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = 'ko-KR';
+    utter.rate = 0.92;
+    utter.pitch = 1.0;
+    const voice = _koVoiceCache || pickKoreanVoice();
+    if (voice) { utter.voice = voice; _koVoiceCache = voice; }
+    if (btn) {
+      btn.classList.add('speaking');
+      _activeTtsBtn = btn;
+      utter.onend = () => { if (_activeTtsBtn === btn) { btn.classList.remove('speaking'); _activeTtsBtn = null; } };
+      utter.onerror = () => { if (_activeTtsBtn === btn) { btn.classList.remove('speaking'); _activeTtsBtn = null; } };
+    }
+    window.speechSynthesis.speak(utter);
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.addEventListener?.('voiceschanged', () => { _koVoiceCache = pickKoreanVoice(); });
   }
 
   const baseTasks = window.GEUL_TASKS || [];
@@ -941,7 +992,10 @@
       ${formula ? `<div class="blueprint-formula ko" style="margin:0 0 12px;font-size:13px">${escapeHtml(formula)}</div>` : ''}
       ${bullets && bullets.length ? `<ul style="margin:0 0 14px;padding-left:18px;font-size:14px;line-height:1.55;display:flex;flex-direction:column;gap:6px">${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>` : ''}
       ${example ? `
-        <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:5px">Пример (клик — копировать)</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px">
+          <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted)">Пример (клик — копировать)</div>
+          <button class="tts-btn" id="hbModalTtsBtn" type="button" title="Озвучить по-корейски" aria-label="Озвучить">${ico('volume', 'ico-sm')}</button>
+        </div>
         <div class="example-card ko" id="hbModalExample" style="font-size:14.5px;line-height:1.6">${escapeHtml(example)}</div>` : ''}
       <div style="display:flex;justify-content:flex-end;margin-top:16px">
         <button class="btn btn-primary btn-sm" id="hbModalCloseBtn">Закрыть</button>
@@ -949,6 +1003,10 @@
     `;
     modal.classList.add('open');
     document.getElementById('hbModalCloseBtn')?.addEventListener('click', () => modal.classList.remove('open'));
+    document.getElementById('hbModalTtsBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      speakKorean(example, e.currentTarget);
+    });
     document.getElementById('hbModalExample')?.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(example); showToast('Пример скопирован'); }
       catch { showToast('Скопировано'); }
@@ -1259,8 +1317,11 @@
           ${examples.map((ex, i) => `
             <div class="example-card" data-copy-ex="${escapeHtml(ex.ko)}">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
-                <span class="badge badge-accent">Пример ${i + 1}</span>
-                ${ex.tag ? `<span class="badge badge-muted">${escapeHtml(ex.tag)}</span>` : ''}
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  <span class="badge badge-accent">Пример ${i + 1}</span>
+                  ${ex.tag ? `<span class="badge badge-muted">${escapeHtml(ex.tag)}</span>` : ''}
+                </div>
+                <button class="tts-btn" type="button" data-tts-ko="${escapeHtml(ex.ko)}" title="Озвучить по-корейски" aria-label="Озвучить">${ico('volume', 'ico-sm')}</button>
               </div>
               <div class="ko" style="font-size:15.5px;font-weight:500;line-height:1.6">${escapeHtml(ex.ko)}</div>
               <div style="font-size:13.5px;color:var(--text-muted);margin-top:4px">${escapeHtml(ex.ru)}</div>
@@ -1301,6 +1362,12 @@
     });
     document.getElementById('grammarDetailSrsBtn')?.addEventListener('click', () => {
       document.getElementById('openSrsGrammar')?.click();
+    });
+    detailView.querySelectorAll('[data-tts-ko]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        speakKorean(btn.dataset.ttsKo, btn);
+      });
     });
     detailView.querySelectorAll('[data-copy-ex]').forEach((el) => {
       el.addEventListener('click', async () => {
@@ -2007,6 +2074,11 @@
     renderDailySpotlight();
     renderFooterQuote(false);
     document.getElementById('quoteFooter')?.addEventListener('click', () => renderFooterQuote(true));
+    document.getElementById('quoteFooterTts')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const ko = document.getElementById('quoteFooterKo')?.textContent || '';
+      speakKorean(ko, e.currentTarget);
+    });
     document.getElementById('shuffleDailyBtn')?.addEventListener('click', () => {
       dailySeedOffset++;
       renderDailySpotlight();
