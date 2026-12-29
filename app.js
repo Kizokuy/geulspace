@@ -705,6 +705,8 @@
   }
 
   let bundledLoading = false;
+  let hanjaSearchSeq = 0;
+  let hanjaDebounce = null;
   async function ensureServerDict() {
     if (bundledLoading || !window.GeulDictDB?.ensureBundledLoaded) return;
     const badge = document.getElementById('dictDbBadge');
@@ -714,7 +716,10 @@
         if (badge) badge.textContent = `Загрузка базы: ${Math.round((done / total) * 100)}%…`;
       });
       await updateDictBadge();
-      if (res?.loaded) showToast(`📚 Загружен словарь: ${res.count.toLocaleString()} записей`);
+      if (res?.loaded) {
+        showToast(`📚 Загружен словарь: ${res.count.toLocaleString()} записей`);
+        renderHanja();
+      }
     } catch {
       if (badge) badge.textContent = 'IndexedDB: базовое ядро';
     } finally {
@@ -806,11 +811,13 @@
       }
     }
 
-    // 2. Imported IndexedDB full-text search
+    // 2. Imported IndexedDB search (exact index first, stale-response guard)
     const dbBox = document.getElementById('hanjaDbResultsBox');
     if (dbBox && window.GeulDictDB) {
+      const seq = ++hanjaSearchSeq;
       if (q.length >= 1) {
         window.GeulDictDB.searchImported(q, 24).then((hits) => {
+          if (seq !== hanjaSearchSeq) return; // Ignore stale query
           if (!hits.length) { dbBox.innerHTML = ''; return; }
           dbBox.innerHTML = `
             <div class="card">
@@ -820,16 +827,23 @@
               </div>
               <div class="grid-3">
                 ${hits.map((h) => `
-                  <div class="card-subtle" style="padding:10px 12px">
+                  <div class="card-subtle" style="padding:10px 12px;cursor:pointer" data-db-word="${escapeHtml(h.hangul)}">
                     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
                       <strong class="ko" style="color:var(--accent)">${escapeHtml(h.hangul)}</strong>
                       <span class="hanja" style="color:var(--gold)">${escapeHtml(h.hanja)}</span>
                     </div>
-                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${escapeHtml(h.meaning || '')}</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${escapeHtml(h.meaning || 'нажмите для разбора по слогам')}</div>
                   </div>
                 `).join('')}
               </div>
             </div>`;
+          dbBox.querySelectorAll('[data-db-word]').forEach((el) => {
+            el.addEventListener('click', () => {
+              document.getElementById('hanjaSearch').value = el.dataset.dbWord;
+              renderHanja();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+          });
         });
       } else {
         dbBox.innerHTML = '';
@@ -1667,7 +1681,10 @@
       p.addEventListener('click', () => openSrs(p.dataset.srsDeck));
     });
 
-    document.getElementById('hanjaSearch').addEventListener('input', renderHanja);
+    document.getElementById('hanjaSearch').addEventListener('input', () => {
+      clearTimeout(hanjaDebounce);
+      hanjaDebounce = setTimeout(renderHanja, 120);
+    });
     const hanjaModal = document.getElementById('hanjaModal');
     const closeHanjaBtn = document.getElementById('closeHanjaModal');
     if (closeHanjaBtn) closeHanjaBtn.addEventListener('click', () => hanjaModal.classList.remove('open'));
