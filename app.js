@@ -865,7 +865,8 @@
                   <strong class="ko" style="color:var(--accent);font-size:13.5px">${escapeHtml(w[0])}</strong>
                   <span class="hanja" style="color:var(--gold);font-size:12px">${escapeHtml(w[1])}</span>
                 </div>
-                ${w[2] || w[3] ? `<div class="ko" style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${escapeHtml(w[2] || '')}${w[3] ? ` <span class="badge badge-muted" style="font-size:10px;padding:1px 5px">${escapeHtml(w[3])}</span>` : ''}</div>` : ''}
+                ${w[4] ? `<div style="font-size:12px;color:var(--text);font-weight:500;margin-top:2px">${escapeHtml(w[4])}</div>` : ''}
+                ${w[2] || w[3] ? `<div class="ko" style="font-size:11px;color:var(--text-muted);margin-top:2px">${escapeHtml(w[2] || '')}${w[3] ? ` <span class="badge badge-muted" style="font-size:10px;padding:1px 5px">${escapeHtml(w[3])}</span>` : ''}</div>` : ''}
               </div>`).join('')}
           </div>
         </div>`);
