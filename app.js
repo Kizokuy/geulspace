@@ -1360,10 +1360,10 @@
       <div id="dbEtymBox"></div>
       <div id="dbModalExtra"></div>
       <div id="dbModalAiBox" style="margin-top:12px"></div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap">
-        <button class="btn btn-gold btn-sm" id="dbModalAiBtn">${ico('sparkles', 'ico-sm')} Объяснить с ИИ</button>
-        <button class="btn btn-secondary btn-sm" id="dbModalCopyBtn">Копировать ${escapeHtml(entry.hanja)}</button>
-        <button class="btn btn-primary btn-sm" id="dbModalCloseBtn">Закрыть</button>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:nowrap">
+        <button class="btn btn-gold btn-sm" id="dbModalAiBtn" style="white-space:nowrap">${ico('sparkles', 'ico-sm')} ИИ-разбор</button>
+        <button class="btn btn-secondary btn-sm" id="dbModalCopyBtn" style="white-space:nowrap">Копировать</button>
+        <button class="btn btn-primary btn-sm" id="dbModalCloseBtn" style="white-space:nowrap">Закрыть</button>
       </div>
     `;
     modal.classList.add('open');
@@ -1420,7 +1420,7 @@
         box.innerHTML = `<div class="check-item err">${ico('alert')}<span>${escapeHtml(err.message || String(err))}</span></div>`;
       } finally {
         btn.disabled = false;
-        btn.innerHTML = `${ico('sparkles', 'ico-sm')} Объяснить с ИИ`;
+        btn.innerHTML = `${ico('sparkles', 'ico-sm')} ИИ-разбор`;
       }
     });
     // If multi-syllable, offer instant breakdown right inside the modal
