@@ -380,7 +380,12 @@
       }
       const btn = document.getElementById('aiGradeBtn');
       btn.disabled = true;
-      btn.innerHTML = '<span class="spinner"></span> Проверяю…';
+      let elapsed = 0;
+      btn.innerHTML = '<span class="spinner"></span> Проверяю… 0с';
+      const tick = setInterval(() => {
+        elapsed++;
+        btn.innerHTML = `<span class="spinner"></span> Проверяю… ${elapsed}с`;
+      }, 1000);
       try {
         const answer = getDraftFor(task);
         state.lastOffline[task.id] = window.GeulAI.analyzeOffline(task, answer);
@@ -398,6 +403,7 @@
         const box = document.getElementById('feedbackContainer');
         box.innerHTML = `<div class="feedback-panel"><div class="check-item err">⚠️ ${escapeHtml(err.message || String(err))}</div></div>`;
       } finally {
+        clearInterval(tick);
         btn.disabled = false;
         btn.innerHTML = '✨ Проверить с ИИ (развёрнуто)';
       }
@@ -688,7 +694,12 @@
       const topic = document.getElementById('genTopic').value.trim();
       genErr.style.display = 'none';
       btn.disabled = true;
-      btn.innerHTML = '<span class="spinner"></span> Генерирую…';
+      let elapsed = 0;
+      btn.innerHTML = '<span class="spinner"></span> Генерирую… 0с';
+      const tick = setInterval(() => {
+        elapsed++;
+        btn.innerHTML = `<span class="spinner"></span> Генерирую… ${elapsed}с`;
+      }, 1000);
       try {
         const created = await window.GeulGenerator.generateWithAI({ type, topic });
         state.filter = 'all';
@@ -703,6 +714,7 @@
         genErr.textContent = `⚠️ ${err.message || String(err)}`;
         genErr.style.display = 'flex';
       } finally {
+        clearInterval(tick);
         btn.disabled = false;
         btn.innerHTML = '✨ Сгенерировать с ИИ';
       }
