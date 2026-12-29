@@ -740,6 +740,7 @@
       const box = document.getElementById('authSignedInBox');
       const emailEl = document.getElementById('authEmailText');
       const gBtn = document.getElementById('authGoogleBtn');
+      const adminPanel = document.getElementById('authAdminPanel');
 
       const shouldLock = Boolean(info?.configured && !info?.signedIn);
       document.body.classList.toggle('auth-locked', shouldLock);
@@ -751,6 +752,42 @@
       if (box) box.style.display = info?.signedIn ? 'flex' : 'none';
       if (emailEl) emailEl.textContent = info?.email || '';
       if (gBtn) gBtn.style.display = info?.signedIn ? 'none' : '';
+      if (adminPanel) adminPanel.style.display = info?.signedIn && info?.isAdmin ? 'block' : 'none';
+    };
+
+    const renderInviteList = async () => {
+      const box = document.getElementById('inviteList');
+      if (!box || !window.GeulAuth || !window.GeulAuth.getStatus().isAdmin) return;
+      box.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted)">Загрузка списка…</div>`;
+      try {
+        const items = await window.GeulAuth.listWhitelist();
+        const myEmail = (window.GeulAuth.getStatus().email || '').toLowerCase();
+        box.innerHTML = items.map((item) => `
+          <div class="check-item info" style="justify-content:space-between;align-items:center;padding:8px 11px">
+            <div>
+              <strong>${escapeHtml(item.email)}</strong>
+              ${item.note ? `<span style="color:var(--text-muted);font-size:12px"> · ${escapeHtml(item.note)}</span>` : ''}
+            </div>
+            ${item.email.toLowerCase() === myEmail
+              ? '<span class="badge badge-gold">вы</span>'
+              : `<button class="btn btn-ghost btn-sm" data-rm-email="${escapeHtml(item.email)}" title="Отозвать доступ">✕</button>`}
+          </div>
+        `).join('') || `<div style="font-size:12.5px;color:var(--text-muted)">Список пока пуст.</div>`;
+
+        box.querySelectorAll('[data-rm-email]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              await window.GeulAuth.removeWhitelistEmail(btn.dataset.rmEmail);
+              showToast(`Удалён: ${btn.dataset.rmEmail}`);
+              renderInviteList();
+            } catch (err) {
+              showToast(err.message || 'Ошибка удаления');
+            }
+          });
+        });
+      } catch (err) {
+        box.innerHTML = `<div class="check-item warn" style="font-size:12.5px">Выполните обновлённый <code>supabase/setup.sql</code> (с таблицей <code>admins</code>), чтобы включить приглашения из сайта.</div>`;
+      }
     };
 
     if (gateGoogleBtn) {
@@ -808,7 +845,25 @@
       document.getElementById('sbUrl').value = c.url || '';
       document.getElementById('sbAnonKey').value = c.anonKey || '';
       authModal.classList.add('open');
+      if (window.GeulAuth?.getStatus().isAdmin) renderInviteList();
     });
+
+    const inviteAddBtn = document.getElementById('inviteAddBtn');
+    if (inviteAddBtn) {
+      inviteAddBtn.addEventListener('click', async () => {
+        const emailInp = document.getElementById('inviteEmailInput');
+        const noteInp = document.getElementById('inviteNoteInput');
+        try {
+          const added = await window.GeulAuth.addWhitelistEmail(emailInp.value, noteInp.value);
+          emailInp.value = '';
+          noteInp.value = '';
+          showToast(`✅ Приглашён: ${added}`);
+          renderInviteList();
+        } catch (err) {
+          showToast(err.message || 'Не удалось добавить email');
+        }
+      });
+    }
     document.getElementById('closeAuthModal').addEventListener('click', () => authModal.classList.remove('open'));
     authModal.addEventListener('click', (e) => { if (e.target.id === 'authModal') authModal.classList.remove('open'); });
 
