@@ -1,0 +1,628 @@
+(function () {
+  const DRAFT_KEY = 'geulspace_drafts_v1';
+  const HISTORY_KEY = 'geulspace_history_v1';
+  const THEME_KEY = 'geulspace_theme_v1';
+
+  const tasks = window.GEUL_TASKS || [];
+  const handbook = window.GEUL_HANDBOOK || {};
+  const hanjaSeed = window.GEUL_HANJA_SEED || [];
+
+  let state = {
+    view: 'home',
+    filter: 'all',
+    activeTaskId: tasks[4]?.id || tasks[0]?.id, // Start nicely on Q53-1
+    showWongoji: true,
+    selectedHanja: hanjaSeed[0]?.hanja || null,
+    timerSec: 0,
+    timerId: null,
+    drafts: loadJson(DRAFT_KEY, {}),
+    history: loadJson(HISTORY_KEY, {}),
+    lastOffline: {},
+    lastAI: {}
+  };
+
+  function loadJson(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; } catch { return fallback; }
+  }
+  function saveJson(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // Theme
+  function initTheme() {
+    const saved = localStorage.getItem(THEME_KEY);
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const isDark = saved ? saved === 'dark' : prefersDark;
+    document.body.classList.toggle('dark', isDark);
+    document.getElementById('themeToggle').textContent = isDark ? '☀️' : '🌙';
+  }
+  function toggleTheme() {
+    const isDark = !document.body.classList.contains('dark');
+    document.body.classList.toggle('dark', isDark);
+    localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    document.getElementById('themeToggle').textContent = isDark ? '☀️' : '🌙';
+  }
+
+  // Navigation
+  function setView(viewName, opts = {}) {
+    state.view = viewName;
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${viewName}`));
+    document.querySelectorAll('.nav-btn, .tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === viewName));
+
+    if (opts.filter) {
+      state.filter = opts.filter;
+      const firstMatch = tasks.find((t) => opts.filter === 'all' || t.type === opts.filter);
+      if (firstMatch) state.activeTaskId = firstMatch.id;
+    }
+
+    if (viewName === 'home') updateHomeStats();
+    if (viewName === 'practice') {
+      renderTaskList();
+      renderWorkspace();
+    }
+    if (viewName === 'hanja') {
+      renderHanja();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updateAiIndicator() {
+    const dot = document.getElementById('aiDot');
+    if (!dot) return;
+    dot.classList.toggle('online', window.GeulAI.isConfigured());
+  }
+
+  function updateHomeStats() {
+    let totalDone = 0;
+    ['51', '52', '53', '54'].forEach((tp) => {
+      const group = tasks.filter((t) => t.type === tp);
+      const done = group.filter((t) => {
+        const d = state.drafts[t.id];
+        if (!d) return false;
+        if (typeof d === 'string') return d.trim().length > 10;
+        return Boolean((d.a || '').trim() || (d.b || '').trim());
+      }).length;
+      totalDone += done;
+      const el = document.getElementById(`stat-${tp}`);
+      if (el) el.textContent = `${done} из ${group.length} в работе`;
+    });
+    const pct = tasks.length ? Math.round((totalDone / tasks.length) * 100) : 0;
+    document.getElementById('totalProgressBar').style.width = `${pct}%`;
+    document.getElementById('totalProgressLabel').textContent = `${totalDone} / ${tasks.length} заданий`;
+  }
+
+  // Practice sidebar
+  function renderTaskList() {
+    document.querySelectorAll('#taskFilters .pill').forEach((p) => {
+      p.classList.toggle('active', p.dataset.filter === state.filter);
+    });
+    const filtered = state.filter === 'all' ? tasks : tasks.filter((t) => t.type === state.filter);
+    document.getElementById('sidebarCount').textContent = String(filtered.length);
+
+    const listEl = document.getElementById('taskList');
+    listEl.innerHTML = filtered.map((t) => {
+      const isActive = t.id === state.activeTaskId;
+      const hasDraft = Boolean(state.drafts[t.id] && (typeof state.drafts[t.id] === 'string' ? state.drafts[t.id].trim() : (state.drafts[t.id].a || state.drafts[t.id].b)));
+      const hasAI = Boolean(state.lastAI[t.id] || (state.history[t.id] && state.history[t.id].length));
+      return `
+        <button class="task-item ${isActive ? 'active' : ''}" data-task-id="${t.id}">
+          <div class="task-item-top">
+            <span class="badge ${t.type === '54' ? 'badge-gold' : 'badge-accent'}">Q${t.type} · ${t.points}б.</span>
+            ${hasAI ? '<span class="badge badge-ok">✓</span>' : (hasDraft ? '<span class="badge badge-muted">черновик</span>' : '')}
+          </div>
+          <div class="task-item-title">${escapeHtml(t.title)}</div>
+          <div class="task-item-meta"><span>${escapeHtml(t.level)}</span><span>${t.minChars ? `${t.minChars}–${t.maxChars}자` : '2 пропуска'}</span></div>
+        </button>`;
+    }).join('');
+
+    listEl.querySelectorAll('.task-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeTaskId = btn.dataset.taskId;
+        renderTaskList();
+        renderWorkspace();
+      });
+    });
+  }
+
+  function formatTimer(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function toggleTimer() {
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    } else {
+      state.timerId = setInterval(() => {
+        state.timerSec++;
+        const el = document.getElementById('timerBtn');
+        if (el) {
+          el.textContent = `⏱ ${formatTimer(state.timerSec)}`;
+          el.classList.add('running');
+        }
+      }, 1000);
+    }
+    const el = document.getElementById('timerBtn');
+    if (el) {
+      el.classList.toggle('running', Boolean(state.timerId));
+      el.textContent = `⏱ ${formatTimer(state.timerSec)}${state.timerId ? '' : ' (пауза)'}`;
+    }
+  }
+
+  function getActiveTask() {
+    return tasks.find((t) => t.id === state.activeTaskId) || tasks[0];
+  }
+
+  function getDraftFor(task) {
+    if (task.type === '51' || task.type === '52') {
+      const d = state.drafts[task.id];
+      return d && typeof d === 'object' ? d : { a: '', b: '' };
+    }
+    return typeof state.drafts[task.id] === 'string' ? state.drafts[task.id] : '';
+  }
+
+  function renderWorkspace() {
+    const task = getActiveTask();
+    if (!task) return;
+    const isEssay = task.type === '53' || task.type === '54';
+    const draft = getDraftFor(task);
+    const wrap = document.getElementById('workspaceCard');
+
+    const cuesHtml = task.cues ? `
+      <div class="cue-list">
+        ${task.cues.map((c) => `<div class="cue-item"><strong>${escapeHtml(c.label)}</strong><span class="ko">${escapeHtml(c.text)}</span></div>`).join('')}
+      </div>` : '';
+
+    const chartHtml = task.svgChart ? `<div class="chart-wrap">${task.svgChart}</div>` : '';
+
+    const editorHtml = isEssay ? `
+      <div class="editor-toolbar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="char-counter" id="charCounter">0 / ${task.minChars}–${task.maxChars}자</span>
+          <button class="btn btn-ghost btn-sm" id="toggleWongojiBtn">${state.showWongoji ? 'Скрыть 원고지' : 'Показать 원고지'}</button>
+        </div>
+        <button class="timer-badge ${state.timerId ? 'running' : ''}" id="timerBtn">⏱ ${formatTimer(state.timerSec)}</button>
+      </div>
+      <textarea class="korean-editor ko" id="essayInput" rows="${task.type === '54' ? 11 : 6}" placeholder="${task.type === '53' ? 'Начните описание графика в стиле -ㄴ다/는다 (без заголовка)…' : 'Напишите эссе из 4 абзацев (서론 · 본론 1 · 본론 2 · 결론) в стиле -ㄴ다/는다…'}">${escapeHtml(draft)}</textarea>
+      <div id="wongojiContainer" style="${state.showWongoji ? '' : 'display:none'}"></div>
+    ` : `
+      <div class="blank-inputs">
+        ${task.blanks.map((b) => `
+          <div>
+            <label for="blank-${b.key}" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:5px;color:var(--accent)">${escapeHtml(b.label)}</label>
+            <input class="korean-input ko" id="blank-${b.key}" type="text" value="${escapeHtml(draft[b.key] || '')}" placeholder="${escapeHtml(b.placeholder)}" />
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    const modelHtml = typeof task.modelAnswer === 'string'
+      ? `<p class="prompt-ko ko" style="margin:0">${escapeHtml(task.modelAnswer)}</p>`
+      : `<p class="ko" style="margin:0"><strong>㉠:</strong> ${escapeHtml(task.modelAnswer.a)}<br><strong>㉡:</strong> ${escapeHtml(task.modelAnswer.b)}</p>`;
+
+    wrap.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:6px">
+            <span class="badge ${task.type === '54' ? 'badge-gold' : 'badge-accent'}">TOPIK II · Q${task.type}</span>
+            <span class="badge badge-muted">${task.points} баллов</span>
+            <span class="badge badge-muted">${escapeHtml(task.level)}</span>
+          </div>
+          <h2 style="margin:0;font-size:21px;letter-spacing:-0.015em">${escapeHtml(task.title)}</h2>
+          <p style="margin:3px 0 0;font-size:13.5px;color:var(--text-muted)">${escapeHtml(task.subtitle)}</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="clearDraftBtn">Очистить</button>
+      </div>
+
+      <div class="prompt-box">
+        <div class="prompt-ko ko">${task.promptHtml || escapeHtml(task.promptPlain)}</div>
+        ${chartHtml}
+        ${cuesHtml}
+      </div>
+
+      ${editorHtml}
+
+      <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:14px">
+        <button class="btn btn-primary" id="offlineCheckBtn">Быстрая проверка (офлайн)</button>
+        <button class="btn btn-gold" id="aiGradeBtn">✨ Проверить с ИИ (развёрнуто)</button>
+        <button class="btn btn-secondary" id="copyPromptBtn">📋 Скопировать промпт для чата</button>
+        ${isEssay ? '<button class="btn btn-ghost btn-sm" id="insertModelBtn">Вставить эталон</button>' : ''}
+      </div>
+
+      <details class="box">
+        <summary>Подсказки к заданию (${task.hints.length})</summary>
+        <div class="box-body">
+          <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px">
+            ${task.hints.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}
+          </ul>
+        </div>
+      </details>
+
+      <details class="box">
+        <summary>Эталонный ответ и разбор</summary>
+        <div class="box-body">
+          ${modelHtml}
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:13.5px;color:var(--text-muted);white-space:pre-line">${escapeHtml(task.explanation)}</div>
+        </div>
+      </details>
+
+      <div id="feedbackContainer"></div>
+    `;
+
+    // Bind controls
+    document.getElementById('clearDraftBtn').addEventListener('click', () => {
+      state.drafts[task.id] = isEssay ? '' : { a: '', b: '' };
+      saveJson(DRAFT_KEY, state.drafts);
+      renderWorkspace();
+      renderTaskList();
+      showToast('Черновик очищен');
+    });
+
+    if (isEssay) {
+      const textarea = document.getElementById('essayInput');
+      const updateLive = () => {
+        const val = textarea.value;
+        state.drafts[task.id] = val;
+        saveJson(DRAFT_KEY, state.drafts);
+
+        const count = window.Wongoji.countChars(val);
+        const counter = document.getElementById('charCounter');
+        counter.textContent = `${count} / ${task.minChars}–${task.maxChars}자`;
+        counter.classList.remove('ok', 'warn', 'err');
+        if (count >= task.minChars && count <= task.maxChars) counter.classList.add('ok');
+        else if (count >= task.minChars * 0.7 && count <= task.maxChars * 1.15) counter.classList.add('warn');
+        else if (count > 0) counter.classList.add('err');
+
+        if (state.showWongoji) {
+          const wg = window.Wongoji.renderHtml(val);
+          document.getElementById('wongojiContainer').innerHTML = `<div class="wongoji-panel">${wg.html}</div>`;
+        }
+      };
+      textarea.addEventListener('input', updateLive);
+      updateLive();
+
+      document.getElementById('toggleWongojiBtn').addEventListener('click', () => {
+        state.showWongoji = !state.showWongoji;
+        document.getElementById('wongojiContainer').style.display = state.showWongoji ? '' : 'none';
+        document.getElementById('toggleWongojiBtn').textContent = state.showWongoji ? 'Скрыть 원고지' : 'Показать 원고지';
+        if (state.showWongoji) updateLive();
+      });
+
+      document.getElementById('timerBtn').addEventListener('click', toggleTimer);
+
+      const insertBtn = document.getElementById('insertModelBtn');
+      if (insertBtn) {
+        insertBtn.addEventListener('click', () => {
+          textarea.value = task.modelAnswer;
+          updateLive();
+          showToast('Эталон вставлен — попробуйте проверить его!');
+        });
+      }
+    } else {
+      task.blanks.forEach((b) => {
+        const inp = document.getElementById(`blank-${b.key}`);
+        inp.addEventListener('input', () => {
+          const cur = getDraftFor(task);
+          cur[b.key] = inp.value;
+          state.drafts[task.id] = cur;
+          saveJson(DRAFT_KEY, state.drafts);
+        });
+      });
+    }
+
+    document.getElementById('offlineCheckBtn').addEventListener('click', () => {
+      const res = window.GeulAI.analyzeOffline(task, getDraftFor(task));
+      state.lastOffline[task.id] = res;
+      renderFeedback(task);
+      showToast('Офлайн-проверка выполнена');
+    });
+
+    document.getElementById('copyPromptBtn').addEventListener('click', async () => {
+      const prompt = window.GeulAI.buildPrompt(task, getDraftFor(task));
+      try {
+        await navigator.clipboard.writeText(prompt);
+        showToast('Промпт скопирован! Вставьте в ChatGPT / Gemini');
+      } catch {
+        showToast('Не удалось скопировать автоматически');
+      }
+    });
+
+    document.getElementById('aiGradeBtn').addEventListener('click', async () => {
+      if (!window.GeulAI.isConfigured()) {
+        openAiModal();
+        showToast('Добавьте API-ключ для живой проверки ИИ');
+        return;
+      }
+      const btn = document.getElementById('aiGradeBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Проверяю…';
+      try {
+        const answer = getDraftFor(task);
+        state.lastOffline[task.id] = window.GeulAI.analyzeOffline(task, answer);
+        const md = await window.GeulAI.gradeWithAI(task, answer);
+        state.lastAI[task.id] = md;
+        const arr = state.history[task.id] || [];
+        arr.unshift({ at: new Date().toISOString(), md });
+        state.history[task.id] = arr.slice(0, 5);
+        saveJson(HISTORY_KEY, state.history);
+        renderFeedback(task);
+        renderTaskList();
+        showToast('ИИ-разбор готов!');
+      } catch (err) {
+        showToast(err.message || 'Ошибка ИИ-проверки');
+        const box = document.getElementById('feedbackContainer');
+        box.innerHTML = `<div class="feedback-panel"><div class="check-item err">⚠️ ${escapeHtml(err.message || String(err))}</div></div>`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '✨ Проверить с ИИ (развёрнуто)';
+      }
+    });
+
+    renderFeedback(task);
+  }
+
+  function renderFeedback(task) {
+    const container = document.getElementById('feedbackContainer');
+    if (!container) return;
+    const off = state.lastOffline[task.id];
+    const aiMd = state.lastAI[task.id] || (state.history[task.id]?.[0]?.md);
+    if (!off && !aiMd) { container.innerHTML = ''; return; }
+
+    let html = '<div class="feedback-panel">';
+    if (off) {
+      html += `<h3 style="margin:0 0 6px;font-size:15px">Офлайн-диагностика</h3>`;
+      html += `<div class="check-list">${off.checks.map((c) => {
+        const ico = c.level === 'ok' ? '✅' : c.level === 'err' ? '⛔' : c.level === 'warn' ? '⚠️' : 'ℹ️';
+        return `<div class="check-item ${c.level}"><span>${ico}</span><span>${escapeHtml(c.text)}</span></div>`;
+      }).join('')}</div>`;
+    }
+    if (aiMd) {
+      html += `<div class="card-subtle mt-16">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <span class="badge badge-gold">✨ Развёрнутый разбор ИИ</span>
+          <span style="font-size:11.5px;color:var(--text-muted)">Сохранено локально</span>
+        </div>
+        <div class="ai-markdown">${window.GeulAI.renderMarkdown(aiMd)}</div>
+      </div>`;
+    }
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  // Handbook rendering
+  function renderHandbook() {
+    document.getElementById('hbScoring').innerHTML = (handbook.scoring || []).map((s) => `
+      <div class="card-subtle">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="color:var(--accent)">${escapeHtml(s.q)}</strong>
+          <span class="badge badge-gold">${escapeHtml(s.pts)}</span>
+        </div>
+        <p style="margin:6px 0 0;font-size:12.5px;color:var(--text-muted)">${escapeHtml(s.desc)}</p>
+      </div>`).join('');
+
+    document.getElementById('hbPillars').innerHTML = (handbook.pillars || []).map((p) => `
+      <div class="rubric-card">
+        <h4>${escapeHtml(p.name)}</h4>
+        <div style="font-weight:700;font-size:14px;margin-bottom:4px">${escapeHtml(p.ru)}</div>
+        <p style="margin:0;font-size:12.5px;color:var(--text-muted)">${escapeHtml(p.note)}</p>
+      </div>`).join('');
+
+    document.getElementById('hbWongojiRules').innerHTML = (handbook.wongojiRules || []).map((r) => `
+      <div class="card-subtle">
+        <h4 style="margin:0 0 4px;font-size:14px">${escapeHtml(r.title)}</h4>
+        <p style="margin:0;font-size:13px;color:var(--text-muted)">${escapeHtml(r.text)}</p>
+      </div>`).join('');
+
+    const bindCopy = (selector) => {
+      document.querySelectorAll(selector).forEach((el) => {
+        el.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(el.dataset.copy); showToast(`Скопировано: ${el.dataset.copy}`); }
+          catch { showToast(el.dataset.copy); }
+        });
+      });
+    };
+
+    document.getElementById('hbQ53Phrases').innerHTML = (handbook.q53Phrases || []).map((p) => `
+      <div class="phrase-card" data-copy="${escapeHtml(p.ko)}">
+        <div class="phrase-ko ko">${escapeHtml(p.ko)}</div>
+        <div class="phrase-ru">${escapeHtml(p.ru)}</div>
+      </div>`).join('');
+
+    document.getElementById('hbQ54Connectors').innerHTML = (handbook.q54Connectors || []).map((p) => `
+      <div class="phrase-card" data-copy="${escapeHtml(p.ko)}">
+        <div class="phrase-ko ko">${escapeHtml(p.ko)}</div>
+        <div class="phrase-ru">${escapeHtml(p.ru)}</div>
+      </div>`).join('');
+    bindCopy('.phrase-card');
+
+    document.getElementById('hbCommonErrors').innerHTML = (handbook.commonErrors || []).map((e) => `
+      <div class="check-item warn" style="flex-direction:column;gap:4px">
+        <div class="ko"><strong style="color:var(--err)">✗ ${escapeHtml(e.bad)}</strong> → <strong style="color:var(--ok)">✓ ${escapeHtml(e.good)}</strong></div>
+        <div style="font-size:12.5px;color:var(--text-muted)">${escapeHtml(e.why)}</div>
+      </div>`).join('');
+  }
+
+  // Hanja Explorer Preview
+  function renderHanja() {
+    const q = (document.getElementById('hanjaSearch').value || '').trim().toLowerCase();
+    const list = hanjaSeed.filter((h) => {
+      if (!q) return true;
+      if (h.hanja.includes(q) || h.reading.includes(q) || h.meaning.toLowerCase().includes(q)) return true;
+      return h.words.some((w) => w.word.includes(q) || w.hanja.includes(q) || w.ru.toLowerCase().includes(q));
+    });
+
+    const grid = document.getElementById('hanjaGrid');
+    grid.innerHTML = list.map((h) => `
+      <div class="hanja-card ${h.hanja === state.selectedHanja ? 'active' : ''}" data-hanja="${h.hanja}">
+        <div class="hanja-big">${h.hanja}</div>
+        <div class="hanja-read ko">${escapeHtml(h.reading)}</div>
+        <div class="hanja-mean">${escapeHtml(h.meaning)}</div>
+      </div>`).join('') || `<div class="card-subtle">Ничего не найдено по запросу «${escapeHtml(q)}».</div>`;
+
+    grid.querySelectorAll('.hanja-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        state.selectedHanja = card.dataset.hanja;
+        renderHanja();
+      });
+    });
+
+    const active = list.find((h) => h.hanja === state.selectedHanja) || list[0];
+    const detail = document.getElementById('hanjaDetail');
+    if (!active) { detail.innerHTML = ''; return; }
+    detail.innerHTML = `
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px">
+        <div class="hanja-big" style="font-size:48px">${active.hanja}</div>
+        <div>
+          <h3 style="margin:0;font-size:20px" class="ko">${escapeHtml(active.reading)} <span style="color:var(--text-muted);font-weight:400">· ${escapeHtml(active.hanja)}</span></h3>
+          <p style="margin:3px 0 0;color:var(--text-muted)">${escapeHtml(active.meaning)}</p>
+        </div>
+      </div>
+      <div class="grid-3">
+        ${active.words.map((w) => `
+          <div class="card-subtle">
+            <div style="display:flex;justify-content:space-between;align-items:baseline">
+              <strong class="ko" style="font-size:16px;color:var(--accent)">${escapeHtml(w.word)}</strong>
+              <span class="hanja" style="font-size:13px;color:var(--gold)">${escapeHtml(w.hanja)}</span>
+            </div>
+            <div style="font-size:13px;margin:4px 0">${escapeHtml(w.ru)}</div>
+            <div class="ko" style="font-size:12.5px;color:var(--text-muted);font-style:italic">${escapeHtml(w.example)}</div>
+          </div>`).join('')}
+      </div>
+    `;
+  }
+
+  // AI Modal
+  function openAiModal() {
+    const s = window.GeulAI.getSettings();
+    document.getElementById('aiProvider').value = s.provider;
+    document.getElementById('aiModel').value = s.model;
+    document.getElementById('aiEndpoint').value = s.endpoint;
+    document.getElementById('aiApiKey').value = s.apiKey;
+    document.getElementById('aiEndpointField').style.display = s.provider === 'openai' ? '' : 'none';
+    document.getElementById('aiModal').classList.add('open');
+  }
+  function closeAiModal() {
+    document.getElementById('aiModal').classList.remove('open');
+  }
+
+  // Export progress
+  function exportProgress() {
+    const blob = new Blob([JSON.stringify({ drafts: state.drafts, history: state.history, exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `geulspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Резервная копия сохранена');
+  }
+
+  // Register Service Worker with auto-update banner
+  function initSW() {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            const banner = document.getElementById('updateBanner');
+            banner.classList.add('show');
+            document.getElementById('applyUpdateBtn').onclick = () => {
+              nw.postMessage('SKIP_WAITING');
+              window.location.reload();
+            };
+          }
+        });
+      });
+    }).catch(() => {});
+  }
+
+  // Wire events
+  function init() {
+    initTheme();
+    updateAiIndicator();
+    renderHandbook();
+    renderHanja();
+    updateHomeStats();
+    initSW();
+
+    document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+    document.getElementById('brandHome').addEventListener('click', () => setView('home'));
+    document.getElementById('exportDataBtn').addEventListener('click', exportProgress);
+    document.getElementById('openAiModal').addEventListener('click', openAiModal);
+    document.getElementById('openAiFromHome').addEventListener('click', openAiModal);
+    document.getElementById('closeAiModal').addEventListener('click', closeAiModal);
+    document.getElementById('cancelAiModal').addEventListener('click', closeAiModal);
+    document.getElementById('aiModal').addEventListener('click', (e) => { if (e.target.id === 'aiModal') closeAiModal(); });
+
+    document.getElementById('aiProvider').addEventListener('change', (e) => {
+      const p = e.target.value;
+      document.getElementById('aiEndpointField').style.display = p === 'openai' ? '' : 'none';
+      const modelInp = document.getElementById('aiModel');
+      if (p === 'openai' && modelInp.value.startsWith('gemini')) modelInp.value = 'gpt-4o-mini';
+      if (p === 'gemini' && !modelInp.value.startsWith('gemini')) modelInp.value = 'gemini-2.5-flash';
+    });
+
+    document.getElementById('saveAiModal').addEventListener('click', () => {
+      window.GeulAI.saveSettings({
+        provider: document.getElementById('aiProvider').value,
+        model: document.getElementById('aiModel').value.trim(),
+        endpoint: document.getElementById('aiEndpoint').value.trim(),
+        apiKey: document.getElementById('aiApiKey').value.trim()
+      });
+      updateAiIndicator();
+      closeAiModal();
+      showToast('Настройки ИИ сохранены локально');
+    });
+
+    document.getElementById('clearAiKeyBtn').addEventListener('click', () => {
+      window.GeulAI.saveSettings({ apiKey: '' });
+      document.getElementById('aiApiKey').value = '';
+      updateAiIndicator();
+      showToast('API-ключ удалён');
+    });
+
+    document.querySelectorAll('.nav-btn, .tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setView(btn.dataset.view));
+    });
+
+    document.querySelectorAll('[data-goto]').forEach((el) => {
+      el.addEventListener('click', () => setView(el.dataset.goto, { filter: el.dataset.filter }));
+    });
+
+    document.querySelectorAll('#taskFilters .pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        state.filter = pill.dataset.filter;
+        const first = state.filter === 'all' ? tasks[0] : tasks.find((t) => t.type === state.filter);
+        if (first && !tasks.find((t) => t.id === state.activeTaskId && (state.filter === 'all' || t.type === state.filter))) {
+          state.activeTaskId = first.id;
+        }
+        renderTaskList();
+        renderWorkspace();
+      });
+    });
+
+    document.getElementById('hanjaSearch').addEventListener('input', renderHanja);
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
