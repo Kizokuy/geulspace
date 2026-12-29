@@ -2073,6 +2073,10 @@ body.dark .hanok-petal {
   .petal-layer { display: none; }
   .ink-glyph { display: none; }
 }
+body.no-ambient-anim::after { animation: none; opacity: 0; }
+body.no-ambient-anim .brand-mark::after { animation: none; opacity: 0; }
+body.no-ambient-anim .petal-layer { display: none; }
+body.no-ambient-anim .ink-glyph { display: none; }
 .ink-glyph {
   position: fixed;
   z-index: 0;
