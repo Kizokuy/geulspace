@@ -1,15 +1,21 @@
-// Optional closed-circle Google Sign-In & cloud sync via Supabase Auth + RLS whitelist
-// Note: Supabase anon key is public-safe ONLY when paired with supabase/setup.sql RLS policies.
+// Closed-circle Google Sign-In & cloud sync via Supabase Auth + RLS whitelist
+// Note: sb_publishable_... key is public-safe ONLY when paired with supabase/setup.sql RLS policies.
+window.GEUL_SUPABASE_CONFIG = {
+  url: 'https://ekpigbzpfkjnnklfyuqn.supabase.co',
+  anonKey: 'sb_publishable_KM_UWhej3TLFbVSjwMWElw_oysZ0OS-'
+};
+
 window.GeulAuth = (function () {
   const CFG_KEY = 'geulspace_supabase_cfg_v1';
   let client = null;
   let session = null;
   let whitelisted = false;
+  let checking = true;
   let listeners = [];
   let pushTimer = null;
 
   function getConfig() {
-    // Allow optional hardcoded public project config for friends
+    // Allow optional override from localStorage, default to embedded project config
     const globalCfg = window.GEUL_SUPABASE_CONFIG || {};
     try {
       const saved = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
@@ -47,6 +53,7 @@ window.GeulAuth = (function () {
   function getStatus() {
     return {
       configured: isConfigured(),
+      checking,
       signedIn: Boolean(session && session.user && whitelisted),
       email: session?.user?.email || null,
       whitelisted
@@ -84,15 +91,21 @@ window.GeulAuth = (function () {
   }
 
   async function verifyWhitelistAndPull() {
-    if (!client || !session?.user) return false;
+    if (!client || !session?.user) {
+      checking = false;
+      return false;
+    }
+    checking = true;
+    emit();
     const { data, error } = await client.rpc('is_whitelisted');
+    checking = false;
     if (error || data !== true) {
       whitelisted = false;
       const email = session.user.email || '';
       await client.auth.signOut();
       session = null;
       emit();
-      window.dispatchEvent(new CustomEvent('geul:auth-denied', { detail: { email } }));
+      window.dispatchEvent(new CustomEvent('geul:auth-denied', { detail: { email, reason: error ? error.message : '' } }));
       return false;
     }
     whitelisted = true;
@@ -103,9 +116,12 @@ window.GeulAuth = (function () {
 
   async function init() {
     if (!isConfigured()) {
+      checking = false;
       emit();
       return;
     }
+    checking = true;
+    emit();
     try {
       const c = await ensureClient();
       const { data } = await c.auth.getSession();
@@ -113,9 +129,11 @@ window.GeulAuth = (function () {
       if (session?.user) {
         await verifyWhitelistAndPull();
       } else {
+        checking = false;
         emit();
       }
     } catch {
+      checking = false;
       emit();
     }
   }
