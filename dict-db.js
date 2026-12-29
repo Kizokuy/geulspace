@@ -5,7 +5,7 @@ window.GeulDictDB = (function () {
   const DB_VERSION = 1;
   const STORE = 'entries';
   const BUNDLED_FLAG = 'geulspace_dict_bundled_ver';
-  const BUNDLED_VER = '0.21.0';
+  const BUNDLED_VER = '0.29.1';
   let dbPromise = null;
   let bundledPromise = null;
 
