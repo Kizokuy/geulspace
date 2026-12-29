@@ -579,7 +579,7 @@
       document.getElementById('aiEndpointField').style.display = p === 'openai' ? '' : 'none';
       const modelInp = document.getElementById('aiModel');
       if (p === 'openai' && modelInp.value.startsWith('gemini')) modelInp.value = 'gpt-4o-mini';
-      if (p === 'gemini' && !modelInp.value.startsWith('gemini')) modelInp.value = 'gemini-2.5-flash';
+      if (p === 'gemini' && !modelInp.value.startsWith('gemini')) modelInp.value = 'gemini-helium';
     });
 
     document.getElementById('saveAiModal').addEventListener('click', () => {
