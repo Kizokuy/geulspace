@@ -23,6 +23,10 @@
     activeTaskId: baseTasks[4]?.id || baseTasks[0]?.id, // Start nicely on Q53-1
     showWongoji: true,
     grammarCategory: 'all',
+    grammarPage: 1,
+    hanjaPage: 1,
+    hanjaDbPage: 1,
+    hanjaDbHits: [],
     selectedHanja: hanjaSeed[0]?.hanja || null,
     timerSec: 0,
     timerId: null,
@@ -653,10 +657,36 @@
       </div>`).join('');
   }
 
-  // Grammar Explorer (문법)
+  // Reusable compact page-based pagination (← 1 2 3 … →)
+  function renderPagination(elOrId, page, totalPages, onPage) {
+    const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+    if (!el) return;
+    if (totalPages <= 1) { el.innerHTML = ''; return; }
+    const nums = [];
+    for (let i = 1; i <= totalPages; i++) {
+      if (i === 1 || i === totalPages || Math.abs(i - page) <= 1) nums.push(i);
+      else if (nums[nums.length - 1] !== '…') nums.push('…');
+    }
+    el.innerHTML = `
+      <div style="display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap">
+        <button class="pill" data-pg="${page - 1}" ${page <= 1 ? 'disabled style="opacity:.4;cursor:default"' : ''}>←</button>
+        ${nums.map((n) => n === '…'
+          ? `<span style="color:var(--text-muted);font-size:12px;padding:0 3px">…</span>`
+          : `<button class="pill ${n === page ? 'active' : ''}" data-pg="${n}">${n}</button>`
+        ).join('')}
+        <button class="pill" data-pg="${page + 1}" ${page >= totalPages ? 'disabled style="opacity:.4;cursor:default"' : ''}>→</button>
+      </div>`;
+    el.querySelectorAll('[data-pg]').forEach((btn) => {
+      if (btn.disabled) return;
+      btn.addEventListener('click', () => onPage(Number(btn.dataset.pg)));
+    });
+  }
+
+  // Grammar Explorer (문법) with pagination
   function renderGrammar() {
     const grid = document.getElementById('grammarGrid');
     if (!grid) return;
+    const PER_PAGE = 8;
     const q = (document.getElementById('grammarSearch')?.value || '').trim().toLowerCase();
     document.querySelectorAll('#grammarFilters .pill').forEach((p) => {
       p.classList.toggle('active', p.dataset.gcat === state.grammarCategory);
@@ -672,7 +702,12 @@
         g.examTip.toLowerCase().includes(q)
       );
     });
-    grid.innerHTML = list.map((g) => `
+    const totalPages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+    if (state.grammarPage > totalPages) state.grammarPage = totalPages;
+    if (state.grammarPage < 1) state.grammarPage = 1;
+    const slice = list.slice((state.grammarPage - 1) * PER_PAGE, state.grammarPage * PER_PAGE);
+
+    grid.innerHTML = slice.map((g) => `
       <div class="card" style="padding:16px;cursor:pointer" data-copy-grammar="${escapeHtml(g.pattern)}">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px">
           <strong class="ko" style="font-size:17px;color:var(--accent)">${escapeHtml(g.pattern)}</strong>
@@ -693,6 +728,12 @@
         try { await navigator.clipboard.writeText(card.dataset.copyGrammar); showToast(`Скопировано: ${card.dataset.copyGrammar}`); }
         catch { showToast(card.dataset.copyGrammar); }
       });
+    });
+
+    renderPagination('grammarPager', state.grammarPage, totalPages, (pg) => {
+      state.grammarPage = pg;
+      renderGrammar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 
@@ -838,11 +879,54 @@
     }
   }
 
+  function renderHanjaDbPage() {
+    const dbBox = document.getElementById('hanjaDbResultsBox');
+    if (!dbBox) return;
+    const allHits = state.hanjaDbHits || [];
+    if (!allHits.length) { dbBox.innerHTML = ''; return; }
+    const DB_PER_PAGE = 12;
+    const totalPages = Math.max(1, Math.ceil(allHits.length / DB_PER_PAGE));
+    if (state.hanjaDbPage > totalPages) state.hanjaDbPage = totalPages;
+    if (state.hanjaDbPage < 1) state.hanjaDbPage = 1;
+    const start = (state.hanjaDbPage - 1) * DB_PER_PAGE;
+    const hits = allHits.slice(start, start + DB_PER_PAGE);
+
+    dbBox.innerHTML = `
+      <div class="card">
+        <div class="section-head" style="margin-bottom:8px">
+          <h3 style="margin:0;font-size:15px">Из большой базы 한자 (libhangul)</h3>
+          <span class="badge badge-gold">Стр. ${state.hanjaDbPage}/${totalPages} · ${allHits.length} совп.</span>
+        </div>
+        <div class="grid-3">
+          ${hits.map((h, i) => `
+            <div class="card-subtle" style="padding:10px 12px;cursor:pointer" data-db-idx="${start + i}">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
+                <strong class="ko" style="color:var(--accent)">${escapeHtml(h.hangul)}</strong>
+                <span class="hanja" style="color:var(--gold);font-size:18px">${escapeHtml(h.hanja)}</span>
+              </div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${escapeHtml(h.meaning || 'нажмите для подробностей')}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div id="hanjaDbPager" class="mt-12"></div>
+      </div>`;
+    dbBox.querySelectorAll('[data-db-idx]').forEach((el) => {
+      el.addEventListener('click', () => openDbEntryModal(allHits[Number(el.dataset.dbIdx)]));
+    });
+    renderPagination('hanjaDbPager', state.hanjaDbPage, totalPages, (pg) => {
+      state.hanjaDbPage = pg;
+      renderHanjaDbPage();
+    });
+  }
+
   function renderHanja() {
     const q = (document.getElementById('hanjaSearch').value || '').trim().toLowerCase();
-    if (q !== lastHanjaQuery) {
+    const queryChanged = q !== lastHanjaQuery;
+    if (queryChanged) {
       lastHanjaQuery = q;
-      hanjaDbLimit = 36;
+      state.hanjaPage = 1;
+      state.hanjaDbPage = 1;
+      state.hanjaDbHits = [];
     }
 
     // 1. Live syllable-by-syllable Hanja breakdown for multi-syllable Korean words
@@ -891,47 +975,22 @@
       }
     }
 
-    // 2. Imported IndexedDB search (exact index first, expandable limit, opens modal on tap)
+    // 2. Imported IndexedDB search with page-based pagination (up to 180 results)
     const dbBox = document.getElementById('hanjaDbResultsBox');
     if (dbBox && window.GeulDictDB) {
-      const seq = ++hanjaSearchSeq;
       if (q.length >= 1) {
-        window.GeulDictDB.searchImported(q, hanjaDbLimit + 1).then((rawHits) => {
-          if (seq !== hanjaSearchSeq) return; // Ignore stale query
-          const hasMore = rawHits.length > hanjaDbLimit;
-          const hits = rawHits.slice(0, hanjaDbLimit);
-          if (!hits.length) { dbBox.innerHTML = ''; return; }
-          dbBox.innerHTML = `
-            <div class="card">
-              <div class="section-head" style="margin-bottom:8px">
-                <h3 style="margin:0;font-size:15px">Из большой базы 한자 (libhangul)</h3>
-                <span class="badge badge-gold">${hits.length}${hasMore ? '+' : ''}</span>
-              </div>
-              <div class="grid-3">
-                ${hits.map((h, i) => `
-                  <div class="card-subtle" style="padding:10px 12px;cursor:pointer" data-db-idx="${i}">
-                    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
-                      <strong class="ko" style="color:var(--accent)">${escapeHtml(h.hangul)}</strong>
-                      <span class="hanja" style="color:var(--gold);font-size:18px">${escapeHtml(h.hanja)}</span>
-                    </div>
-                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${escapeHtml(h.meaning || 'нажмите для подробностей')}</div>
-                  </div>
-                `).join('')}
-              </div>
-              ${hasMore ? `<div style="text-align:center;margin-top:12px"><button class="btn btn-secondary btn-sm" id="hanjaLoadMoreBtn">Показать ещё (+36)</button></div>` : ''}
-            </div>`;
-          dbBox.querySelectorAll('[data-db-idx]').forEach((el) => {
-            el.addEventListener('click', () => openDbEntryModal(hits[Number(el.dataset.dbIdx)]));
+        if (queryChanged || !state.hanjaDbHits.length) {
+          const seq = ++hanjaSearchSeq;
+          window.GeulDictDB.searchImported(q, 180).then((rawHits) => {
+            if (seq !== hanjaSearchSeq) return;
+            state.hanjaDbHits = rawHits;
+            renderHanjaDbPage();
           });
-          const moreBtn = document.getElementById('hanjaLoadMoreBtn');
-          if (moreBtn) {
-            moreBtn.addEventListener('click', () => {
-              hanjaDbLimit += 36;
-              renderHanja();
-            });
-          }
-        });
+        } else {
+          renderHanjaDbPage();
+        }
       } else {
+        state.hanjaDbHits = [];
         dbBox.innerHTML = '';
       }
     }
@@ -942,8 +1001,14 @@
       return h.words.some((w) => w.word.includes(q) || w.hanja.includes(q) || w.ru.toLowerCase().includes(q));
     });
 
+    const ROOT_PER_PAGE = 12;
+    const totalRootPages = Math.max(1, Math.ceil(list.length / ROOT_PER_PAGE));
+    if (state.hanjaPage > totalRootPages) state.hanjaPage = totalRootPages;
+    if (state.hanjaPage < 1) state.hanjaPage = 1;
+    const pageList = list.slice((state.hanjaPage - 1) * ROOT_PER_PAGE, state.hanjaPage * ROOT_PER_PAGE);
+
     const grid = document.getElementById('hanjaGrid');
-    grid.innerHTML = list.map((h) => `
+    grid.innerHTML = pageList.map((h) => `
       <div class="hanja-card ${h.hanja === state.selectedHanja ? 'active' : ''}" data-hanja="${h.hanja}">
         <div class="hanja-big">${h.hanja}</div>
         <div class="hanja-read ko">${escapeHtml(h.reading)}</div>
@@ -956,6 +1021,12 @@
         card.classList.add('active');
         openHanjaModal(card.dataset.hanja);
       });
+    });
+
+    renderPagination('hanjaPager', state.hanjaPage, totalRootPages, (pg) => {
+      state.hanjaPage = pg;
+      renderHanja();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 
@@ -1643,10 +1714,11 @@
     });
 
     const gSearch = document.getElementById('grammarSearch');
-    if (gSearch) gSearch.addEventListener('input', renderGrammar);
+    if (gSearch) gSearch.addEventListener('input', () => { state.grammarPage = 1; renderGrammar(); });
     document.querySelectorAll('#grammarFilters .pill').forEach((p) => {
       p.addEventListener('click', () => {
         state.grammarCategory = p.dataset.gcat;
+        state.grammarPage = 1;
         renderGrammar();
       });
     });
