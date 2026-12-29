@@ -305,7 +305,13 @@ ${typeof task.modelAnswer === 'string' ? task.modelAnswer : `㉠ ${task.modelAns
     // Blockquotes
     s = s.replace(/^&gt;\s+(.+)$/gm, '<blockquote>$1</blockquote>');
 
-    // Lists
+    // Ordered lists (1. 2. 3.)
+    s = s.replace(/(^(?:\d+\.\s+.+\n?)+)/gm, (m) => {
+      const items = m.trim().split('\n').map((l) => `<li>${l.replace(/^\d+\.\s+/, '')}</li>`).join('');
+      return `<ol>${items}</ol>`;
+    });
+
+    // Unordered lists
     s = s.replace(/(^(?:[-*•]\s+.+\n?)+)/gm, (m) => {
       const items = m.trim().split('\n').map((l) => `<li>${l.replace(/^[-*•]\s+/, '')}</li>`).join('');
       return `<ul>${items}</ul>`;
