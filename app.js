@@ -776,9 +776,11 @@
 
         box.querySelectorAll('[data-rm-email]').forEach((btn) => {
           btn.addEventListener('click', async () => {
+            const target = btn.dataset.rmEmail;
+            if (!window.confirm(`Отозвать доступ у ${target}?`)) return;
             try {
-              await window.GeulAuth.removeWhitelistEmail(btn.dataset.rmEmail);
-              showToast(`Удалён: ${btn.dataset.rmEmail}`);
+              await window.GeulAuth.removeWhitelistEmail(target);
+              showToast(`Удалён: ${target}`);
               renderInviteList();
             } catch (err) {
               showToast(err.message || 'Ошибка удаления');
@@ -893,6 +895,13 @@
     });
 
     document.getElementById('hanjaSearch').addEventListener('input', renderHanja);
+
+    // Accessibility: close any open modal on Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
+      }
+    });
   }
 
   document.addEventListener('DOMContentLoaded', init);
