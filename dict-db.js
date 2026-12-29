@@ -5,7 +5,7 @@ window.GeulDictDB = (function () {
   const DB_VERSION = 1;
   const STORE = 'entries';
   const BUNDLED_FLAG = 'geulspace_dict_bundled_ver';
-  const BUNDLED_VER = '0.8.2';
+  const BUNDLED_VER = '0.9.0';
   let dbPromise = null;
   let bundledPromise = null;
 
@@ -305,7 +305,8 @@ window.GeulDictDB = (function () {
       type: arr[3] || '',
       hint: arr[4] || '',
       semantic: arr[5] || '',
-      phonetic: arr[6] || ''
+      phonetic: arr[6] || '',
+      ru: arr[7] || ''
     };
   }
 
