@@ -231,14 +231,73 @@
   }
 
   // Navigation
+  // Subtle self-expiring "What's New" indicator system (zero DB load, 1 global switch)
+  const WHATS_NEW = {
+    enabled: true,   // Set to false to hide all indicators across the entire site
+    ttlDays: 14,     // Indicators vanish automatically after 14 days
+    items: [
+      {
+        key: 'grammar-300',
+        updatedAt: '2026-12-30',
+        selectors: ['.nav-btn[data-view="handbook"]', '.tab-btn[data-view="handbook"]', '[data-goto="grammar"]'],
+        dismissViews: ['grammar']
+      },
+      {
+        key: 'profile-access-edit',
+        updatedAt: '2026-12-30',
+        selectors: ['#openAuthModal'],
+        dismissViews: ['profile']
+      }
+    ]
+  };
+  const NEW_SEEN_KEY = 'geulspace_seen_new_v1';
+  const NEW_PREF_KEY = 'geulspace_show_new_dots_v1';
+  function isNewDotsEnabled() {
+    if (!WHATS_NEW.enabled) return false;
+    try { return localStorage.getItem(NEW_PREF_KEY) !== '0'; } catch { return true; }
+  }
+  function loadSeenNew() {
+    try { return JSON.parse(localStorage.getItem(NEW_SEEN_KEY) || '{}') || {}; } catch { return {}; }
+  }
+  function markNewSeenForView(viewName) {
+    const seen = loadSeenNew();
+    let changed = false;
+    for (const it of WHATS_NEW.items) {
+      if (it.dismissViews.includes(viewName) && seen[it.key] !== it.updatedAt) {
+        seen[it.key] = it.updatedAt;
+        changed = true;
+      }
+    }
+    if (changed) {
+      try { localStorage.setItem(NEW_SEEN_KEY, JSON.stringify(seen)); } catch {}
+    }
+  }
+  function applyNewDots() {
+    document.querySelectorAll('.has-new-dot').forEach((el) => el.classList.remove('has-new-dot'));
+    if (!isNewDotsEnabled()) return;
+    const seen = loadSeenNew();
+    const now = Date.now();
+    const ttlMs = WHATS_NEW.ttlDays * 86400000;
+    for (const it of WHATS_NEW.items) {
+      const ts = Date.parse(it.updatedAt + 'T00:00:00Z');
+      if (!Number.isNaN(ts) && now - ts > ttlMs) continue;
+      if (seen[it.key] === it.updatedAt) continue;
+      it.selectors.forEach((sel) => {
+        document.querySelectorAll(sel).forEach((el) => el.classList.add('has-new-dot'));
+      });
+    }
+  }
+
   function setView(viewName, opts = {}) {
     state.view = viewName;
+    markNewSeenForView(viewName);
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${viewName}`));
     const navKey = (viewName === 'practice' || viewName === 'reading')
       ? 'topik'
       : (viewName === 'grammar' ? 'handbook' : viewName);
     document.querySelectorAll('.nav-btn, .tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === navKey));
     document.getElementById('openAuthModal')?.classList.toggle('active', viewName === 'profile');
+    applyNewDots();
 
     if (opts.filter) {
       state.filter = opts.filter;
@@ -2347,6 +2406,16 @@
     });
 
     document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+    const newDotsToggle = document.getElementById('showNewDotsToggle');
+    if (newDotsToggle) {
+      newDotsToggle.checked = isNewDotsEnabled();
+      newDotsToggle.addEventListener('change', () => {
+        try { localStorage.setItem(NEW_PREF_KEY, newDotsToggle.checked ? '1' : '0'); } catch {}
+        applyNewDots();
+      });
+    }
+    applyNewDots();
+
     document.getElementById('brandHome').addEventListener('click', () => setView('home'));
     document.getElementById('exportDataBtn')?.addEventListener('click', exportProgress);
     document.getElementById('resetScoresBtn')?.addEventListener('click', () => {
