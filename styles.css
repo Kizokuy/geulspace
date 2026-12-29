@@ -2048,18 +2048,18 @@ input[type="range"] { accent-color: var(--accent); }
 .hanok-petal {
   position: absolute;
   top: -28px;
-  width: var(--p-size, 14px);
-  height: var(--p-size, 14px);
-  border-radius: 72% 10% 72% 10%;
-  background: linear-gradient(135deg, rgba(255, 252, 248, 0.94), rgba(196, 152, 142, 0.80));
-  box-shadow: 0 2px 7px rgba(24, 38, 40, 0.16);
+  width: var(--p-size, 11px);
+  height: var(--p-size, 11px);
+  border-radius: 70% 10% 70% 10%;
+  background: linear-gradient(135deg, rgba(255, 252, 248, 0.85), rgba(212, 186, 178, 0.62));
+  box-shadow: 0 1px 4px rgba(24, 38, 40, 0.10);
   opacity: 0;
   will-change: transform, opacity;
-  animation: petalDrift var(--p-dur, 13s) linear forwards;
+  animation: petalDrift var(--p-dur, 14s) linear forwards;
 }
 body.dark .hanok-petal {
-  background: linear-gradient(135deg, rgba(232, 238, 234, 0.62), rgba(164, 188, 182, 0.44));
-  box-shadow: 0 0 8px rgba(180, 210, 205, 0.18);
+  background: linear-gradient(135deg, rgba(226, 232, 228, 0.42), rgba(164, 182, 178, 0.28));
+  box-shadow: none;
 }
 @keyframes petalDrift {
   0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
