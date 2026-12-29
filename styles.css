@@ -36,6 +36,7 @@
   --radius-sm: 12px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Segoe UI", Roboto, sans-serif;
   --font-serif: "Noto Serif KR", "AppleMyungjo", Georgia, serif;
+  --font-hanja: "LXGW WenKai TC", "Kaiti TC", "STKaiti", "BiauKai", "Noto Serif KR", "AppleMyungjo", serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --header-h: 62px;
   --tabbar-h: 68px;
@@ -106,8 +107,8 @@ body {
   word-break: keep-all;
 }
 .hanja {
-  font-family: var(--font-serif);
-  font-weight: 500;
+  font-family: var(--font-hanja);
+  font-weight: 400;
 }
 
 /* Header */
@@ -806,9 +807,9 @@ textarea.korean-editor:focus, input.korean-input:focus {
   background: var(--gold-soft);
 }
 .hanja-big {
-  font-family: var(--font-serif);
-  font-size: 32px;
-  line-height: 1.1;
+  font-family: var(--font-hanja);
+  font-size: 36px;
+  line-height: 1.15;
   color: var(--text);
 }
 .hanja-read { font-size: 13px; font-weight: 700; color: var(--accent); margin-top: 4px; }
