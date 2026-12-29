@@ -649,6 +649,50 @@
         <p style="margin:0;font-size:12.5px;color:var(--text-muted)">${escapeHtml(p.note)}</p>
       </div>`).join('');
 
+    const q53bp = document.getElementById('hbQ53Blueprint');
+    if (q53bp) {
+      q53bp.innerHTML = (handbook.q53Blueprint || []).map((b) => `
+        <div class="blueprint-step">
+          <div class="blueprint-step-head">
+            <span class="blueprint-num">Шаг ${escapeHtml(b.step)}</span>
+            <span class="blueprint-chars">${escapeHtml(b.chars)}</span>
+          </div>
+          <div class="blueprint-title ko">${escapeHtml(b.name)}</div>
+          <div class="blueprint-desc">${escapeHtml(b.desc)}</div>
+          <div class="blueprint-formula ko">${escapeHtml(b.formula)}</div>
+        </div>`).join('');
+    }
+
+    const q54bp = document.getElementById('hbQ54Blueprint');
+    if (q54bp) {
+      q54bp.innerHTML = (handbook.q54Blueprint || []).map((b) => `
+        <div class="blueprint-step gold">
+          <div class="blueprint-step-head">
+            <span class="blueprint-num ko">${escapeHtml(b.step)}</span>
+            <span class="blueprint-chars">${escapeHtml(b.chars)}</span>
+          </div>
+          <div class="blueprint-title">${escapeHtml(b.name)}</div>
+          <div class="blueprint-desc">${escapeHtml(b.desc)}</div>
+          <div class="blueprint-formula ko">${escapeHtml(b.formula)}</div>
+        </div>`).join('');
+    }
+
+    const styleTbl = document.getElementById('hbStyleCompare');
+    if (styleTbl) {
+      styleTbl.innerHTML = `
+        <table class="style-table">
+          <thead><tr><th>Разговорный (구어체)</th><th>Письменный (문어체)</th><th>Когда использовать</th></tr></thead>
+          <tbody>
+            ${(handbook.styleCompare || []).map((row) => `
+              <tr>
+                <td class="ko" style="color:var(--err);font-weight:500">${escapeHtml(row.spoken)}</td>
+                <td class="ko" style="color:var(--ok);font-weight:700">${escapeHtml(row.written)}</td>
+                <td style="color:var(--text-muted)">${escapeHtml(row.note)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
     document.getElementById('hbWongojiRules').innerHTML = (handbook.wongojiRules || []).map((r) => `
       <div class="card-subtle">
         <h4 style="margin:0 0 4px;font-size:14px">${escapeHtml(r.title)}</h4>
@@ -709,52 +753,214 @@
     });
   }
 
-  // Grammar Explorer (문법) with pagination
-  function renderGrammar() {
-    const grid = document.getElementById('grammarGrid');
-    if (!grid) return;
-    const PER_PAGE = 8;
+  // Grammar Explorer (문법) with pagination + dedicated full-screen lesson view
+  function getFilteredGrammar() {
     const q = (document.getElementById('grammarSearch')?.value || '').trim().toLowerCase();
-    document.querySelectorAll('#grammarFilters .pill').forEach((p) => {
-      p.classList.toggle('active', p.dataset.gcat === state.grammarCategory);
-    });
-    const list = grammarList.filter((g) => {
+    return grammarList.filter((g) => {
       if (state.grammarCategory !== 'all' && g.category !== state.grammarCategory) return false;
       if (!q) return true;
+      const exMatch = (g.examples || []).some((ex) => ex.ko.toLowerCase().includes(q) || ex.ru.toLowerCase().includes(q));
       return (
         g.pattern.toLowerCase().includes(q) ||
         g.meaningRu.toLowerCase().includes(q) ||
-        g.exampleKo.toLowerCase().includes(q) ||
-        g.exampleRu.toLowerCase().includes(q) ||
-        g.examTip.toLowerCase().includes(q)
+        (g.explanation || '').toLowerCase().includes(q) ||
+        (g.exampleKo || '').toLowerCase().includes(q) ||
+        (g.exampleRu || '').toLowerCase().includes(q) ||
+        (g.examTip || '').toLowerCase().includes(q) ||
+        exMatch
       );
     });
+  }
+
+  function closeGrammarDetail() {
+    state.activeGrammarId = null;
+    const listView = document.getElementById('grammarListView');
+    const detailView = document.getElementById('grammarDetailView');
+    if (listView) listView.style.display = '';
+    if (detailView) { detailView.style.display = 'none'; detailView.innerHTML = ''; }
+  }
+
+  function openGrammarDetail(id) {
+    const listView = document.getElementById('grammarListView');
+    const detailView = document.getElementById('grammarDetailView');
+    const g = grammarList.find((item) => item.id === id);
+    if (!g || !detailView || !listView) return;
+    state.activeGrammarId = g.id;
+
+    const pool = grammarList;
+    const idx = pool.findIndex((item) => item.id === g.id);
+    const prevItem = idx > 0 ? pool[idx - 1] : null;
+    const nextItem = idx < pool.length - 1 ? pool[idx + 1] : null;
+    const examples = (g.examples && g.examples.length) ? g.examples : [{ ko: g.exampleKo, ru: g.exampleRu, tag: 'пример' }];
+
+    const formulaHtml = (g.formula && g.formula.length) ? `
+      <div class="card mt-16">
+        <div class="section-head" style="margin-bottom:6px">
+          <h3 style="margin:0;font-size:16px">Схема присоединения</h3>
+          <span class="badge badge-muted">${escapeHtml(g.usage)}</span>
+        </div>
+        <div class="formula-grid">
+          ${g.formula.map((f) => `
+            <div class="formula-node">
+              <div class="formula-cond">${escapeHtml(f.cond)}</div>
+              <div class="formula-rule ko">${escapeHtml(f.form)}</div>
+              <div class="formula-ex ko">${escapeHtml(f.ex)}</div>
+            </div>`).join('')}
+        </div>
+      </div>` : '';
+
+    const pitfallsHtml = (g.pitfalls && g.pitfalls.length) ? `
+      <div class="card mt-16">
+        <h3 style="margin:0 0 10px;font-size:16px">Частые ошибки и ловушки</h3>
+        <div class="check-list" style="margin-top:0">
+          ${g.pitfalls.map((p) => `
+            <div class="check-item warn" style="flex-direction:column;gap:4px">
+              <div class="ko"><strong style="color:var(--err)">${ico('x', 'ico-sm')} ${escapeHtml(p.bad)}</strong> → <strong style="color:var(--ok)">${ico('check', 'ico-sm')} ${escapeHtml(p.good)}</strong></div>
+              <div style="font-size:13px;color:var(--text-muted)">${escapeHtml(p.why)}</div>
+            </div>`).join('')}
+        </div>
+      </div>` : '';
+
+    const compareHtml = (g.compare && g.compare.length) ? `
+      <div class="card mt-16">
+        <h3 style="margin:0 0 10px;font-size:16px">Сравнение с похожими конструкциями</h3>
+        <div class="grid-2">
+          ${g.compare.map((c) => `
+            <button class="compare-chip" data-open-grammar="${escapeHtml(c.id || '')}">
+              <strong class="ko" style="color:var(--accent);font-size:15px">${escapeHtml(c.pattern)}</strong>
+              <span style="font-size:12.5px;color:var(--text-muted)">${escapeHtml(c.nuance)}</span>
+            </button>`).join('')}
+        </div>
+      </div>` : '';
+
+    detailView.innerHTML = `
+      <div class="card hero-card">
+        <div class="grammar-detail-head">
+          <button class="btn btn-secondary btn-sm" id="grammarBackBtn">← Назад к списку</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" id="grammarCopyPatternBtn">${ico('copy', 'ico-sm')} Копировать</button>
+            <button class="btn btn-gold btn-sm" id="grammarDetailSrsBtn">${ico('layers', 'ico-sm')} Повторять в SRS</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px">
+          <span class="badge badge-gold">${escapeHtml(g.categoryLabel)}</span>
+          ${g.level ? `<span class="badge badge-accent">${escapeHtml(g.level)}</span>` : ''}
+          ${g.register ? `<span class="badge badge-muted">${escapeHtml(g.register)}</span>` : ''}
+        </div>
+        <h2 class="ko" style="margin:0 0 6px;font-size:clamp(24px,4vw,34px);color:var(--accent);letter-spacing:-0.02em">${escapeHtml(g.pattern)}</h2>
+        <div style="font-size:17px;font-weight:600;margin-bottom:10px">${escapeHtml(g.meaningRu)}</div>
+        <p style="margin:0;font-size:14.5px;line-height:1.65;color:var(--text)">${escapeHtml(g.explanation || g.examTip)}</p>
+      </div>
+
+      ${formulaHtml}
+
+      <div class="card mt-16">
+        <div class="section-head" style="margin-bottom:8px">
+          <h3 style="margin:0;font-size:16px">Примеры использования (${examples.length})</h3>
+          <span>Нажмите на пример, чтобы скопировать</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          ${examples.map((ex, i) => `
+            <div class="example-card" data-copy-ex="${escapeHtml(ex.ko)}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+                <span class="badge badge-accent">Пример ${i + 1}</span>
+                ${ex.tag ? `<span class="badge badge-muted">${escapeHtml(ex.tag)}</span>` : ''}
+              </div>
+              <div class="ko" style="font-size:15.5px;font-weight:500;line-height:1.6">${escapeHtml(ex.ko)}</div>
+              <div style="font-size:13.5px;color:var(--text-muted);margin-top:4px">${escapeHtml(ex.ru)}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="card mt-16" style="background:var(--accent-soft);border-color:rgba(29,86,97,0.25)">
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <span style="color:var(--accent);margin-top:2px">${ico('lightbulb', 'ico-lg')}</span>
+          <div>
+            <strong style="display:block;font-size:14px;margin-bottom:3px">Совет для TOPIK II</strong>
+            <span style="font-size:13.5px;color:var(--text)">${escapeHtml(g.examTip)}</span>
+          </div>
+        </div>
+      </div>
+
+      ${pitfallsHtml}
+      ${compareHtml}
+
+      <div class="grammar-nav-footer">
+        ${prevItem ? `<button class="btn btn-secondary btn-sm" data-open-grammar="${escapeHtml(prevItem.id)}">← ${escapeHtml(prevItem.pattern)}</button>` : '<span></span>'}
+        ${nextItem ? `<button class="btn btn-secondary btn-sm" data-open-grammar="${escapeHtml(nextItem.id)}">${escapeHtml(nextItem.pattern)} →</button>` : '<span></span>'}
+      </div>
+    `;
+
+    listView.style.display = 'none';
+    detailView.style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    document.getElementById('grammarBackBtn')?.addEventListener('click', () => {
+      closeGrammarDetail();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    document.getElementById('grammarCopyPatternBtn')?.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(g.pattern); showToast(`Скопировано: ${g.pattern}`); }
+      catch { showToast(g.pattern); }
+    });
+    document.getElementById('grammarDetailSrsBtn')?.addEventListener('click', () => {
+      document.getElementById('openSrsGrammar')?.click();
+    });
+    detailView.querySelectorAll('[data-copy-ex]').forEach((el) => {
+      el.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(el.dataset.copyEx); showToast('Пример скопирован'); }
+        catch { showToast('Скопировано'); }
+      });
+    });
+    detailView.querySelectorAll('[data-open-grammar]').forEach((btn) => {
+      const target = btn.dataset.openGrammar;
+      if (!target) return;
+      btn.addEventListener('click', () => openGrammarDetail(target));
+    });
+  }
+
+  function renderGrammar() {
+    const grid = document.getElementById('grammarGrid');
+    if (!grid) return;
+    if (state.activeGrammarId) {
+      openGrammarDetail(state.activeGrammarId);
+      return;
+    }
+    const PER_PAGE = 8;
+    document.querySelectorAll('#grammarFilters .pill').forEach((p) => {
+      p.classList.toggle('active', p.dataset.gcat === state.grammarCategory);
+    });
+    const list = getFilteredGrammar();
+    const q = (document.getElementById('grammarSearch')?.value || '').trim();
     const totalPages = Math.max(1, Math.ceil(list.length / PER_PAGE));
     if (state.grammarPage > totalPages) state.grammarPage = totalPages;
     if (state.grammarPage < 1) state.grammarPage = 1;
     const slice = list.slice((state.grammarPage - 1) * PER_PAGE, state.grammarPage * PER_PAGE);
 
     grid.innerHTML = slice.map((g) => `
-      <div class="card" style="padding:16px;cursor:pointer" data-copy-grammar="${escapeHtml(g.pattern)}">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px">
-          <strong class="ko" style="font-size:17px;color:var(--accent)">${escapeHtml(g.pattern)}</strong>
-          <span class="badge badge-gold">${escapeHtml(g.categoryLabel)}</span>
+      <div class="card grammar-card" data-open-grammar="${escapeHtml(g.id)}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+          <strong class="ko" style="font-size:18px;color:var(--accent)">${escapeHtml(g.pattern)}</strong>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+            ${g.level ? `<span class="badge badge-accent">${escapeHtml(g.level)}</span>` : ''}
+            <span class="badge badge-gold">${escapeHtml(g.categoryLabel)}</span>
+          </div>
         </div>
-        <div style="font-size:14px;font-weight:600;margin-bottom:4px">${escapeHtml(g.meaningRu)}</div>
-        <div style="font-size:12px;color:var(--text-muted);font-family:var(--mono);margin-bottom:8px">${escapeHtml(g.usage)}</div>
-        <div class="card-subtle" style="padding:10px 12px;margin-bottom:8px">
-          <div class="ko" style="font-size:14px;font-weight:500">${escapeHtml(g.exampleKo)}</div>
+        <div style="font-size:14px;font-weight:600">${escapeHtml(g.meaningRu)}</div>
+        <div style="font-size:12px;color:var(--text-muted);font-family:var(--mono)">${escapeHtml(g.usage)}</div>
+        <div class="card-subtle" style="padding:10px 12px">
+          <div class="ko" style="font-size:13.5px;font-weight:500">${escapeHtml(g.exampleKo)}</div>
           <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px">${escapeHtml(g.exampleRu)}</div>
         </div>
-        <div style="font-size:12.5px;color:var(--text-muted);display:flex;align-items:flex-start;gap:5px">${ico('lightbulb', 'ico-sm')}<span>${escapeHtml(g.examTip)}</span></div>
+        <div class="grammar-card-foot">
+          <span style="color:var(--text-muted);font-weight:500">${(g.examples || []).length || 1} прим. · схема · ошибки</span>
+          <span>Открыть разбор →</span>
+        </div>
       </div>
     `).join('') || `<div class="card-subtle">Ничего не найдено по запросу «${escapeHtml(q)}».</div>`;
 
-    grid.querySelectorAll('[data-copy-grammar]').forEach((card) => {
-      card.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(card.dataset.copyGrammar); showToast(`Скопировано: ${card.dataset.copyGrammar}`); }
-        catch { showToast(card.dataset.copyGrammar); }
-      });
+    grid.querySelectorAll('[data-open-grammar]').forEach((card) => {
+      card.addEventListener('click', () => openGrammarDetail(card.dataset.openGrammar));
     });
 
     renderPagination('grammarPager', state.grammarPage, totalPages, (pg) => {
