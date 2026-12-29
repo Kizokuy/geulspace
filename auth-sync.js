@@ -11,6 +11,8 @@ window.GeulAuth = (function () {
   let session = null;
   let whitelisted = false;
   let isAdmin = false;
+  let canInvite = false;
+  let lastPresencePing = 0;
   let checking = true;
   let listeners = [];
   let pushTimer = null;
@@ -58,7 +60,8 @@ window.GeulAuth = (function () {
       signedIn: Boolean(session && session.user && whitelisted),
       email: session?.user?.email || null,
       whitelisted,
-      isAdmin
+      isAdmin,
+      canInvite: isAdmin || canInvite
     };
   }
 
@@ -93,6 +96,15 @@ window.GeulAuth = (function () {
     return client;
   }
 
+  async function pingPresence(force = false) {
+    if (!client || !session?.user || !whitelisted) return;
+    const now = Date.now();
+    // Max 1 lightweight RPC per 3 minutes so DB stays ultra-light
+    if (!force && now - lastPresencePing < 180000) return;
+    lastPresencePing = now;
+    try { await client.rpc('ping_presence'); } catch {}
+  }
+
   async function verifyWhitelistAndPull() {
     if (!client || !session?.user) {
       checking = false;
@@ -105,6 +117,7 @@ window.GeulAuth = (function () {
     if (error || data !== true) {
       whitelisted = false;
       isAdmin = false;
+      canInvite = false;
       const email = session.user.email || '';
       await client.auth.signOut();
       session = null;
@@ -119,7 +132,18 @@ window.GeulAuth = (function () {
     } catch {
       isAdmin = false;
     }
+    if (isAdmin) {
+      canInvite = true;
+    } else {
+      try {
+        const ci = await client.rpc('can_invite_users');
+        canInvite = Boolean(!ci.error && ci.data === true);
+      } catch {
+        canInvite = false;
+      }
+    }
     emit();
+    pingPresence(true);
     await pullState();
     return true;
   }
@@ -132,11 +156,14 @@ window.GeulAuth = (function () {
       if (error || data !== true) {
         whitelisted = false;
         isAdmin = false;
+        canInvite = false;
         const email = session.user.email || '';
         await client.auth.signOut();
         session = null;
         emit();
         window.dispatchEvent(new CustomEvent('geul:auth-denied', { detail: { email, reason: error ? error.message : 'Доступ отозван' } }));
+      } else {
+        pingPresence(false);
       }
     } catch {}
   }
@@ -195,24 +222,40 @@ window.GeulAuth = (function () {
     emit();
   }
 
-  // Admin-only whitelist management (enforced by Supabase RLS public.is_admin())
+  // Admin-only whitelist list (gracefully falls back if presence/role columns aren't migrated yet)
   async function listWhitelist() {
     if (!client || !isAdmin) throw new Error('Доступно только владельцу');
-    const { data, error } = await client
+    const res = await client
+      .from('whitelist')
+      .select('email, note, added_at, last_seen_at, can_invite')
+      .order('last_seen_at', { ascending: false, nullsFirst: false });
+    if (!res.error) return { items: res.data || [], hasPresenceCols: true };
+    const fallback = await client
       .from('whitelist')
       .select('email, note, added_at')
       .order('added_at', { ascending: false });
-    if (error) throw error;
-    return data || [];
+    if (fallback.error) throw fallback.error;
+    return { items: fallback.data || [], hasPresenceCols: false };
   }
 
   async function addWhitelistEmail(email, note) {
-    if (!client || !isAdmin) throw new Error('Доступно только владельцу');
+    if (!client || (!isAdmin && !canInvite)) throw new Error('Нет прав на приглашение');
     const clean = String(email || '').trim().toLowerCase();
     if (!clean || !clean.includes('@')) throw new Error('Введите корректный email');
     const { error } = await client
       .from('whitelist')
       .upsert({ email: clean, note: (note || '').trim() || null });
+    if (error) throw error;
+    return clean;
+  }
+
+  async function setCanInvite(email, allow) {
+    if (!client || !isAdmin) throw new Error('Доступно только владельцу');
+    const clean = String(email || '').trim().toLowerCase();
+    const { error } = await client
+      .from('whitelist')
+      .update({ can_invite: Boolean(allow) })
+      .eq('email', clean);
     if (error) throw error;
     return clean;
   }
@@ -353,6 +396,8 @@ window.GeulAuth = (function () {
     estimatePayloadBytes,
     listWhitelist,
     addWhitelistEmail,
-    removeWhitelistEmail
+    setCanInvite,
+    removeWhitelistEmail,
+    pingPresence
   };
 })();
