@@ -709,7 +709,7 @@
       }).join('')}</div>`;
     }
 
-    // 3. Recent AI Evaluations List
+    // 3. Recent AI Evaluations List (primary focus in Profile)
     const recBox = document.getElementById('profileRecentList');
     const recCount = document.getElementById('profRecentCount');
     const latest = [...evals].reverse().slice(0, 8);
@@ -718,10 +718,10 @@
       if (!latest.length) {
         recBox.innerHTML = `<div class="profile-empty">История проверок ИИ пока пуста.</div>`;
       } else {
-        recBox.innerHTML = `<div class="recent-eval-list">${latest.map((e) => {
+        recBox.innerHTML = `<div class="recent-eval-list">${latest.map((e, i) => {
           const dt = e.at ? new Date(e.at).toLocaleDateString('ru-RU') : '';
           const badgeCls = e.pct >= 75 ? 'badge-ok' : (e.pct >= 50 ? 'badge-gold' : 'badge-muted');
-          return `<button class="recent-eval-item" data-open-task="${escapeHtml(e.taskId)}">
+          return `<button class="recent-eval-item" style="animation-delay:${i * 0.03}s" data-open-task="${escapeHtml(e.taskId)}">
             <div>
               <div style="font-size:13.5px;font-weight:600">${escapeHtml(e.title)}</div>
               <div style="font-size:12px;color:var(--text-muted)">Q${escapeHtml(e.type)}${dt ? ` · ${escapeHtml(dt)}` : ''}</div>
@@ -732,6 +732,49 @@
         recBox.querySelectorAll('[data-open-task]').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.activeTaskId = btn.dataset.openTask;
+            setView('practice');
+          });
+        });
+      }
+    }
+
+    // 4. Active Drafts List (quick 1-tap resume)
+    const draftBox = document.getElementById('profileDraftsList');
+    const draftCnt = document.getElementById('profDraftsCount');
+    const activeDrafts = all
+      .filter((t) => {
+        const d = state.drafts[t.id];
+        if (!d) return false;
+        if (typeof d === 'string') return d.trim().length > 10;
+        return Boolean((d.a || '').trim() || (d.b || '').trim());
+      })
+      .map((t) => ({
+        task: t,
+        at: state.draftMeta?.[t.id] || '',
+        len: typeof state.drafts[t.id] === 'string'
+          ? state.drafts[t.id].trim().length
+          : ((state.drafts[t.id].a || '').trim().length + (state.drafts[t.id].b || '').trim().length)
+      }))
+      .sort((a, b) => (b.at || '').localeCompare(a.at || ''))
+      .slice(0, 6);
+    if (draftCnt) draftCnt.textContent = String(activeDrafts.length);
+    if (draftBox) {
+      if (!activeDrafts.length) {
+        draftBox.innerHTML = `<div class="profile-empty">Пока нет черновиков в работе.</div>`;
+      } else {
+        draftBox.innerHTML = `<div class="recent-eval-list">${activeDrafts.map((item, i) => {
+          const dt = item.at ? new Date(item.at).toLocaleDateString('ru-RU') : '';
+          return `<button class="recent-eval-item" style="animation-delay:${i * 0.03}s" data-resume-task="${escapeHtml(item.task.id)}">
+            <div>
+              <div style="font-size:13.5px;font-weight:600">${escapeHtml(item.task.title)}</div>
+              <div style="font-size:12px;color:var(--text-muted)">Q${escapeHtml(item.task.type)}${dt ? ` · ${escapeHtml(dt)}` : ''}</div>
+            </div>
+            <span class="badge badge-muted">${item.len} зн. →</span>
+          </button>`;
+        }).join('')}</div>`;
+        draftBox.querySelectorAll('[data-resume-task]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeTaskId = btn.dataset.resumeTask;
             setView('practice');
           });
         });
