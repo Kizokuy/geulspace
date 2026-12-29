@@ -3,6 +3,29 @@
 // 2) Live BYOK AI grading via Google Gemini API or OpenAI-compatible endpoint
 window.GeulAI = (function () {
   const STORAGE_KEY = 'geulspace_ai_settings_v1';
+  const CACHE_KEY = 'geulspace_ai_cache_v1';
+  const MAX_CACHE = 25;
+  const PROMPT_VER = 'niied-v2';
+
+  let lastCallAt = 0;
+  let inFlightKey = null;
+
+  function hashText(str) {
+    let h = 5381;
+    for (let i = 0; i < str.length; i++) {
+      h = ((h << 5) + h) ^ str.charCodeAt(i);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  function readCache() {
+    try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}') || {}; } catch { return {}; }
+  }
+  function writeCache(map) {
+    const entries = Object.entries(map).sort((a, b) => (b[1]?.at || 0) - (a[1]?.at || 0)).slice(0, MAX_CACHE);
+    const trimmed = Object.fromEntries(entries);
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(trimmed)); } catch {}
+  }
 
   const DEFAULT_SETTINGS = {
     provider: 'gemini', // 'gemini' | 'openai'
@@ -156,47 +179,43 @@ window.GeulAI = (function () {
     };
   }
 
+  const GRADER_SYSTEM_INSTRUCTION = `Ты — строгий официальный экзаменатор TOPIK II (쓰기), отвечающий на русском (корейские примеры — на хангыле).
+Оценивай БЕЗ поблажек по критериям NIIED:
+1) 내용 및 과제 수행 (полнота ответа, данные графика, без копирования условия)
+2) 글의 전개 구조 (логика, абзацы, связки)
+3) 언어 사용 ×2 (грамматика, частицы, 맞춤법, 띄어쓰기, лексика, строгий стиль -ㄴ다/는다/이다 в Q52–Q54; вежливый -습니다/-십시오 в Q51)
+Всегда начинай первую строку со счёта: **Балл:** \`X / MAX\`.`;
+
   function buildPrompt(task, answer) {
     const userText = typeof answer === 'string'
       ? answer.trim()
       : `㉠: ${answer.a || '(пусто)'}\n㉡: ${answer.b || '(пусто)'}`;
-    const lenInfo = task.minChars ? `Требуемый объём: ${task.minChars}~${task.maxChars}자 (сейчас ~${window.Wongoji.countChars(userText)}자).` : '';
+    const lenInfo = task.minChars ? `Лимит: ${task.minChars}~${task.maxChars}자 (ученик: ${window.Wongoji.countChars(userText)}자).` : '';
     const cuesText = task.cues ? task.cues.map((c) => `- ${c.label}: ${c.text}`).join('\n') : '';
+    const modelRef = typeof task.modelAnswer === 'string' ? task.modelAnswer : `㉠ ${task.modelAnswer.a} / ㉡ ${task.modelAnswer.b}`;
 
-    return `Ты — строгий официальный экзаменатор TOPIK II (쓰기), говорящий по-русски.
-Оцени письменный ответ ученика БЕЗ поблажек и завышения баллов, строго по реальным правилам и рубрике NIIED (국립국제교육원) для единого экзамена TOPIK II:
-- Обязательно штрафуй за недобор/перебор объёма (Q53: 200~300자, Q54: 600~700자).
-- В Q53/Q54 строго штрафуй за разговорные/вежливые окончания (-아요/어요, -습니다/ㅂ니다) вместо письменного стиля (-ㄴ다/는다/이다).
-- В Q54 штрафуй за дословное копирование условия и пропущенные подвопросы.
-- Тщательно проверяй частицы, грамматику, 맞춤법, 띄어쓰기 и естественность академического корейского.
-
-### Задание: TOPIK II 쓰기 Q${task.type} (макс. ${task.points} баллов)
-Тема: ${task.title}
+    return `Q${task.type} (макс. ${task.points} б.) · ${task.title}
 ${lenInfo}
-Условие:
-${task.promptPlain}
-${cuesText ? `\nДанные/план:\n${cuesText}\n` : ''}
-
-### Ответ ученика:
+Условие: ${task.promptPlain}
+${cuesText ? `Данные:\n${cuesText}\n` : ''}
+Ответ ученика:
 ${userText}
 
-### Эталонный ориентир (не требуй дословного совпадения):
-${typeof task.modelAnswer === 'string' ? task.modelAnswer : `㉠ ${task.modelAnswer.a} / ㉡ ${task.modelAnswer.b}`}
+Эталон (ориентир): ${modelRef}
 
-### Формат твоего разбора (пиши на русском, корейские примеры оставляй на хангыле):
-1. **Предварительный балл:** \`X / ${task.points}\`
-   - Краткая разбивка по критериям: *내용 및 과제 수행* (содержание), *글의 전개 구조* (структура), *언어 사용* (грамматика, лексика, стиль — двойной вес).
-2. **Общая оценка:** 2–3 предложения — что уже получилось хорошо и что больше всего тормозит балл.
-3. **Разбор ошибок и улучшений** (таблица Markdown: \`Оригинал | Исправление | Почему / правило\`): проверь грамматику, частицы, 띄어쓰기 (пробелы), 맞춤법 и стиль (-다 vs -아요/-습니다).
-4. **Улучшенная версия ответа ученика (목표 5~6급)** с сохранением его собственных мыслей.
-5. **Топ-3 рекомендации** для следующей попытки + 3–4 полезных слова (с указанием 한자 в скобках, если это сино-корейская лексика).`;
+Формат ответа (компактно и по делу):
+1. **Балл:** \`X / ${task.points}\` (короткая разбивка: 내용 / 구조 / 언어×2).
+2. **Ошибки:** таблица Markdown \`Оригинал | Исправление | Причина\` (проверь окончания, частицы, 띄어쓰기, стиль).
+3. **Улучшенная версия** мыслей ученика (уровень 5–6급).
+4. **3 коротких совета** + 3 ключевых слова (с 한자 в скобках).`;
   }
 
   async function callGeminiFast(settings, prompt, opts = {}) {
     const model = (settings.model || 'gemini-helium').trim();
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const baseGenConfig = {
-      temperature: opts.temperature ?? 0.35,
+      temperature: opts.temperature ?? 0.3,
+      maxOutputTokens: opts.maxOutputTokens ?? 1800,
       ...(opts.responseMimeType ? { responseMimeType: opts.responseMimeType } : {})
     };
     const fastGenConfig = {
@@ -204,26 +223,33 @@ ${typeof task.modelAnswer === 'string' ? task.modelAnswer : `㉠ ${task.modelAns
       thinkingConfig: { thinkingLevel: 'LOW' }
     };
 
+    const bodyFor = (genConfig) => {
+      const b = {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: genConfig
+      };
+      if (opts.systemInstruction) {
+        b.systemInstruction = { parts: [{ text: opts.systemInstruction }] };
+      }
+      return b;
+    };
+
     const doFetch = async (genConfig) => {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), opts.timeoutMs || 45000);
       try {
-        const res = await fetch(url, {
+        return await fetch(url, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'x-goog-api-key': settings.apiKey.trim()
           },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: genConfig
-          }),
+          body: JSON.stringify(bodyFor(genConfig)),
           signal: controller.signal
         });
-        return res;
       } catch (err) {
         if (err && err.name === 'AbortError') {
-          throw new Error('ИИ не ответил за 45 секунд. Попробуйте более быструю модель (gemini-helium или gemini-3.5-flash-lite).');
+          throw new Error('ИИ не ответил за 45 секунд. Попробуйте gemini-3.5-flash-lite или повторите позже.');
         }
         throw err;
       } finally {
@@ -233,8 +259,13 @@ ${typeof task.modelAnswer === 'string' ? task.modelAnswer : `㉠ ${task.modelAns
 
     let res = await doFetch(fastGenConfig);
     if (res.status === 400) {
-      // Fallback if selected model does not accept thinkingConfig
       res = await doFetch(baseGenConfig);
+    }
+    // Single automatic backoff retry for transient rate-limit / overload
+    if (res.status === 429 || res.status === 503) {
+      await new Promise((r) => setTimeout(r, 1500));
+      res = await doFetch(fastGenConfig);
+      if (res.status === 400) res = await doFetch(baseGenConfig);
     }
     if (!res.ok) {
       const errBody = await res.text().catch(() => '');
@@ -243,46 +274,86 @@ ${typeof task.modelAnswer === 'string' ? task.modelAnswer : `㉠ ${task.modelAns
     const data = await res.json();
     const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('\n') || '';
     if (!text) throw new Error('Gemini вернул пустой ответ. Попробуйте ещё раз.');
+    const tokens = data?.usageMetadata?.totalTokenCount || null;
+    if (opts.returnMeta) return { text, tokens, cached: false };
     return text;
   }
 
   async function gradeWithAI(task, answer) {
     const settings = getSettings();
     if (!settings.apiKey || !settings.apiKey.trim()) {
-      throw new Error('API-ключ не указан. Нажмите «ИИ-настройки» вверху или скопируйте готовый промпт.');
+      throw new Error('API-ключ не указан. Нажмите «ИИ» вверху или скопируйте готовый промпт.');
     }
+
+    const userText = typeof answer === 'string'
+      ? answer.trim().replace(/\s+/g, ' ')
+      : `${(answer.a || '').trim()}|${(answer.b || '').trim()}`;
+    if (!userText || userText === '|') {
+      throw new Error('Сначала введите ваш ответ, чтобы не тратить токены впустую.');
+    }
+
+    const cacheKey = `${PROMPT_VER}:${settings.provider}:${settings.model}:${task.id}:${hashText(userText)}`;
+    const cache = readCache();
+    if (cache[cacheKey]?.text) {
+      return { text: cache[cacheKey].text, tokens: 0, cached: true };
+    }
+
+    if (inFlightKey === cacheKey) {
+      throw new Error('Этот ответ уже проверяется — дождитесь результата.');
+    }
+    const now = Date.now();
+    if (now - lastCallAt < 1800) {
+      throw new Error('Подождите секунду перед следующим запросом (защита лимита API).');
+    }
+    lastCallAt = now;
+    inFlightKey = cacheKey;
 
     const prompt = buildPrompt(task, answer);
 
-    if (settings.provider === 'gemini') {
-      return callGeminiFast(settings, prompt, { temperature: 0.35, timeoutMs: 45000 });
-    }
+    try {
+      let result;
+      if (settings.provider === 'gemini') {
+        result = await callGeminiFast(settings, prompt, {
+          systemInstruction: GRADER_SYSTEM_INSTRUCTION,
+          temperature: 0.25,
+          maxOutputTokens: 1800,
+          timeoutMs: 45000,
+          returnMeta: true
+        });
+      } else {
+        const endpoint = (settings.endpoint || 'https://api.openai.com/v1/chat/completions').trim();
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${settings.apiKey.trim()}`
+          },
+          body: JSON.stringify({
+            model: (settings.model || 'gpt-4o-mini').trim(),
+            messages: [
+              { role: 'system', content: GRADER_SYSTEM_INSTRUCTION },
+              { role: 'user', content: prompt }
+            ],
+            temperature: 0.25,
+            max_tokens: 1800
+          })
+        });
+        if (!res.ok) {
+          const errBody = await res.text().catch(() => '');
+          throw new Error(`Ошибка AI API (${res.status}): ${errBody.slice(0, 220) || 'проверьте endpoint, ключ и модель.'}`);
+        }
+        const data = await res.json();
+        const text = data?.choices?.[0]?.message?.content || '';
+        if (!text) throw new Error('Модель вернула пустой ответ.');
+        result = { text, tokens: data?.usage?.total_tokens || null, cached: false };
+      }
 
-    // OpenAI-compatible endpoint
-    const endpoint = (settings.endpoint || 'https://api.openai.com/v1/chat/completions').trim();
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${settings.apiKey.trim()}`
-      },
-      body: JSON.stringify({
-        model: (settings.model || 'gpt-4o-mini').trim(),
-        messages: [
-          { role: 'system', content: 'Ты — строгий, но поддерживающий экзаменатор TOPIK II 쓰기. Отвечай структурированным Markdown на русском языке.' },
-          { role: 'user', content: prompt }
-        ],
-        temperature: 0.35
-      })
-    });
-    if (!res.ok) {
-      const errBody = await res.text().catch(() => '');
-      throw new Error(`Ошибка AI API (${res.status}): ${errBody.slice(0, 220) || 'проверьте endpoint, ключ и модель.'}`);
+      cache[cacheKey] = { text: result.text, at: Date.now() };
+      writeCache(cache);
+      return result;
+    } finally {
+      inFlightKey = null;
     }
-    const data = await res.json();
-    const text = data?.choices?.[0]?.message?.content || '';
-    if (!text) throw new Error('Модель вернула пустой ответ.');
-    return text;
   }
 
   // Minimal safe Markdown -> HTML renderer for AI commentary
