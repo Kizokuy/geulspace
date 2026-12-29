@@ -1,0 +1,3 @@
+Make Me a Hanzi (dictionary.txt) — Etymology, Radical & Decomposition Data
+Source: https://github.com/skishore/makemeahanzi
+License: Arphic Public License / LGPL (CC-derived dictionary metadata from Unihan & Wiktionary).
