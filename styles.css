@@ -1192,8 +1192,7 @@ body.modal-open {
   top: 0;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 100dvh;
+  bottom: -80px;
   z-index: 100;
   background: rgba(10, 18, 20, 0.56);
   backdrop-filter: blur(8px);
@@ -1201,7 +1200,7 @@ body.modal-open {
   display: none;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 18px calc(98px + env(safe-area-inset-bottom, 0px));
   overscroll-behavior: contain;
 }
 .modal-backdrop.open { display: flex; }
