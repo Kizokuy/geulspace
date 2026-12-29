@@ -1,9 +1,10 @@
-const CACHE_NAME = 'geulspace-v19';
+const CACHE_NAME = 'geulspace-v20';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './dict-db.js',
   './wongoji.js',
   './ai-service.js',
   './generator.js',
@@ -13,6 +14,7 @@ const ASSETS = [
   './data/templates.js',
   './data/grammar.js',
   './data/hanja_preview.js',
+  './data/hanja_ext.js',
   './icon.svg',
   './favicon-32.png',
   './apple-touch-icon.png',
