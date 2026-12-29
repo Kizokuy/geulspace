@@ -1758,7 +1758,31 @@ body.auth-entering main.app-main {
   appearance: none;
   font: inherit;
   color: var(--text);
-  transition: transform 0.14s ease, border-color 0.14s ease;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+  animation: fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.topik-hub-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.topik-hub-card:nth-child(2) { animation-delay: 0.05s; }
+.topik-hub-card:nth-child(3) { animation-delay: 0.10s; }
+.topik-hub-card:nth-child(4) { animation-delay: 0.15s; }
+.topik-hub-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: var(--shadow-sm); }
+.topik-q-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.topik-q-chips .pill {
+  padding: 4px 9px;
+  font-size: 11.5px;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.topik-q-chips .pill:hover { transform: translateY(-1px); border-color: var(--accent); }
+.profile-summary-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 12px 14px;
+}
+.recent-eval-item { animation: fadeUp 0.22s ease both; }
 input[type="range"] { accent-color: var(--accent); }
