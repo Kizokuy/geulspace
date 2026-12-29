@@ -169,6 +169,7 @@
       renderHanja();
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    renderFooterQuote(false);
   }
 
   function updateAiIndicator() {
@@ -180,6 +181,82 @@
       const s = window.GeulAI?.getSettings ? window.GeulAI.getSettings() : null;
       lbl.textContent = configured ? `Активен · ${s?.model || 'Gemini'}` : 'Ключ не настроен';
     }
+  }
+
+  let lastQuoteIdx = -1;
+  function renderFooterQuote(animate = false) {
+    const quotes = window.GEUL_QUOTES || [];
+    const footer = document.getElementById('quoteFooter');
+    const koEl = document.getElementById('quoteFooterKo');
+    const enEl = document.getElementById('quoteFooterEn');
+    if (!quotes.length || !footer || !koEl || !enEl) return;
+    let idx = Math.floor(Math.random() * quotes.length);
+    if (quotes.length > 1 && idx === lastQuoteIdx) idx = (idx + 1) % quotes.length;
+    lastQuoteIdx = idx;
+    const apply = () => {
+      koEl.textContent = quotes[idx].ko;
+      enEl.textContent = quotes[idx].en;
+      footer.classList.remove('fade');
+    };
+    if (animate) {
+      footer.classList.add('fade');
+      setTimeout(apply, 160);
+    } else {
+      apply();
+    }
+  }
+
+  let dailySeedOffset = 0;
+  function renderDailySpotlight() {
+    const body = document.getElementById('homeDailyBody');
+    if (!body) return;
+    const d = new Date();
+    const daySeed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    const gIdx = grammarList.length ? (daySeed + dailySeedOffset * 7) % grammarList.length : 0;
+    const hIdx = hanjaSeed.length ? (daySeed + dailySeedOffset * 11) % hanjaSeed.length : 0;
+    const g = grammarList[gIdx];
+    const h = hanjaSeed[hIdx];
+    if (!g && !h) return;
+    const hWord = h?.words?.[0];
+
+    body.innerHTML = `
+      ${g ? `
+        <div class="daily-pane" id="dailyGrammarBtn">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span class="badge badge-accent">문법 дня</span>
+            ${g.level ? `<span class="badge badge-muted">${escapeHtml(g.level)}</span>` : ''}
+          </div>
+          <div class="ko" style="font-size:20px;font-weight:700;color:var(--accent)">${escapeHtml(g.pattern)}</div>
+          <div style="font-size:13.5px;font-weight:600">${escapeHtml(g.meaningRu)}</div>
+          <div class="ko" style="font-size:13px;color:var(--text-muted);line-height:1.5">${escapeHtml(g.exampleKo)}</div>
+          <div class="daily-foot">Открыть полный разбор →</div>
+        </div>` : ''}
+      ${h ? `
+        <div class="daily-pane gold" id="dailyHanjaBtn">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span class="badge badge-gold">한자 дня</span>
+            <span class="ko" style="font-size:13px;font-weight:700;color:var(--accent)">${escapeHtml(h.reading)}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <span class="hanja" style="font-size:44px;line-height:1;color:var(--gold)">${escapeHtml(h.hanja)}</span>
+            <div>
+              <div style="font-size:14.5px;font-weight:700">${escapeHtml(h.meaning)}</div>
+              ${hWord ? `<div class="ko" style="font-size:12.5px;color:var(--text-muted);margin-top:3px"><strong>${escapeHtml(hWord.word)}</strong> (${escapeHtml(hWord.hanja)}) — ${escapeHtml(hWord.ru)}</div>` : ''}
+            </div>
+          </div>
+          <div class="daily-foot">Открыть карточку корня →</div>
+        </div>` : ''}
+    `;
+
+    document.getElementById('dailyGrammarBtn')?.addEventListener('click', () => {
+      if (!g) return;
+      state.activeGrammarId = g.id;
+      setView('grammar');
+    });
+    document.getElementById('dailyHanjaBtn')?.addEventListener('click', () => {
+      if (!h) return;
+      openHanjaModal(h.hanja);
+    });
   }
 
   function updateHomeStats() {
@@ -1716,6 +1793,13 @@
     renderHanja();
     updateHomeStats();
     initSW();
+    renderDailySpotlight();
+    renderFooterQuote(false);
+    document.getElementById('quoteFooter')?.addEventListener('click', () => renderFooterQuote(true));
+    document.getElementById('shuffleDailyBtn')?.addEventListener('click', () => {
+      dailySeedOffset++;
+      renderDailySpotlight();
+    });
 
     document.getElementById('themeToggle').addEventListener('click', toggleTheme);
     document.getElementById('brandHome').addEventListener('click', () => setView('home'));
