@@ -24,25 +24,27 @@ window.Wongoji = (function () {
         continue;
       }
 
-      // Two consecutive ASCII digits fit in one cell on Korean 원고지
-      if (/[0-9]/.test(ch)) {
-        let num = ch;
+      // Two consecutive ASCII digits or Latin letters fit in one cell on Korean 원고지
+      if (/[0-9A-Za-z]/.test(ch)) {
+        const isDigit = /[0-9]/.test(ch);
+        const re = isDigit ? /[0-9]/ : /[A-Za-z]/;
+        let run = ch;
         let j = i + 1;
-        while (j < clean.length && /[0-9]/.test(clean[j])) {
-          num += clean[j];
+        while (j < clean.length && re.test(clean[j])) {
+          run += clean[j];
           j++;
         }
-        // Push pairs of 2 digits
-        for (let k = 0; k < num.length; k += 2) {
-          const chunk = num.slice(k, k + 2);
+        // Push pairs of 2 characters per cell
+        for (let k = 0; k < run.length; k += 2) {
+          const chunk = run.slice(k, k + 2);
           cells.push({ text: chunk, kind: chunk.length === 2 ? 'pair' : 'normal' });
         }
         i = j;
         continue;
       }
 
-      // Punctuation that shares the 20th cell if it falls at start of a new line
-      if (/[.,]/.test(ch)) {
+      // Closing quotes/brackets share the 20th cell if they land at the start of a new line
+      if (/[.,’”)]/.test(ch)) {
         if (cells.length > 0 && cells.length % COLS === 0) {
           cells[cells.length - 1].punctEnd = ch;
           cells[cells.length - 1].kind = 'shared';
