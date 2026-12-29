@@ -149,6 +149,7 @@
     state.view = viewName;
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${viewName}`));
     document.querySelectorAll('.nav-btn, .tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === viewName));
+    document.getElementById('openAuthModal')?.classList.toggle('active', viewName === 'profile');
 
     if (opts.filter) {
       state.filter = opts.filter;
@@ -157,6 +158,7 @@
     }
 
     if (viewName === 'home') updateHomeStats();
+    if (viewName === 'profile') renderProfileView();
     if (viewName === 'practice') {
       renderTaskList();
       renderWorkspace();
@@ -340,6 +342,176 @@
       }
     } catch {}
     el.innerHTML = `В облаке (Supabase): <strong style="color:var(--text)">${formatBytesRu(cloudBytes)}</strong> · Локально (браузер): <strong style="color:var(--text)">${formatBytesRu(localBytes)}</strong>`;
+  }
+
+  function setProfileTab(tabName) {
+    document.querySelectorAll('#profileTabs .pill').forEach((b) => {
+      b.classList.toggle('active', b.dataset.ptab === tabName);
+    });
+    document.querySelectorAll('.profile-tab-panel').forEach((p) => {
+      p.classList.toggle('active', p.id === `profileTab-${tabName}`);
+    });
+    if (tabName === 'admin' && window.GeulAuth?.getStatus().isAdmin) {
+      renderInviteList();
+    }
+    if (tabName === 'settings') {
+      updateProfileDataSize();
+    }
+  }
+
+  function renderProfileView() {
+    updateHomeStats();
+    const all = getAllTasks();
+    const totalDone = all.filter((t) => {
+      const d = state.drafts[t.id];
+      if (!d) return false;
+      if (typeof d === 'string') return d.trim().length > 10;
+      return Boolean((d.a || '').trim() || (d.b || '').trim());
+    }).length;
+
+    // Gather all scored AI evaluations across tasks
+    const evals = [];
+    Object.entries(state.history || {}).forEach(([tid, list]) => {
+      if (!Array.isArray(list) || !list.length) return;
+      const t = all.find((x) => x.id === tid);
+      list.forEach((item) => {
+        const max = item.maxPoints || t?.points || 0;
+        const sc = typeof item.score === 'number'
+          ? item.score
+          : (max && window.GeulAI?.extractScore ? window.GeulAI.extractScore(item.md, max) : null);
+        if (sc !== null && max > 0) {
+          evals.push({
+            taskId: tid,
+            title: t?.title || tid,
+            type: t?.type || (tid.startsWith('q') ? tid.slice(1, 3) : '—'),
+            score: sc,
+            max,
+            pct: Math.round((sc / max) * 100),
+            at: item.at || ''
+          });
+        }
+      });
+    });
+    evals.sort((a, b) => (a.at || '').localeCompare(b.at || ''));
+
+    // KPI tiles
+    const draftsEl = document.getElementById('profStatDrafts');
+    const draftsMeta = document.getElementById('profStatDraftsMeta');
+    const checksEl = document.getElementById('profStatChecks');
+    const avgEl = document.getElementById('profStatAvg');
+    const srsEl = document.getElementById('profStatSrs');
+    const srsMeta = document.getElementById('profStatSrsMeta');
+    if (draftsEl) draftsEl.textContent = String(totalDone);
+    if (draftsMeta) draftsMeta.textContent = `из ${all.length} заданий`;
+    if (checksEl) checksEl.textContent = String(evals.length);
+    if (avgEl) {
+      avgEl.textContent = evals.length
+        ? `${Math.round(evals.reduce((s, e) => s + e.pct, 0) / evals.length)}%`
+        : '—';
+    }
+    if (srsEl && window.GeulSRS) {
+      const srsInfo = window.GeulSRS.getDueCards('all');
+      srsEl.textContent = String(srsInfo.reviewed || 0);
+      if (srsMeta) srsMeta.textContent = `из ${srsInfo.total || 270} повторено`;
+    }
+
+    // 1. SVG Trend Line Chart (last 14 attempts)
+    const trendBox = document.getElementById('profileTrendChart');
+    const trendBadge = document.getElementById('profTrendBadge');
+    const recent = evals.slice(-14);
+    if (trendBadge) trendBadge.textContent = recent.length ? `${recent.length} попыт.` : 'нет данных';
+    if (trendBox) {
+      if (!recent.length) {
+        trendBox.innerHTML = `<div class="profile-empty">Пока нет проверенных ИИ попыток. Проверьте любой ответ в «쓰기 Тренажёр», чтобы увидеть график динамики.</div>`;
+      } else {
+        const W = 420, H = 165, padL = 34, padR = 14, padT = 18, padB = 26;
+        const innerW = W - padL - padR;
+        const innerH = H - padT - padB;
+        const pts = recent.map((e, i) => {
+          const x = recent.length === 1 ? padL + innerW / 2 : padL + (i / (recent.length - 1)) * innerW;
+          const y = padT + (1 - Math.max(0, Math.min(100, e.pct)) / 100) * innerH;
+          return { x, y, e };
+        });
+        const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const areaPath = pts.length > 1
+          ? `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${(padT + innerH).toFixed(1)} L${pts[0].x.toFixed(1)},${(padT + innerH).toFixed(1)} Z`
+          : '';
+        const gridSvg = [0, 50, 100].map((v) => {
+          const gy = (padT + (1 - v / 100) * innerH).toFixed(1);
+          return `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="var(--border-strong)" stroke-dasharray="3 3" stroke-width="1" />`
+            + `<text x="${padL - 6}" y="${(+gy + 3.5).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="10">${v}%</text>`;
+        }).join('');
+        const dotsSvg = pts.map((p) => {
+          const dt = p.e.at ? p.e.at.slice(5, 10) : '';
+          return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.2" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"><title>${escapeHtml(p.e.title)}: ${p.e.score}/${p.e.max} (${p.e.pct}%) ${dt}</title></circle>`
+            + `<text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="9.5" font-weight="600">${p.e.pct}</text>`;
+        }).join('');
+        const xLabels = pts.length >= 2
+          ? `<text x="${pts[0].x.toFixed(1)}" y="${H - 6}" text-anchor="start" fill="var(--text-muted)" font-size="9.5">${escapeHtml((pts[0].e.at || '').slice(5, 10) || '#1')}</text>`
+            + `<text x="${pts[pts.length - 1].x.toFixed(1)}" y="${H - 6}" text-anchor="end" fill="var(--text-muted)" font-size="9.5">${escapeHtml((pts[pts.length - 1].e.at || '').slice(5, 10) || `#${pts.length}`)}</text>`
+          : `<text x="${pts[0].x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">${escapeHtml((pts[0].e.at || '').slice(5, 10) || '#1')}</text>`;
+
+        trendBox.innerHTML = `<svg class="profile-trend-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="График динамики баллов ИИ">
+          ${gridSvg}
+          ${areaPath ? `<path d="${areaPath}" fill="var(--accent-soft)" opacity="0.7" />` : ''}
+          ${pts.length > 1 ? `<path d="${linePath}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+          ${dotsSvg}
+          ${xLabels}
+        </svg>`;
+      }
+    }
+
+    // 2. Q51-Q54 Type Breakdown Bars
+    const barsBox = document.getElementById('profileTypeBars');
+    if (barsBox) {
+      const types = [
+        { k: '51', label: 'Q51 · Письмо (10 б.)' },
+        { k: '52', label: 'Q52 · Текст (10 б.)' },
+        { k: '53', label: 'Q53 · График (30 б.)' },
+        { k: '54', label: 'Q54 · Эссе (50 б.)' }
+      ];
+      barsBox.innerHTML = `<div class="type-bar-list">${types.map((tp) => {
+        const sub = evals.filter((e) => e.type === tp.k);
+        const avg = sub.length ? Math.round(sub.reduce((s, e) => s + e.pct, 0) / sub.length) : 0;
+        const meta = sub.length ? `${avg}% · ${sub.length} пров.` : 'нет оценок';
+        return `<div class="type-bar-row">
+          <div class="type-bar-head">
+            <span class="type-bar-label">${tp.label}</span>
+            <span class="type-bar-meta">${meta}</span>
+          </div>
+          <div class="type-bar-track"><div class="type-bar-fill" style="width:${sub.length ? Math.max(6, avg) : 0}%"></div></div>
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    // 3. Recent AI Evaluations List
+    const recBox = document.getElementById('profileRecentList');
+    const recCount = document.getElementById('profRecentCount');
+    const latest = [...evals].reverse().slice(0, 8);
+    if (recCount) recCount.textContent = String(latest.length);
+    if (recBox) {
+      if (!latest.length) {
+        recBox.innerHTML = `<div class="profile-empty">История проверок ИИ пока пуста.</div>`;
+      } else {
+        recBox.innerHTML = `<div class="recent-eval-list">${latest.map((e) => {
+          const dt = e.at ? new Date(e.at).toLocaleDateString('ru-RU') : '';
+          const badgeCls = e.pct >= 75 ? 'badge-ok' : (e.pct >= 50 ? 'badge-gold' : 'badge-muted');
+          return `<button class="recent-eval-item" data-open-task="${escapeHtml(e.taskId)}">
+            <div>
+              <div style="font-size:13.5px;font-weight:600">${escapeHtml(e.title)}</div>
+              <div style="font-size:12px;color:var(--text-muted)">Q${escapeHtml(e.type)}${dt ? ` · ${escapeHtml(dt)}` : ''}</div>
+            </div>
+            <span class="badge ${badgeCls}">${e.score} / ${e.max} (${e.pct}%)</span>
+          </button>`;
+        }).join('')}</div>`;
+        recBox.querySelectorAll('[data-open-task]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeTaskId = btn.dataset.openTask;
+            setView('practice');
+          });
+        });
+      }
+    }
   }
 
   // Practice sidebar
@@ -1850,6 +2022,7 @@
       state.historyIndex = {};
       saveJson(HISTORY_KEY, state.history);
       updateHomeStats();
+      if (state.view === 'profile') renderProfileView();
       if (state.view === 'practice') { renderTaskList(); renderWorkspace(); }
       showToast('История ИИ-оценок сброшена');
     });
@@ -1860,11 +2033,11 @@
       localStorage.setItem(DRAFT_META_KEY, JSON.stringify(state.draftMeta));
       saveJson(DRAFT_KEY, state.drafts);
       updateHomeStats();
+      if (state.view === 'profile') renderProfileView();
       if (state.view === 'practice') { renderTaskList(); renderWorkspace(); }
       showToast('Все черновики сброшены');
     });
     document.getElementById('openAiModal')?.addEventListener('click', () => {
-      document.getElementById('authModal')?.classList.remove('open');
       openAiModal();
     });
     document.getElementById('openAiFromHome')?.addEventListener('click', openAiModal);
@@ -1990,12 +2163,15 @@
       }
     });
 
-    // Auth / Sync modal + closed Login Gate wiring
-    const authModal = document.getElementById('authModal');
+    // Auth / Sync + Profile page + closed Login Gate wiring
     const authErr = document.getElementById('authErrorBox');
     const gateChecking = document.getElementById('gateChecking');
     const gateErr = document.getElementById('gateError');
     const gateGoogleBtn = document.getElementById('gateGoogleBtn');
+
+    document.querySelectorAll('#profileTabs .pill').forEach((btn) => {
+      btn.addEventListener('click', () => setProfileTab(btn.dataset.ptab));
+    });
 
     const updateAuthUI = (info) => {
       const dot = document.getElementById('authDot');
@@ -2004,6 +2180,7 @@
       const emailEl = document.getElementById('authEmailText');
       const gBtn = document.getElementById('authGoogleBtn');
       const adminPanel = document.getElementById('authAdminPanel');
+      const adminTabBtn = document.getElementById('profileAdminTabBtn');
 
       const wasLocked = document.body.classList.contains('auth-locked');
       const shouldLock = Boolean(info?.configured && !info?.signedIn);
@@ -2019,12 +2196,14 @@
       if (gateChecking) gateChecking.style.display = info?.checking ? 'block' : 'none';
       if (gateGoogleBtn) gateGoogleBtn.style.display = info?.checking ? 'none' : 'inline-flex';
 
+      const isAdmin = Boolean(info?.signedIn && info?.isAdmin);
       if (dot) dot.classList.toggle('online', Boolean(info?.signedIn));
       if (lbl) lbl.textContent = 'Профиль';
       if (box) box.style.display = info?.signedIn ? 'flex' : 'none';
       if (emailEl) emailEl.textContent = info?.email || '';
       if (gBtn) gBtn.style.display = info?.signedIn ? 'none' : '';
-      if (adminPanel) adminPanel.style.display = info?.signedIn && info?.isAdmin ? 'block' : 'none';
+      if (adminTabBtn) adminTabBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+      if (adminPanel) adminPanel.style.display = isAdmin ? 'block' : 'none';
     };
 
     const renderInviteList = async () => {
@@ -2179,8 +2358,7 @@
 
     document.getElementById('openAuthModal').addEventListener('click', () => {
       authErr.style.display = 'none';
-      updateProfileDataSize();
-      authModal.classList.add('open');
+      setView('profile');
       if (window.GeulAuth?.getStatus().isAdmin) renderInviteList();
     });
 
@@ -2200,8 +2378,6 @@
         }
       });
     }
-    document.getElementById('closeAuthModal').addEventListener('click', () => authModal.classList.remove('open'));
-    authModal.addEventListener('click', (e) => { if (e.target.id === 'authModal') authModal.classList.remove('open'); });
 
     const saveSbBtn = document.getElementById('saveSbCfgBtn');
     if (saveSbBtn) {
