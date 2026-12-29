@@ -5,7 +5,7 @@ window.GeulDictDB = (function () {
   const DB_VERSION = 1;
   const STORE = 'entries';
   const BUNDLED_FLAG = 'geulspace_dict_bundled_ver';
-  const BUNDLED_VER = '0.20.2';
+  const BUNDLED_VER = '0.20.3';
   let dbPromise = null;
   let bundledPromise = null;
 
@@ -335,6 +335,7 @@ window.GeulDictDB = (function () {
 
   async function browseCatalog(gradeFilter = 'all') {
     if (!metaCache) await getCharMeta('中');
+    if (!etymCache) await getEtymology('中');
     const db = await openDB();
     const allRows = await new Promise((resolve) => {
       const rows = [];
@@ -347,12 +348,15 @@ window.GeulDictDB = (function () {
         const v = cursor.value;
         if (v.hanja && v.hanja.length === 1 && !seen.has(v.hanja)) {
           const m = metaCache?.[v.hanja];
+          const em = etymCache?.[v.hanja];
           const level = Array.isArray(m) ? (m[0] || '') : '';
           const rank = Array.isArray(m) ? (m[1] || 99) : 99;
           const match = gradeFilter === 'all' || (level && level.startsWith(gradeFilter));
           if (match) {
             seen.add(v.hanja);
-            rows.push({ ...v, level, rank });
+            const en = Array.isArray(em) ? (em[0] || '') : '';
+            const ru = Array.isArray(em) ? (em[7] || '') : '';
+            rows.push({ ...v, level, rank, ru, en });
           }
         }
         cursor.continue();
