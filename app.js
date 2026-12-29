@@ -842,7 +842,7 @@
         const hintLine = hintRu ? `Смысловая часть: ${hintRu}` : (et.hint || '');
         parts.push(`<div class="card-subtle" style="margin-bottom:10px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-            <span class="badge badge-accent">⚡ Этимология и структура (0 токенов)</span>
+            <span class="badge badge-accent">Этимология и структура</span>
             ${typeLabel ? `<span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(typeLabel)}</span>` : ''}
           </div>
           ${et.def ? `<div style="font-size:13.5px;margin-bottom:6px"><strong>Значение (EN):</strong> ${escapeHtml(et.def)}</div>` : ''}
@@ -958,10 +958,10 @@
       box.innerHTML = `<div class="card-subtle ai-markdown" style="font-size:13.5px"><div style="margin-bottom:6px"><span class="badge badge-ok">${escapeHtml(label)}</span></div>${window.GeulAI.renderMarkdown(md)}</div>`;
     };
 
-    // Instant local cache check (0 tokens, zero Supabase DB load)
+    // Instant local cache check (zero Supabase DB load)
     const localCache = readHanjaCache();
     if (localCache[entry.hanja]) {
-      renderCachedNote(localCache[entry.hanja], '⚡ Из локального кэша (0 токенов)');
+      renderCachedNote(localCache[entry.hanja], 'Из кэша');
     }
 
     document.getElementById('dbModalAiBtn').addEventListener('click', async () => {
@@ -969,8 +969,8 @@
       const btn = document.getElementById('dbModalAiBtn');
       const cached = readHanjaCache()[entry.hanja];
       if (cached) {
-        renderCachedNote(cached, '⚡ Из локального кэша (0 токенов)');
-        showToast('⚡ Уже есть в кэше (0 токенов)');
+        renderCachedNote(cached, 'Из кэша');
+        showToast('Уже есть в кэше');
         return;
       }
       if (!window.GeulAI?.isConfigured()) {
@@ -993,7 +993,7 @@
         const c = readHanjaCache();
         c[entry.hanja] = txt;
         writeHanjaCache(c);
-        renderCachedNote(txt, '✨ Сохранено локально (0 токенов при повторе)');
+        renderCachedNote(txt, 'Сохранено локально');
       } catch (err) {
         box.innerHTML = `<div class="check-item err">⚠️ ${escapeHtml(err.message || String(err))}</div>`;
       } finally {
