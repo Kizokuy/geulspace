@@ -631,25 +631,58 @@
     });
   }
 
-  // Handbook rendering (expandable Q51–Q54 rules, blueprints, categorized clichés, verified sources)
+  // Handbook rendering (uniform cards opening a clean modal popup)
+  function openHbModal({ title, badgeHtml, subtitle, bullets, example, formula }) {
+    const modal = document.getElementById('hbModal');
+    const titleEl = document.getElementById('hbModalTitle');
+    const badgeEl = document.getElementById('hbModalBadge');
+    const bodyEl = document.getElementById('hbModalBody');
+    if (!modal || !bodyEl) return;
+    if (titleEl) titleEl.textContent = title || 'Подробнее';
+    if (badgeEl) badgeEl.innerHTML = badgeHtml || '';
+    bodyEl.innerHTML = `
+      ${subtitle ? `<p style="margin:0 0 12px;font-size:14px;color:var(--text-muted)">${escapeHtml(subtitle)}</p>` : ''}
+      ${formula ? `<div class="blueprint-formula ko" style="margin:0 0 12px;font-size:13px">${escapeHtml(formula)}</div>` : ''}
+      ${bullets && bullets.length ? `<ul style="margin:0 0 14px;padding-left:18px;font-size:14px;line-height:1.55;display:flex;flex-direction:column;gap:6px">${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>` : ''}
+      ${example ? `
+        <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:5px">Пример (клик — копировать)</div>
+        <div class="example-card ko" id="hbModalExample" style="font-size:14.5px;line-height:1.6">${escapeHtml(example)}</div>` : ''}
+      <div style="display:flex;justify-content:flex-end;margin-top:16px">
+        <button class="btn btn-primary btn-sm" id="hbModalCloseBtn">Закрыть</button>
+      </div>
+    `;
+    modal.classList.add('open');
+    document.getElementById('hbModalCloseBtn')?.addEventListener('click', () => modal.classList.remove('open'));
+    document.getElementById('hbModalExample')?.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(example); showToast('Пример скопирован'); }
+      catch { showToast('Скопировано'); }
+    });
+  }
+
   function renderHandbook() {
-    document.getElementById('hbScoring').innerHTML = (handbook.scoring || []).map((s) => `
-      <details class="card-subtle hb-details">
-        <summary class="hb-summary">
-          <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px">
-            <strong style="color:var(--accent);font-size:15px">${escapeHtml(s.q)}</strong>
-            <span class="badge badge-gold">${escapeHtml(s.pts)}</span>
-          </div>
-          <div style="font-size:12.5px;color:var(--text-muted);font-weight:400;margin-top:5px;text-align:left">${escapeHtml(s.desc)}</div>
-          <span class="hb-details-more">Подробнее ▾</span>
-        </summary>
-        <div class="hb-expand-body">
-          <ul style="margin:0 0 8px;padding-left:17px;font-size:12.5px;display:flex;flex-direction:column;gap:4px">
-            ${(s.details || []).map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
-          </ul>
-          ${s.sample ? `<div class="blueprint-formula ko" style="font-size:12px">${escapeHtml(s.sample)}</div>` : ''}
+    const scoringEl = document.getElementById('hbScoring');
+    scoringEl.innerHTML = (handbook.scoring || []).map((s, idx) => `
+      <button type="button" class="card-subtle hb-card-btn" data-hb-score="${idx}">
+        <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px">
+          <strong style="color:var(--accent);font-size:15px">${escapeHtml(s.q)}</strong>
+          <span class="badge badge-gold">${escapeHtml(s.pts)}</span>
         </div>
-      </details>`).join('');
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:6px;line-height:1.45">${escapeHtml(s.desc)}</div>
+        <span class="hb-details-more">Подробнее →</span>
+      </button>`).join('');
+    scoringEl.querySelectorAll('[data-hb-score]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const s = (handbook.scoring || [])[Number(btn.dataset.hbScore)];
+        if (!s) return;
+        openHbModal({
+          title: `${s.q} · Критерии NIIED`,
+          badgeHtml: `<span class="badge badge-gold">${escapeHtml(s.pts)}</span>`,
+          subtitle: s.desc,
+          bullets: s.details,
+          example: s.sample
+        });
+      });
+    });
 
     document.getElementById('hbPillars').innerHTML = (handbook.pillars || []).map((p) => `
       <div class="rubric-card">
@@ -658,31 +691,44 @@
         <p style="margin:0;font-size:12.5px;color:var(--text-muted)">${escapeHtml(p.note)}</p>
       </div>`).join('');
 
-    const renderBlueprint = (el, items, isGold) => {
+    const renderBlueprint = (el, items, isGold, groupLabel) => {
       if (!el) return;
-      el.innerHTML = (items || []).map((b) => `
-        <details class="blueprint-step ${isGold ? 'gold' : ''} hb-bp">
-          <summary class="hb-bp-sum">
-            <div class="blueprint-step-head">
-              <span class="blueprint-num ${isGold ? 'ko' : ''}">${isGold ? escapeHtml(b.step) : `Шаг ${escapeHtml(b.step)}`}</span>
-              <span class="blueprint-chars">${escapeHtml(b.chars)}</span>
-            </div>
-            <div class="blueprint-title ko">${escapeHtml(b.name)}</div>
-            <div class="blueprint-desc">${escapeHtml(b.desc)}</div>
-            <div class="blueprint-formula ko">${escapeHtml(b.formula)}</div>
-            <span class="hb-bp-more">Подробнее и пример ▾</span>
-          </summary>
-          <div class="hb-expand-body">
-            <ul style="margin:0 0 8px;padding-left:17px;font-size:12.5px;display:flex;flex-direction:column;gap:4px">
-              ${(b.tips || []).map((t) => `<li>${escapeHtml(t)}</li>`).join('')}
-            </ul>
-            ${b.example ? `<div class="example-card ko" style="font-size:12.5px;padding:8px 10px" data-copy="${escapeHtml(b.example)}">${escapeHtml(b.example)}</div>` : ''}
+      el.innerHTML = (items || []).map((b, idx) => `
+        <button type="button" class="blueprint-step ${isGold ? 'gold' : ''} hb-card-btn" data-hb-bp="${idx}">
+          <div class="blueprint-step-head">
+            <span class="blueprint-num ${isGold ? 'ko' : ''}">${isGold ? escapeHtml(b.step) : `Шаг ${escapeHtml(b.step)}`}</span>
+            <span class="blueprint-chars">${escapeHtml(b.chars)}</span>
           </div>
-        </details>`).join('');
+          <div class="blueprint-title ko">${escapeHtml(b.name)}</div>
+          <div class="blueprint-desc">${escapeHtml(b.desc)}</div>
+          <div class="blueprint-formula ko">${escapeHtml(b.formula)}</div>
+          <span class="hb-details-more">Подробнее и пример →</span>
+        </button>`).join('');
+      el.querySelectorAll('[data-hb-bp]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const b = (items || [])[Number(btn.dataset.hbBp)];
+          if (!b) return;
+          openHbModal({
+            title: `${groupLabel} · ${isGold ? b.step : `Шаг ${b.step}`} (${b.name})`,
+            badgeHtml: `<span class="badge ${isGold ? 'badge-gold' : 'badge-accent'}">${escapeHtml(b.chars)}</span>`,
+            subtitle: b.desc,
+            formula: b.formula,
+            bullets: b.tips,
+            example: b.example
+          });
+        });
+      });
     };
 
-    renderBlueprint(document.getElementById('hbQ53Blueprint'), handbook.q53Blueprint, false);
-    renderBlueprint(document.getElementById('hbQ54Blueprint'), handbook.q54Blueprint, true);
+    renderBlueprint(document.getElementById('hbQ53Blueprint'), handbook.q53Blueprint, false, 'Q53');
+    renderBlueprint(document.getElementById('hbQ54Blueprint'), handbook.q54Blueprint, true, 'Q54');
+
+    const hbModal = document.getElementById('hbModal');
+    if (hbModal && !hbModal.dataset.bound) {
+      hbModal.dataset.bound = '1';
+      document.getElementById('closeHbModal')?.addEventListener('click', () => hbModal.classList.remove('open'));
+      hbModal.addEventListener('click', (e) => { if (e.target.id === 'hbModal') hbModal.classList.remove('open'); });
+    }
 
     const styleTbl = document.getElementById('hbStyleCompare');
     if (styleTbl) {
