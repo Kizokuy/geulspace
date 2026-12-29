@@ -48,7 +48,9 @@ $$;
 grant execute on function public.is_whitelisted() to authenticated;
 grant execute on function public.is_admin() to authenticated;
 
--- 4. RLS-политики для whitelist: управлять и видеть список может ТОЛЬКО админ
+-- 4. Права и RLS-политики для whitelist: управлять и видеть список может ТОЛЬКО админ
+grant select, insert, update, delete on public.whitelist to authenticated;
+
 drop policy if exists "whitelist_admin_select" on public.whitelist;
 create policy "whitelist_admin_select" on public.whitelist
   for select to authenticated
@@ -75,6 +77,7 @@ create table if not exists public.user_state (
 );
 
 alter table public.user_state enable row level security;
+grant select, insert, update, delete on public.user_state to authenticated;
 
 drop policy if exists "user_state_select_own" on public.user_state;
 create policy "user_state_select_own" on public.user_state
