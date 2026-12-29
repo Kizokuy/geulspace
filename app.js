@@ -34,14 +34,37 @@
   function loadJson(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; } catch { return fallback; }
   }
+  function buildCloudDraftPayload() {
+    const payload = { ...state.drafts, __meta: state.draftMeta, __deleted: state.deletedCustomIds };
+    if (window.GeulAI) {
+      const ai = window.GeulAI.getSettings();
+      if (ai.syncEnabled !== false) {
+        payload.__ai = {
+          provider: ai.provider,
+          model: ai.model,
+          endpoint: ai.endpoint,
+          apiKey: ai.apiKey,
+          syncEnabled: true,
+          updatedAt: ai.updatedAt || new Date().toISOString()
+        };
+      }
+    }
+    return payload;
+  }
+
+  function pushCloudNow() {
+    if (!window.GeulAuth) return;
+    window.GeulAuth.schedulePush({
+      drafts: buildCloudDraftPayload(),
+      history: state.history,
+      customTasks: window.GeulGenerator ? window.GeulGenerator.loadCustomTasks() : []
+    });
+  }
+
   function saveJson(key, val) {
     localStorage.setItem(key, JSON.stringify(val));
     if (window.GeulAuth && (key === DRAFT_KEY || key === HISTORY_KEY || key === DRAFT_META_KEY || key === DELETED_TASKS_KEY)) {
-      window.GeulAuth.schedulePush({
-        drafts: { ...state.drafts, __meta: state.draftMeta, __deleted: state.deletedCustomIds },
-        history: state.history,
-        customTasks: window.GeulGenerator ? window.GeulGenerator.loadCustomTasks() : []
-      });
+      pushCloudNow();
     }
   }
 
@@ -623,6 +646,8 @@
     document.getElementById('aiModel').value = s.model;
     document.getElementById('aiEndpoint').value = s.endpoint;
     document.getElementById('aiApiKey').value = s.apiKey;
+    const syncBox = document.getElementById('aiSyncToggle');
+    if (syncBox) syncBox.checked = s.syncEnabled !== false;
     document.getElementById('aiEndpointField').style.display = s.provider === 'openai' ? '' : 'none';
     document.getElementById('aiModal').classList.add('open');
   }
@@ -690,21 +715,26 @@
     });
 
     document.getElementById('saveAiModal').addEventListener('click', () => {
+      const syncEnabled = document.getElementById('aiSyncToggle')?.checked !== false;
       window.GeulAI.saveSettings({
         provider: document.getElementById('aiProvider').value,
         model: document.getElementById('aiModel').value.trim(),
         endpoint: document.getElementById('aiEndpoint').value.trim(),
-        apiKey: document.getElementById('aiApiKey').value.trim()
+        apiKey: document.getElementById('aiApiKey').value.trim(),
+        syncEnabled
       });
       updateAiIndicator();
       closeAiModal();
-      showToast('Настройки ИИ сохранены локально');
+      if (syncEnabled) pushCloudNow();
+      showToast(syncEnabled ? 'Настройки ИИ сохранены и отправлены в аккаунт' : 'Настройки ИИ сохранены только локально');
     });
 
     document.getElementById('clearAiKeyBtn').addEventListener('click', () => {
+      const s = window.GeulAI.getSettings();
       window.GeulAI.saveSettings({ apiKey: '' });
       document.getElementById('aiApiKey').value = '';
       updateAiIndicator();
+      if (s.syncEnabled !== false) pushCloudNow();
       showToast('API-ключ удалён');
     });
 
@@ -892,8 +922,29 @@
         const cloudDrafts = (d.drafts && typeof d.drafts === 'object') ? { ...d.drafts } : {};
         const cloudMeta = (cloudDrafts.__meta && typeof cloudDrafts.__meta === 'object') ? cloudDrafts.__meta : {};
         const cloudDeleted = Array.isArray(cloudDrafts.__deleted) ? cloudDrafts.__deleted : [];
+        const cloudAi = (cloudDrafts.__ai && typeof cloudDrafts.__ai === 'object') ? cloudDrafts.__ai : null;
         delete cloudDrafts.__meta;
         delete cloudDrafts.__deleted;
+        delete cloudDrafts.__ai;
+
+        // Sync AI settings (key/provider/model) strictly inside user's own RLS-protected row
+        if (cloudAi && window.GeulAI) {
+          const localAi = window.GeulAI.getSettings();
+          if (localAi.syncEnabled !== false) {
+            const localTs = Date.parse(localAi.updatedAt || '') || 0;
+            const cloudTs = Date.parse(cloudAi.updatedAt || d.updated_at || '') || 0;
+            if ((!localAi.apiKey && cloudAi.apiKey) || cloudTs > localTs) {
+              window.GeulAI.saveSettings({
+                provider: cloudAi.provider || localAi.provider,
+                model: cloudAi.model || localAi.model,
+                endpoint: cloudAi.endpoint || localAi.endpoint,
+                apiKey: typeof cloudAi.apiKey === 'string' ? cloudAi.apiKey : localAi.apiKey,
+                syncEnabled: true
+              }, { updatedAt: cloudAi.updatedAt || d.updated_at || new Date().toISOString() });
+              updateAiIndicator();
+            }
+          }
+        }
 
         const deletedSet = new Set([...(state.deletedCustomIds || []), ...cloudDeleted]);
         state.deletedCustomIds = Array.from(deletedSet).slice(-150);
