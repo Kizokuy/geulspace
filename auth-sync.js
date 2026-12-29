@@ -10,6 +10,7 @@ window.GeulAuth = (function () {
   let client = null;
   let session = null;
   let whitelisted = false;
+  let isAdmin = false;
   let checking = true;
   let listeners = [];
   let pushTimer = null;
@@ -56,7 +57,8 @@ window.GeulAuth = (function () {
       checking,
       signedIn: Boolean(session && session.user && whitelisted),
       email: session?.user?.email || null,
-      whitelisted
+      whitelisted,
+      isAdmin
     };
   }
 
@@ -84,6 +86,7 @@ window.GeulAuth = (function () {
         await verifyWhitelistAndPull();
       } else {
         whitelisted = false;
+        isAdmin = false;
         emit();
       }
     });
@@ -101,6 +104,7 @@ window.GeulAuth = (function () {
     checking = false;
     if (error || data !== true) {
       whitelisted = false;
+      isAdmin = false;
       const email = session.user.email || '';
       await client.auth.signOut();
       session = null;
@@ -109,6 +113,12 @@ window.GeulAuth = (function () {
       return false;
     }
     whitelisted = true;
+    try {
+      const adm = await client.rpc('is_admin');
+      isAdmin = Boolean(!adm.error && adm.data === true);
+    } catch {
+      isAdmin = false;
+    }
     emit();
     await pullState();
     return true;
@@ -154,7 +164,38 @@ window.GeulAuth = (function () {
     await client.auth.signOut();
     session = null;
     whitelisted = false;
+    isAdmin = false;
     emit();
+  }
+
+  // Admin-only whitelist management (enforced by Supabase RLS public.is_admin())
+  async function listWhitelist() {
+    if (!client || !isAdmin) throw new Error('Доступно только владельцу');
+    const { data, error } = await client
+      .from('whitelist')
+      .select('email, note, added_at')
+      .order('added_at', { ascending: false });
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function addWhitelistEmail(email, note) {
+    if (!client || !isAdmin) throw new Error('Доступно только владельцу');
+    const clean = String(email || '').trim().toLowerCase();
+    if (!clean || !clean.includes('@')) throw new Error('Введите корректный email');
+    const { error } = await client
+      .from('whitelist')
+      .upsert({ email: clean, note: (note || '').trim() || null });
+    if (error) throw error;
+    return clean;
+  }
+
+  async function removeWhitelistEmail(email) {
+    if (!client || !isAdmin) throw new Error('Доступно только владельцу');
+    const clean = String(email || '').trim().toLowerCase();
+    const { error } = await client.from('whitelist').delete().eq('email', clean);
+    if (error) throw error;
+    return clean;
   }
 
   async function pullState() {
@@ -196,6 +237,9 @@ window.GeulAuth = (function () {
     signInWithGoogle,
     signOut,
     pullState,
-    schedulePush
+    schedulePush,
+    listWhitelist,
+    addWhitelistEmail,
+    removeWhitelistEmail
   };
 })();
