@@ -1575,7 +1575,9 @@
               ${r.level ? `<span class="badge badge-accent" style="font-size:10px;padding:2px 6px">${escapeHtml(r.level)}</span>` : ''}
             </div>
             <div class="hanja-read ko">${escapeHtml(r.hangul || '')}</div>
-            <div class="hanja-mean">${escapeHtml(r.meaning || '')}</div>
+            <div class="hanja-mean ko">${escapeHtml(r.meaning || '')}</div>
+            ${r.ru ? `<div style="font-size:12px;font-weight:600;color:var(--text);margin-top:4px;line-height:1.3">${escapeHtml(r.ru)}</div>` : ''}
+            ${r.en ? `<div style="font-size:11px;color:var(--text-muted);font-style:italic;line-height:1.25;margin-top:1px">${escapeHtml(r.en)}</div>` : ''}
           </div>`).join('') || `<div class="card-subtle">В этом уровне нет записей (подождите загрузки базы).</div>`;
         grid.querySelectorAll('[data-db-idx-char]').forEach((card, i) => {
           card.addEventListener('click', () => openDbEntryModal(slice[i]));
