@@ -8,7 +8,9 @@
   const baseTasks = window.GEUL_TASKS || [];
   const handbook = window.GEUL_HANDBOOK || {};
   const grammarList = window.GEUL_GRAMMAR || [];
-  const hanjaSeed = window.GEUL_HANJA_SEED || [];
+  const hanjaSeed = window.GeulDictDB
+    ? window.GeulDictDB.getCuratedRoots()
+    : (window.GEUL_HANJA_SEED || []);
 
   function getAllTasks() {
     const custom = window.GeulGenerator ? window.GeulGenerator.loadCustomTasks() : [];
@@ -692,9 +694,87 @@
     });
   }
 
-  // Hanja Explorer Preview
+  // Hanja Explorer + Syllable Decomposition + IndexedDB search
+  async function updateDictBadge() {
+    const badge = document.getElementById('dictDbBadge');
+    if (!badge || !window.GeulDictDB) return;
+    const count = await window.GeulDictDB.countImported();
+    badge.textContent = `IndexedDB: ${count.toLocaleString()} импорт. записей`;
+  }
+
   function renderHanja() {
     const q = (document.getElementById('hanjaSearch').value || '').trim().toLowerCase();
+
+    // 1. Live syllable-by-syllable Hanja breakdown for multi-syllable Korean words
+    const decBox = document.getElementById('hanjaDecomposeBox');
+    if (decBox && window.GeulDictDB) {
+      const sylOnly = q.replace(/[^가-힣]/g, '');
+      if (sylOnly.length >= 2) {
+        const parts = window.GeulDictDB.decomposeWord(sylOnly);
+        decBox.innerHTML = `
+          <div class="card">
+            <div class="section-head" style="margin-bottom:10px">
+              <h3 style="margin:0;font-size:16px">Разбор слова по слогам: <span class="ko" style="color:var(--accent)">${escapeHtml(sylOnly)}</span></h3>
+              <span class="badge badge-accent">${parts.length} слог(а)</span>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              ${parts.map((p) => `
+                <div class="card-subtle" style="min-width:130px;flex:1">
+                  <div class="ko" style="font-size:20px;font-weight:700;color:var(--accent)">${escapeHtml(p.syllable)}</div>
+                  ${p.candidates.length
+                    ? p.candidates.map((c) => `
+                        <button class="pill" data-pick-root="${escapeHtml(c.hanja)}" style="margin-top:6px;display:block;width:100%;text-align:left">
+                          <span class="hanja" style="font-size:15px;color:var(--gold)">${escapeHtml(c.hanja)}</span>
+                          <span style="font-size:11.5px;display:block;color:var(--text-muted)">${escapeHtml(c.meaning)}</span>
+                        </button>
+                      `).join('')
+                    : `<div style="font-size:12px;color:var(--text-muted);margin-top:6px">нет в базовой таблице</div>`}
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+        decBox.querySelectorAll('[data-pick-root]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.selectedHanja = b.dataset.pickRoot;
+            document.getElementById('hanjaSearch').value = '';
+            renderHanja();
+          });
+        });
+      } else {
+        decBox.innerHTML = '';
+      }
+    }
+
+    // 2. Imported IndexedDB full-text search
+    const dbBox = document.getElementById('hanjaDbResultsBox');
+    if (dbBox && window.GeulDictDB) {
+      if (q.length >= 1) {
+        window.GeulDictDB.searchImported(q, 24).then((hits) => {
+          if (!hits.length) { dbBox.innerHTML = ''; return; }
+          dbBox.innerHTML = `
+            <div class="card">
+              <div class="section-head" style="margin-bottom:8px">
+                <h3 style="margin:0;font-size:15px">Найдено в базе IndexedDB</h3>
+                <span class="badge badge-gold">${hits.length}</span>
+              </div>
+              <div class="grid-3">
+                ${hits.map((h) => `
+                  <div class="card-subtle" style="padding:10px 12px">
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
+                      <strong class="ko" style="color:var(--accent)">${escapeHtml(h.hangul)}</strong>
+                      <span class="hanja" style="color:var(--gold)">${escapeHtml(h.hanja)}</span>
+                    </div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${escapeHtml(h.meaning || '')}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>`;
+        });
+      } else {
+        dbBox.innerHTML = '';
+      }
+    }
+
     const list = hanjaSeed.filter((h) => {
       if (!q) return true;
       if (h.hanja.includes(q) || h.reading.includes(q) || h.meaning.toLowerCase().includes(q)) return true;
@@ -1449,6 +1529,44 @@
     });
 
     document.getElementById('hanjaSearch').addEventListener('input', renderHanja);
+
+    // IndexedDB Dictionary import & clear controls
+    updateDictBadge();
+    const importFile = document.getElementById('dictImportFile');
+    const importStatus = document.getElementById('dictImportStatus');
+    const dictClearBtn = document.getElementById('dictClearBtn');
+    if (importFile && window.GeulDictDB) {
+      importFile.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        importStatus.textContent = `Читаю ${file.name}…`;
+        try {
+          const text = await file.text();
+          const entries = window.GeulDictDB.parseImportText(text);
+          if (!entries.length) {
+            importStatus.textContent = 'Не удалось распознать записи в файле.';
+            return;
+          }
+          const saved = await window.GeulDictDB.importEntries(entries, (done, total) => {
+            importStatus.textContent = `Импорт в IndexedDB: ${done.toLocaleString()} / ${total.toLocaleString()}…`;
+          });
+          importStatus.textContent = `✅ Готово! Сохранено ${saved.toLocaleString()} записей.`;
+          updateDictBadge();
+          renderHanja();
+        } catch (err) {
+          importStatus.textContent = `⚠️ Ошибка импорта: ${err.message || String(err)}`;
+        }
+      });
+    }
+    if (dictClearBtn && window.GeulDictDB) {
+      dictClearBtn.addEventListener('click', async () => {
+        if (!window.confirm('Очистить импортированную базу словаря в IndexedDB?')) return;
+        await window.GeulDictDB.clearImported();
+        if (importStatus) importStatus.textContent = 'База очищена.';
+        updateDictBadge();
+        renderHanja();
+      });
+    }
 
     // Accessibility: close any open modal on Escape
     document.addEventListener('keydown', (e) => {
