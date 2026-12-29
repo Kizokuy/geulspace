@@ -1360,10 +1360,18 @@
   function getFilteredGrammar() {
     const q = (document.getElementById('grammarSearch')?.value || '').trim().toLowerCase();
     const lvl = document.getElementById('grammarLevelFilter')?.value || 'all';
+    const tag = document.getElementById('grammarTagFilter')?.value || 'all';
+    const pos = document.getElementById('grammarPosFilter')?.value || 'all';
     const sortBy = document.getElementById('grammarSort')?.value || 'default';
     const list = grammarList.filter((g) => {
       if (state.grammarCategory !== 'all' && g.category !== state.grammarCategory) return false;
       if (lvl !== 'all' && g.level !== lvl) return false;
+      if (tag !== 'all' && !(g.examples || []).some((ex) => (ex.tag || '').includes(tag))) return false;
+      if (pos !== 'all') {
+        const u = String(g.usage || '');
+        const re = new RegExp(`\\b${pos}\\b`);
+        if (!re.test(u)) return false;
+      }
       if (!q) return true;
       const exMatch = (g.examples || []).some((ex) => ex.ko.toLowerCase().includes(q) || ex.ru.toLowerCase().includes(q));
       const nMatch = (g.nuances || []).some((n) => n.label.toLowerCase().includes(q) || n.value.toLowerCase().includes(q));
@@ -1384,6 +1392,7 @@
     else if (sortBy === 'level-desc') list.sort((a, b) => lvlRank(b.level) - lvlRank(a.level));
     else if (sortBy === 'ko-asc') list.sort((a, b) => cleanKo(a.pattern).localeCompare(cleanKo(b.pattern), 'ko'));
     else if (sortBy === 'ru-asc') list.sort((a, b) => String(a.meaningRu || '').localeCompare(String(b.meaningRu || ''), 'ru'));
+    else if (sortBy === 'ex-desc') list.sort((a, b) => (b.examples || []).length - (a.examples || []).length);
     return list;
   }
 
@@ -1578,6 +1587,8 @@
       p.classList.toggle('active', p.dataset.gcat === state.grammarCategory);
     });
     const list = getFilteredGrammar();
+    const foundEl = document.getElementById('grammarFoundLabel');
+    if (foundEl) foundEl.textContent = `Найдено: ${list.length} из ${grammarList.length}`;
     const q = (document.getElementById('grammarSearch')?.value || '').trim();
     const totalPages = Math.max(1, Math.ceil(list.length / PER_PAGE));
     if (state.grammarPage > totalPages) state.grammarPage = totalPages;
@@ -2873,6 +2884,8 @@
     const gSearch = document.getElementById('grammarSearch');
     if (gSearch) gSearch.addEventListener('input', () => { state.grammarPage = 1; renderGrammar(); });
     document.getElementById('grammarLevelFilter')?.addEventListener('change', () => { state.grammarPage = 1; renderGrammar(); });
+    document.getElementById('grammarTagFilter')?.addEventListener('change', () => { state.grammarPage = 1; renderGrammar(); });
+    document.getElementById('grammarPosFilter')?.addEventListener('change', () => { state.grammarPage = 1; renderGrammar(); });
     document.getElementById('grammarSort')?.addEventListener('change', () => { state.grammarPage = 1; renderGrammar(); });
     document.querySelectorAll('#grammarFilters .pill').forEach((p) => {
       p.addEventListener('click', () => {
