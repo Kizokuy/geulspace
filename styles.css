@@ -854,6 +854,159 @@ textarea.korean-editor:focus, input.korean-input:focus {
 .phrase-ko { font-weight: 700; font-size: 14.5px; color: var(--accent); }
 .phrase-ru { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
 
+/* Blueprint flow diagrams (Q53 / Q54) */
+.blueprint-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.blueprint-step {
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
+  border-top: 3px solid var(--accent);
+  border-radius: 12px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.blueprint-step.gold { border-top-color: var(--gold); }
+.blueprint-step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.blueprint-num {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.blueprint-step.gold .blueprint-num { color: var(--gold); background: var(--gold-soft); }
+.blueprint-chars {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.blueprint-title { font-size: 14px; font-weight: 700; }
+.blueprint-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+.blueprint-formula {
+  margin-top: auto;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--wongoji-bg);
+  border: 1px dashed var(--border-strong);
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Style comparison table */
+.style-table-wrap { overflow-x: auto; }
+.style-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.style-table th, .style-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.style-table th {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+}
+.style-table tr:last-child td { border-bottom: 0; }
+
+/* Grammar full-screen lesson view */
+.grammar-card {
+  padding: 16px;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.grammar-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.grammar-card-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.grammar-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.formula-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.formula-node {
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 12px;
+}
+.formula-cond { font-size: 11.5px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px; }
+.formula-rule { font-family: var(--mono); font-size: 13px; color: var(--accent); font-weight: 700; }
+.formula-ex { font-size: 13px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); color: var(--text); }
+.example-card {
+  background: var(--wongoji-bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color 0.14s ease;
+}
+.example-card:hover { border-color: var(--accent); }
+.compare-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 11px 13px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+  font: inherit;
+}
+.compare-chip:hover { border-color: var(--gold); background: var(--gold-soft); }
+.grammar-nav-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
 /* Hanja Explorer */
 .hanja-card {
   background: var(--surface-alt);
@@ -1108,10 +1261,12 @@ body.auth-locked .auth-gate {
   .task-sidebar { position: static; }
   .task-list { max-height: 240px; }
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .blueprint-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-3 { grid-template-columns: 1fr; }
   .rubric-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
+  .blueprint-grid { grid-template-columns: 1fr; }
   .desktop-nav { display: none; }
   .mobile-tabbar { display: grid; }
   .grid-2 { grid-template-columns: 1fr; }
