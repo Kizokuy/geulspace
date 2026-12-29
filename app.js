@@ -252,6 +252,45 @@
     return typeof state.drafts[task.id] === 'string' ? state.drafts[task.id] : '';
   }
 
+  function findHanjaMatches(text) {
+    const src = String(text || '');
+    const found = [];
+    const seen = new Set();
+    hanjaSeed.forEach((entry) => {
+      entry.words.forEach((w) => {
+        if (src.includes(w.word) && !seen.has(w.word)) {
+          seen.add(w.word);
+          found.push({ word: w.word, hanja: w.hanja, ru: w.ru, root: entry.hanja, reading: entry.reading });
+        }
+      });
+    });
+    return found.slice(0, 18);
+  }
+
+  function renderHanjaDrawer(task) {
+    const box = document.getElementById('hanjaInTaskBody');
+    if (!box) return;
+    const draft = getDraftFor(task);
+    const draftText = typeof draft === 'string' ? draft : `${draft.a || ''} ${draft.b || ''}`;
+    const matches = findHanjaMatches(`${task.promptPlain || ''} ${draftText}`);
+    if (!matches.length) {
+      box.innerHTML = `<span style="font-size:13px;color:var(--text-muted)">Пока не найдено совпадений из базового словаря 한자 (108 слов).</span>`;
+      return;
+    }
+    box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:7px">${matches.map((m) => `
+      <button class="pill" data-open-hanja="${escapeHtml(m.root)}" title="${escapeHtml(m.ru)}" style="text-align:left">
+        <strong class="ko">${escapeHtml(m.word)}</strong> <span class="hanja" style="color:var(--gold)">${escapeHtml(m.hanja)}</span>
+      </button>
+    `).join('')}</div><p style="margin:8px 0 0;font-size:12px;color:var(--text-muted)">Нажмите на любое слово, чтобы открыть его корень и родственные слова во вкладке «한자 Словарь».</p>`;
+    box.querySelectorAll('[data-open-hanja]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedHanja = btn.dataset.openHanja;
+        document.getElementById('hanjaSearch').value = '';
+        setView('hanja');
+      });
+    });
+  }
+
   function renderWorkspace() {
     const task = getActiveTask();
     if (!task) return;
@@ -340,6 +379,11 @@
         </div>
       </details>
 
+      <details class="box" id="hanjaDrawerBox">
+        <summary>한자 Разбор слов из задания и вашего текста</summary>
+        <div class="box-body" id="hanjaInTaskBody"></div>
+      </details>
+
       <div id="feedbackContainer"></div>
     `;
 
@@ -390,6 +434,7 @@
           const wg = window.Wongoji.renderHtml(val);
           document.getElementById('wongojiContainer').innerHTML = `<div class="wongoji-panel">${wg.html}</div>`;
         }
+        renderHanjaDrawer(task);
       };
       textarea.addEventListener('input', () => updateLive(true));
       updateLive(false);
@@ -485,6 +530,7 @@
     });
 
     renderFeedback(task);
+    renderHanjaDrawer(task);
   }
 
   function renderFeedback(task) {
@@ -1051,6 +1097,172 @@
     document.getElementById('authSignOutBtn').addEventListener('click', async () => {
       await window.GeulAuth.signOut();
       showToast('Вы вышли из аккаунта');
+    });
+
+    // Mock Exam Mode (50 min, Q51 + Q52 + Q53 + Q54)
+    const mockModal = document.getElementById('mockModal');
+    const mockBody = document.getElementById('mockBody');
+    const mockTimerBadge = document.getElementById('mockTimerBadge');
+    let mockState = { tasks: [], activeIdx: 0, remaining: 3000, timerId: null, finished: false };
+
+    const stopMockTimer = () => {
+      if (mockState.timerId) { clearInterval(mockState.timerId); mockState.timerId = null; }
+    };
+
+    const renderMockTimer = () => {
+      const m = String(Math.floor(mockState.remaining / 60)).padStart(2, '0');
+      const s = String(mockState.remaining % 60).padStart(2, '0');
+      if (mockTimerBadge) mockTimerBadge.textContent = `⏱ ${m}:${s}`;
+    };
+
+    const renderMock = () => {
+      if (!mockState.tasks.length) return;
+      if (mockState.finished) {
+        const rows = mockState.tasks.map((t) => {
+          const ans = getDraftFor(t);
+          const off = window.GeulAI.analyzeOffline(t, ans);
+          const errCount = off.checks.filter((c) => c.level === 'err').length;
+          const okCount = off.checks.filter((c) => c.level === 'ok').length;
+          const chars = t.minChars ? window.Wongoji.countChars(typeof ans === 'string' ? ans : '') : null;
+          const statusBadge = errCount > 0 ? '<span class="badge badge-err">есть ошибки</span>' : (okCount >= 2 ? '<span class="badge badge-ok">готово</span>' : '<span class="badge badge-warn">неполно</span>');
+          return `<div class="check-item info" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <div>
+              <strong>Q${t.type} · ${t.points}б.</strong> — ${escapeHtml(t.title)}
+              <div style="font-size:12px;color:var(--text-muted)">${chars !== null ? `Объём: ${chars} / ${t.minChars}–${t.maxChars}자` : '2 пропуска'} · замечаний: ${errCount}</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              ${statusBadge}
+              <button class="btn btn-gold btn-sm" data-mock-open="${t.id}">Открыть для ИИ-оценки</button>
+            </div>
+          </div>`;
+        }).join('');
+        mockBody.innerHTML = `
+          <div class="card-subtle" style="margin-bottom:12px">
+            <h4 style="margin:0 0 4px">Экзамен завершён!</h4>
+            <p style="margin:0;font-size:13px;color:var(--text-muted)">Все ответы сохранены в ваши черновики. Откройте каждое задание для точной ИИ-проверки по критериям NIIED и подсчёта итогового балла из 100.</p>
+          </div>
+          <div class="check-list">${rows}</div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+            <button class="btn btn-secondary" id="mockResumeBtn">Вернуться к ответам</button>
+            <button class="btn btn-primary" id="mockCloseDoneBtn">Закрыть</button>
+          </div>
+        `;
+        mockBody.querySelectorAll('[data-mock-open]').forEach((b) => {
+          b.addEventListener('click', () => {
+            stopMockTimer();
+            mockModal.classList.remove('open');
+            state.filter = 'all';
+            state.activeTaskId = b.dataset.mockOpen;
+            setView('practice');
+          });
+        });
+        document.getElementById('mockResumeBtn').addEventListener('click', () => { mockState.finished = false; renderMock(); });
+        document.getElementById('mockCloseDoneBtn').addEventListener('click', () => { stopMockTimer(); mockModal.classList.remove('open'); });
+        return;
+      }
+
+      const t = mockState.tasks[mockState.activeIdx];
+      const isEssay = t.type === '53' || t.type === '54';
+      const draft = getDraftFor(t);
+      const tabs = mockState.tasks.map((mt, idx) => `
+        <button class="pill ${idx === mockState.activeIdx ? 'active' : ''}" data-mock-tab="${idx}">Q${mt.type} · ${mt.points}б.</button>
+      `).join('');
+
+      mockBody.innerHTML = `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${tabs}</div>
+        <div class="prompt-box" style="margin-top:0">
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px"><strong>Q${t.type}</strong> · ${escapeHtml(t.title)}</div>
+          <div class="prompt-ko ko">${t.promptHtml || escapeHtml(t.promptPlain)}</div>
+          ${t.svgChart ? `<div class="chart-wrap">${t.svgChart}</div>` : ''}
+          ${t.cues ? `<div class="cue-list">${t.cues.map((c) => `<div class="cue-item"><strong>${escapeHtml(c.label)}</strong><span class="ko">${escapeHtml(c.text)}</span></div>`).join('')}</div>` : ''}
+        </div>
+        ${isEssay ? `
+          <div class="editor-toolbar">
+            <span class="char-counter" id="mockCounter">${window.Wongoji.countChars(draft)} / ${t.minChars}–${t.maxChars}자</span>
+          </div>
+          <textarea class="korean-editor ko" id="mockEssayInput" rows="${t.type === '54' ? 8 : 5}" placeholder="Пишите в стиле -ㄴ다/는다…">${escapeHtml(draft)}</textarea>
+        ` : `
+          <div class="blank-inputs">
+            ${t.blanks.map((b) => `<div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px">${escapeHtml(b.label)}</label><input class="korean-input ko" data-mock-blank="${b.key}" value="${escapeHtml(draft[b.key] || '')}" placeholder="Ваш ответ…" /></div>`).join('')}
+          </div>
+        `}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px">
+          <span style="font-size:12px;color:var(--text-muted)">Черновики сохраняются автоматически.</span>
+          <div style="display:flex;gap:8px">
+            ${mockState.activeIdx < mockState.tasks.length - 1 ? '<button class="btn btn-secondary btn-sm" id="mockNextBtn">Следующее →</button>' : ''}
+            <button class="btn btn-gold btn-sm" id="mockFinishBtn">Завершить и проверить</button>
+          </div>
+        </div>
+      `;
+
+      mockBody.querySelectorAll('[data-mock-tab]').forEach((b) => {
+        b.addEventListener('click', () => { mockState.activeIdx = Number(b.dataset.mockTab); renderMock(); });
+      });
+      if (isEssay) {
+        const ta = document.getElementById('mockEssayInput');
+        ta.addEventListener('input', () => {
+          touchDraft(t.id, ta.value);
+          const cnt = window.Wongoji.countChars(ta.value);
+          const cEl = document.getElementById('mockCounter');
+          cEl.textContent = `${cnt} / ${t.minChars}–${t.maxChars}자`;
+          cEl.classList.toggle('ok', cnt >= t.minChars && cnt <= t.maxChars);
+        });
+      } else {
+        mockBody.querySelectorAll('[data-mock-blank]').forEach((inp) => {
+          inp.addEventListener('input', () => {
+            const cur = getDraftFor(t);
+            cur[inp.dataset.mockBlank] = inp.value;
+            touchDraft(t.id, cur);
+          });
+        });
+      }
+      const nextBtn = document.getElementById('mockNextBtn');
+      if (nextBtn) nextBtn.addEventListener('click', () => { mockState.activeIdx++; renderMock(); });
+      document.getElementById('mockFinishBtn').addEventListener('click', () => {
+        stopMockTimer();
+        mockState.finished = true;
+        renderMock();
+      });
+    };
+
+    const startMockExam = () => {
+      const all = getAllTasks();
+      const pick = (tp) => {
+        const arr = all.filter((x) => x.type === tp);
+        return arr[Math.floor(Math.random() * arr.length)];
+      };
+      mockState = {
+        tasks: ['51', '52', '53', '54'].map(pick).filter(Boolean),
+        activeIdx: 0,
+        remaining: 50 * 60,
+        timerId: null,
+        finished: false
+      };
+      renderMockTimer();
+      stopMockTimer();
+      mockState.timerId = setInterval(() => {
+        if (mockState.remaining > 0) {
+          mockState.remaining--;
+          renderMockTimer();
+        } else {
+          stopMockTimer();
+          mockState.finished = true;
+          renderMock();
+          showToast('⏱ Время экзамена вышло!');
+        }
+      }, 1000);
+      mockModal.classList.add('open');
+      renderMock();
+    };
+
+    const btnMockHome = document.getElementById('startMockFromHome');
+    const btnMockSide = document.getElementById('startMockFromSidebar');
+    if (btnMockHome) btnMockHome.addEventListener('click', startMockExam);
+    if (btnMockSide) btnMockSide.addEventListener('click', startMockExam);
+    document.getElementById('closeMockModal').addEventListener('click', () => {
+      if (mockState.timerId && !window.confirm('Закрыть пробный экзамен? Черновики сохранятся.')) return;
+      stopMockTimer();
+      mockModal.classList.remove('open');
     });
 
     document.getElementById('hanjaSearch').addEventListener('input', renderHanja);
