@@ -2575,16 +2575,16 @@
       const p = document.createElement('span');
       p.className = 'hanok-petal';
       const startX = opts.x ?? (5 + Math.random() * 90);
-      const size = opts.size ?? (8 + Math.random() * 6);
-      const dur = opts.dur ?? (12 + Math.random() * 8);
-      const sway = (Math.random() < 0.5 ? -1 : 1) * (26 + Math.random() * 44);
+      const size = opts.size ?? (11 + Math.random() * 8);
+      const dur = opts.dur ?? (11 + Math.random() * 7);
+      const sway = (Math.random() < 0.5 ? -1 : 1) * (32 + Math.random() * 48);
       const endX = sway + (Math.random() - 0.5) * 90;
       p.style.left = `${startX}vw`;
       p.style.setProperty('--p-size', `${size.toFixed(1)}px`);
       p.style.setProperty('--p-dur', `${dur.toFixed(1)}s`);
       p.style.setProperty('--p-sway', `${sway.toFixed(0)}px`);
       p.style.setProperty('--p-end-x', `${endX.toFixed(0)}px`);
-      p.style.setProperty('--p-op', (opts.op ?? (0.34 + Math.random() * 0.24)).toFixed(2));
+      p.style.setProperty('--p-op', (opts.op ?? (0.58 + Math.random() * 0.24)).toFixed(2));
       layer.appendChild(p);
       setTimeout(() => p.remove(), Math.ceil(dur * 1000) + 400);
     };
@@ -2596,11 +2596,11 @@
       const scheduleAmbient = () => {
         if (document.visibilityState === 'visible') {
           spawnPetal(ambientLayer);
-          if (Math.random() < 0.45) setTimeout(() => spawnPetal(ambientLayer), 1800);
+          if (Math.random() < 0.65) setTimeout(() => spawnPetal(ambientLayer), 1500);
         }
-        setTimeout(scheduleAmbient, 14000 + Math.random() * 14000);
+        setTimeout(scheduleAmbient, 9000 + Math.random() * 9000);
       };
-      setTimeout(scheduleAmbient, 3500);
+      setTimeout(scheduleAmbient, 2000);
 
       // Ghost calligraphy character drifting softly in the background (auto-removed from DOM)
       const INK_GLYPHS = ['글', '문', '心', '道', '學', '和', '春', '風', '月', '夢', '筆', '詩', '林', '靜'];
@@ -2612,13 +2612,13 @@
           g.textContent = INK_GLYPHS[Math.floor(Math.random() * INK_GLYPHS.length)];
           g.style.left = `${(8 + Math.random() * 68).toFixed(1)}vw`;
           g.style.top = `${(14 + Math.random() * 56).toFixed(1)}vh`;
-          g.style.setProperty('--g-op', (0.042 + Math.random() * 0.025).toFixed(3));
+          g.style.setProperty('--g-op', (0.088 + Math.random() * 0.032).toFixed(3));
           ambientLayer.appendChild(g);
-          setTimeout(() => g.remove(), 14500);
+          setTimeout(() => g.remove(), 16500);
         }
-        setTimeout(spawnInkGlyph, 22000 + Math.random() * 16000);
+        setTimeout(spawnInkGlyph, 16000 + Math.random() * 12000);
       };
-      setTimeout(spawnInkGlyph, 5000);
+      setTimeout(spawnInkGlyph, 2800);
     }
     const EASTER_NOTES = [
       '꾸준함이 실력이다 — Постоянство рождает мастерство',
