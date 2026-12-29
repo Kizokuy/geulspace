@@ -761,19 +761,34 @@
       });
     };
 
-    document.getElementById('hbQ53Phrases').innerHTML = (handbook.q53Phrases || []).map((p) => `
-      <div class="phrase-card" data-copy="${escapeHtml(p.ko)}">
-        ${p.cat ? `<span class="badge badge-accent" style="margin-bottom:5px;font-size:10.5px">${escapeHtml(p.cat)}</span>` : ''}
-        <div class="phrase-ko ko">${escapeHtml(p.ko)}</div>
-        <div class="phrase-ru">${escapeHtml(p.ru)}</div>
-      </div>`).join('');
+    const renderGroupedPhrases = (el, items, badgeClass) => {
+      if (!el) return;
+      const groups = new Map();
+      (items || []).forEach((p) => {
+        const key = p.cat || 'Другое';
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(p);
+      });
+      el.innerHTML = Array.from(groups.entries()).map(([cat, list]) => `
+        <div class="phrase-group">
+          <div class="phrase-group-head">
+            <span class="badge ${badgeClass}">${escapeHtml(cat)}</span>
+            <span style="font-size:11.5px;color:var(--text-muted)">${list.length}</span>
+          </div>
+          <div class="phrase-grid">
+            ${list.map((p) => `
+              <div class="phrase-card" data-copy="${escapeHtml(p.ko)}">
+                <div class="phrase-ko ko">${escapeHtml(p.ko)}</div>
+                <div class="phrase-ru">${escapeHtml(p.ru)}</div>
+                ${p.ex ? `<div class="phrase-ex ko">${escapeHtml(p.ex)}</div>` : ''}
+              </div>`).join('')}
+          </div>
+        </div>`).join('');
+    };
 
-    document.getElementById('hbQ54Connectors').innerHTML = (handbook.q54Connectors || []).map((p) => `
-      <div class="phrase-card" data-copy="${escapeHtml(p.ko)}">
-        ${p.cat ? `<span class="badge badge-gold" style="margin-bottom:5px;font-size:10.5px">${escapeHtml(p.cat)}</span>` : ''}
-        <div class="phrase-ko ko">${escapeHtml(p.ko)}</div>
-        <div class="phrase-ru">${escapeHtml(p.ru)}</div>
-      </div>`).join('');
+    renderGroupedPhrases(document.getElementById('hbQ53Phrases'), handbook.q53Phrases, 'badge-accent');
+    renderGroupedPhrases(document.getElementById('hbQ54Connectors'), handbook.q54Connectors, 'badge-gold');
+    renderGroupedPhrases(document.getElementById('hbConnectorsBank'), handbook.connectorsBank, 'badge-accent');
     bindCopy('.phrase-card, [data-copy].example-card');
 
     document.getElementById('hbCommonErrors').innerHTML = (handbook.commonErrors || []).map((e) => `
