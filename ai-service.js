@@ -186,6 +186,60 @@ ${typeof task.modelAnswer === 'string' ? task.modelAnswer : `㉠ ${task.modelAns
 5. **Топ-3 рекомендации** для следующей попытки + 3–4 полезных слова (с указанием 한자 в скобках, если это сино-корейская лексика).`;
   }
 
+  async function callGeminiFast(settings, prompt, opts = {}) {
+    const model = (settings.model || 'gemini-helium').trim();
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const baseGenConfig = {
+      temperature: opts.temperature ?? 0.35,
+      ...(opts.responseMimeType ? { responseMimeType: opts.responseMimeType } : {})
+    };
+    const fastGenConfig = {
+      ...baseGenConfig,
+      thinkingConfig: { thinkingLevel: 'LOW' }
+    };
+
+    const doFetch = async (genConfig) => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), opts.timeoutMs || 45000);
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': settings.apiKey.trim()
+          },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: genConfig
+          }),
+          signal: controller.signal
+        });
+        return res;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('ИИ не ответил за 45 секунд. Попробуйте более быструю модель (gemini-helium или gemini-3.5-flash-lite).');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timeout);
+      }
+    };
+
+    let res = await doFetch(fastGenConfig);
+    if (res.status === 400) {
+      // Fallback if selected model does not accept thinkingConfig
+      res = await doFetch(baseGenConfig);
+    }
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      throw new Error(`Ошибка Gemini API (${res.status}): ${errBody.slice(0, 220) || 'проверьте ключ и модель.'}`);
+    }
+    const data = await res.json();
+    const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('\n') || '';
+    if (!text) throw new Error('Gemini вернул пустой ответ. Попробуйте ещё раз.');
+    return text;
+  }
+
   async function gradeWithAI(task, answer) {
     const settings = getSettings();
     if (!settings.apiKey || !settings.apiKey.trim()) {
@@ -195,24 +249,7 @@ ${typeof task.modelAnswer === 'string' ? task.modelAnswer : `㉠ ${task.modelAns
     const prompt = buildPrompt(task, answer);
 
     if (settings.provider === 'gemini') {
-      const model = (settings.model || 'gemini-helium').trim();
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey.trim())}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.35 }
-        })
-      });
-      if (!res.ok) {
-        const errBody = await res.text().catch(() => '');
-        throw new Error(`Ошибка Gemini API (${res.status}): ${errBody.slice(0, 220) || 'проверьте ключ и модель.'}`);
-      }
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('\n') || '';
-      if (!text) throw new Error('Gemini вернул пустой ответ. Попробуйте ещё раз.');
-      return text;
+      return callGeminiFast(settings, prompt, { temperature: 0.35, timeoutMs: 45000 });
     }
 
     // OpenAI-compatible endpoint
@@ -297,6 +334,7 @@ ${typeof task.modelAnswer === 'string' ? task.modelAnswer : `㉠ ${task.modelAns
     analyzeOffline,
     buildPrompt,
     gradeWithAI,
+    callGeminiFast,
     renderMarkdown
   };
 })();
