@@ -2549,52 +2549,130 @@
       if (gateGoogleBtn) gateGoogleBtn.style.display = info?.checking ? 'none' : 'inline-flex';
 
       const isAdmin = Boolean(info?.signedIn && info?.isAdmin);
+      const canInv = Boolean(info?.signedIn && (info?.isAdmin || info?.canInvite));
       if (dot) dot.classList.toggle('online', Boolean(info?.signedIn));
       if (lbl) lbl.textContent = 'Профиль';
       if (box) box.style.display = info?.signedIn ? 'flex' : 'none';
       if (emailEl) emailEl.textContent = info?.email || '';
       if (gBtn) gBtn.style.display = info?.signedIn ? 'none' : '';
-      if (adminTabBtn) adminTabBtn.style.display = isAdmin ? 'inline-flex' : 'none';
-      if (adminPanel) adminPanel.style.display = isAdmin ? 'block' : 'none';
+      if (adminTabBtn) adminTabBtn.style.display = canInv ? 'inline-flex' : 'none';
+      if (adminPanel) adminPanel.style.display = canInv ? 'block' : 'none';
+      const roleBadge = document.getElementById('inviteRoleBadge');
+      if (roleBadge) roleBadge.textContent = isAdmin ? 'Владелец' : 'Приглашатель';
+    };
+
+    const formatLastSeen = (iso) => {
+      if (!iso) return { text: 'ещё не входил', online: false };
+      const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+      if (diffSec < 300) return { text: 'Онлайн', online: true };
+      if (diffSec < 3600) return { text: `${Math.floor(diffSec / 60)} мин назад`, online: false };
+      if (diffSec < 86400) return { text: `${Math.floor(diffSec / 3600)} ч назад`, online: false };
+      const days = Math.floor(diffSec / 86400);
+      return { text: `${days} д назад`, online: false };
+    };
+
+    let cachedInviteItems = [];
+    let inviteHasPresenceCols = true;
+
+    const paintInviteRows = () => {
+      const box = document.getElementById('inviteList');
+      const sumBadge = document.getElementById('inviteSummaryBadge');
+      const hint = document.getElementById('inviteMigrationHint');
+      const sWrap = document.getElementById('inviteSearchWrap');
+      if (!box) return;
+      const myEmail = (window.GeulAuth?.getStatus().email || '').toLowerCase();
+      const q = (document.getElementById('inviteSearchInput')?.value || '').trim().toLowerCase();
+      const onlineCount = cachedInviteItems.filter((it) => formatLastSeen(it.last_seen_at).online).length;
+      if (sumBadge) {
+        sumBadge.style.display = 'inline-flex';
+        sumBadge.textContent = inviteHasPresenceCols
+          ? `Всего: ${cachedInviteItems.length} · Онлайн: ${onlineCount}`
+          : `Всего: ${cachedInviteItems.length}`;
+      }
+      if (hint) hint.style.display = inviteHasPresenceCols ? 'none' : 'flex';
+      if (sWrap) sWrap.style.display = cachedInviteItems.length >= 4 ? 'block' : 'none';
+
+      const rows = cachedInviteItems.filter((it) =>
+        !q || it.email.toLowerCase().includes(q) || (it.note || '').toLowerCase().includes(q)
+      );
+      box.innerHTML = rows.map((item) => {
+        const isMe = item.email.toLowerCase() === myEmail;
+        const ls = inviteHasPresenceCols ? formatLastSeen(item.last_seen_at) : null;
+        const roleTag = isMe
+          ? '<span class="badge badge-gold">вы</span>'
+          : (item.can_invite ? '<span class="badge badge-accent">приглашает</span>' : '');
+        const dotHtml = ls
+          ? `<span class="ai-status-dot${ls.online ? ' online' : ''}" style="margin:0;flex-shrink:0" title="${escapeHtml(ls.text)}"></span>`
+          : '';
+        return `
+          <div class="check-item info" style="justify-content:space-between;align-items:center;padding:9px 12px;gap:10px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
+              ${dotHtml}
+              <div style="min-width:0">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  <strong style="word-break:break-all">${escapeHtml(item.email)}</strong>
+                  ${item.note ? `<span style="color:var(--text-muted);font-size:12px">· ${escapeHtml(item.note)}</span>` : ''}
+                  ${roleTag}
+                </div>
+                ${ls ? `<div style="font-size:11.5px;color:${ls.online ? 'var(--ok)' : 'var(--text-muted)'};font-weight:${ls.online ? '600' : '400'}">${escapeHtml(ls.text)}</div>` : ''}
+              </div>
+            </div>
+            ${isMe ? '' : `
+              <div style="display:flex;gap:6px;align-items:center">
+                ${inviteHasPresenceCols ? `<button class="btn btn-ghost btn-sm" data-toggle-invite="${escapeHtml(item.email)}" data-next-val="${item.can_invite ? '0' : '1'}" title="${item.can_invite ? 'Снять право приглашать' : 'Разрешить приглашать друзей'}">${item.can_invite ? 'Снять права' : '+ Приглашать'}</button>` : ''}
+                <button class="btn btn-ghost btn-sm" data-rm-email="${escapeHtml(item.email)}" title="Отозвать доступ" aria-label="Отозвать доступ">${ico('x', 'ico-sm')}</button>
+              </div>`}
+          </div>`;
+      }).join('') || `<div style="font-size:12.5px;color:var(--text-muted)">Список пока пуст.</div>`;
+
+      box.querySelectorAll('[data-toggle-invite]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const target = btn.dataset.toggleInvite;
+          const nextVal = btn.dataset.nextVal === '1';
+          try {
+            await window.GeulAuth.setCanInvite(target, nextVal);
+            showToast(nextVal ? `${target}: теперь может приглашать` : `${target}: права сняты`);
+            renderInviteList();
+          } catch (err) {
+            showToast(err.message || 'Не удалось обновить права');
+          }
+        });
+      });
+
+      box.querySelectorAll('[data-rm-email]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const target = btn.dataset.rmEmail;
+          if (!window.confirm(`Отозвать доступ у ${target}?`)) return;
+          try {
+            await window.GeulAuth.removeWhitelistEmail(target);
+            showToast(`Удалён: ${target}`);
+            renderInviteList();
+          } catch (err) {
+            showToast(err.message || 'Ошибка удаления');
+          }
+        });
+      });
     };
 
     const renderInviteList = async () => {
       const box = document.getElementById('inviteList');
-      if (!box || !window.GeulAuth || !window.GeulAuth.getStatus().isAdmin) return;
+      if (!box || !window.GeulAuth) return;
+      if (!window.GeulAuth.getStatus().isAdmin) {
+        box.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted)">Вы можете приглашать новых друзей. Полный список видит только владелец.</div>`;
+        return;
+      }
       box.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted)">Загрузка списка…</div>`;
       try {
-        const items = await window.GeulAuth.listWhitelist();
-        const myEmail = (window.GeulAuth.getStatus().email || '').toLowerCase();
-        box.innerHTML = items.map((item) => `
-          <div class="check-item info" style="justify-content:space-between;align-items:center;padding:8px 11px">
-            <div>
-              <strong>${escapeHtml(item.email)}</strong>
-              ${item.note ? `<span style="color:var(--text-muted);font-size:12px"> · ${escapeHtml(item.note)}</span>` : ''}
-            </div>
-            ${item.email.toLowerCase() === myEmail
-              ? '<span class="badge badge-gold">вы</span>'
-              : `<button class="btn btn-ghost btn-sm" data-rm-email="${escapeHtml(item.email)}" title="Отозвать доступ" aria-label="Отозвать доступ">${ico('x', 'ico-sm')}</button>`}
-          </div>
-        `).join('') || `<div style="font-size:12.5px;color:var(--text-muted)">Список пока пуст.</div>`;
-
-        box.querySelectorAll('[data-rm-email]').forEach((btn) => {
-          btn.addEventListener('click', async () => {
-            const target = btn.dataset.rmEmail;
-            if (!window.confirm(`Отозвать доступ у ${target}?`)) return;
-            try {
-              await window.GeulAuth.removeWhitelistEmail(target);
-              showToast(`Удалён: ${target}`);
-              renderInviteList();
-            } catch (err) {
-              showToast(err.message || 'Ошибка удаления');
-            }
-          });
-        });
+        const res = await window.GeulAuth.listWhitelist();
+        cachedInviteItems = res.items || [];
+        inviteHasPresenceCols = Boolean(res.hasPresenceCols);
+        paintInviteRows();
       } catch (err) {
         const detail = err?.message || err?.error_description || String(err);
         box.innerHTML = `<div class="check-item warn" style="font-size:12.5px;flex-direction:column;gap:4px"><strong>Не удалось загрузить список:</strong><code>${escapeHtml(detail)}</code></div>`;
       }
     };
+    document.getElementById('inviteSearchInput')?.addEventListener('input', paintInviteRows);
 
     if (gateGoogleBtn) {
       gateGoogleBtn.addEventListener('click', async () => {
