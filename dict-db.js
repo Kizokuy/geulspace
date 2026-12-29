@@ -5,7 +5,7 @@ window.GeulDictDB = (function () {
   const DB_VERSION = 1;
   const STORE = 'entries';
   const BUNDLED_FLAG = 'geulspace_dict_bundled_ver';
-  const BUNDLED_VER = '0.6.0';
+  const BUNDLED_VER = '0.8.0';
   let dbPromise = null;
   let bundledPromise = null;
 
@@ -185,8 +185,13 @@ window.GeulDictDB = (function () {
         exactFetch('hangul', rawQ),
         exactFetch('hanja', rawQ)
       ]);
-      // Sort entries with meaning (훈음) first
-      const exactSorted = [...exH, ...exC].sort((a, b) => (b.meaning ? 1 : 0) - (a.meaning ? 1 : 0));
+      // Sort by official 한국어문회 grade rank (8급=1 first!), then entries with meaning
+      const exactSorted = [...exH, ...exC].sort((a, b) => {
+        const ra = (a.rank && a.rank > 0) ? a.rank : 99;
+        const rb = (b.rank && b.rank > 0) ? b.rank : 99;
+        if (ra !== rb) return ra - rb;
+        return (b.meaning ? 1 : 0) - (a.meaning ? 1 : 0);
+      });
       for (const v of exactSorted) {
         if (pushHit(v)) return hits;
       }
@@ -240,7 +245,8 @@ window.GeulDictDB = (function () {
         id: `${r[0]}|${r[1]}|b${i}`,
         hangul: r[0] || '',
         hanja: r[1] || '',
-        meaning: r[2] || ''
+        meaning: r[2] || '',
+        rank: Number(r[3]) || 99
       }));
       await clearImported();
       const saved = await importEntries(entries, onProgress);
@@ -303,12 +309,36 @@ window.GeulDictDB = (function () {
     };
   }
 
+  let metaCache = null;
+  let metaPromise = null;
+  async function getCharMeta(hanjaChar) {
+    if (!hanjaChar || hanjaChar.length !== 1) return null;
+    if (!metaCache) {
+      if (!metaPromise) {
+        metaPromise = fetch(`./data/hanja_meta.json?v=${BUNDLED_VER}`)
+          .then((r) => (r.ok ? r.json() : {}))
+          .then((data) => { metaCache = data || {}; return metaCache; })
+          .catch(() => { metaPromise = null; return {}; });
+      }
+      await metaPromise;
+    }
+    const arr = metaCache?.[hanjaChar];
+    if (!Array.isArray(arr)) return null;
+    return {
+      level: arr[0] || '',
+      rank: arr[1] || 99,
+      strokes: arr[2] || 0,
+      words: Array.isArray(arr[3]) ? arr[3] : []
+    };
+  }
+
   return {
     getCuratedRoots,
     decomposeWord,
     lookupSyllableInDB,
     ensureBundledLoaded,
     getEtymology,
+    getCharMeta,
     countImported,
     clearImported,
     parseImportText,
