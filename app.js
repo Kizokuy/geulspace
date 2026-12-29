@@ -192,8 +192,12 @@
       if (el) el.textContent = `${done} из ${group.length} в работе`;
     });
     const pct = all.length ? Math.round((totalDone / all.length) * 100) : 0;
-    document.getElementById('totalProgressBar').style.width = `${pct}%`;
-    document.getElementById('totalProgressLabel').textContent = `${totalDone} / ${all.length} заданий`;
+    const barEl = document.getElementById('totalProgressBar');
+    if (barEl) barEl.style.width = `${pct}%`;
+    const lblEl = document.getElementById('totalProgressLabel');
+    if (lblEl) lblEl.textContent = `${totalDone} / ${all.length} заданий`;
+    const draftsEl = document.getElementById('homeDraftsCount');
+    if (draftsEl) draftsEl.innerHTML = `Черновиков: <strong style="color:var(--text)">${totalDone}</strong>`;
 
     // Score summary from AI review history
     const scoreEl = document.getElementById('scoreSummaryText');
@@ -1663,7 +1667,7 @@
     document.getElementById('brandHome').addEventListener('click', () => setView('home'));
     document.getElementById('exportDataBtn').addEventListener('click', exportProgress);
     document.getElementById('openAiModal').addEventListener('click', openAiModal);
-    document.getElementById('openAiFromHome').addEventListener('click', openAiModal);
+    document.getElementById('openAiFromHome')?.addEventListener('click', openAiModal);
     document.getElementById('closeAiModal').addEventListener('click', closeAiModal);
     document.getElementById('cancelAiModal').addEventListener('click', closeAiModal);
     document.getElementById('aiModal').addEventListener('click', (e) => { if (e.target.id === 'aiModal') closeAiModal(); });
