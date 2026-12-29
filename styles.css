@@ -952,6 +952,53 @@ details.box .box-body {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* Auth Login Gate (closes the whole app until signed in + whitelisted) */
+body.auth-locked {
+  overflow: hidden;
+}
+body.auth-locked header.app-header,
+body.auth-locked main.app-main,
+body.auth-locked nav.mobile-tabbar {
+  display: none !important;
+}
+
+.auth-gate {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background:
+    radial-gradient(820px 520px at 14% 12%, var(--bg-accent-1), transparent 62%),
+    radial-gradient(760px 520px at 88% 86%, var(--bg-accent-2), transparent 62%),
+    var(--bg);
+}
+body.auth-locked .auth-gate {
+  display: flex;
+}
+.auth-gate-card {
+  width: min(420px, 100%);
+  text-align: center;
+  padding: 34px 28px;
+}
+.auth-gate-mark {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #2d7a86, #1b4a54);
+  border: 1px solid rgba(223, 176, 96, 0.55);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 700;
+  color: #f6e7c8;
+  box-shadow: 0 10px 26px rgba(18, 38, 42, 0.25);
+}
+
 /* Responsive */
 @media (max-width: 900px) {
   .practice-layout { grid-template-columns: 1fr; }
