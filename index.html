@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — TOPIK II 쓰기 & Korean Studio</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.34.0" />
-  <link rel="icon" href="./favicon-32.png?v=0.34.0" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.34.0" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.34.0" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.34.0" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.35.0" />
+  <link rel="icon" href="./favicon-32.png?v=0.35.0" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.35.0" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.35.0" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.35.0" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.34.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.35.0" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -678,7 +678,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
             <div>
               <h3 class="card-title" style="margin:0 0 2px">Обновление приложения</h3>
-              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.34.0</span>
+              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.35.0</span>
             </div>
             <button class="btn btn-secondary btn-sm" id="checkUpdateBtn"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Проверить обновление</button>
           </div>
@@ -703,22 +703,31 @@
         </div>
       </div>
 
-      <!-- Tab: Owner-only invite & access management -->
+      <!-- Tab: Access & Invite management (owner sees full list + online + roles; delegated inviters see only invite form) -->
       <div class="profile-tab-panel" id="profileTab-admin">
         <div class="card mt-16" id="authAdminPanel" style="display:none">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
             <h3 class="card-title" style="margin:0">Пригласить друга (whitelist)</h3>
-            <span class="badge badge-gold">Владелец</span>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <span class="badge badge-muted" id="inviteSummaryBadge" style="display:none">Всего: 0 · Онлайн: 0</span>
+              <span class="badge badge-gold" id="inviteRoleBadge">Владелец</span>
+            </div>
           </div>
           <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-muted)">
-            Добавленные email получают только статус друга без прав владельца и без доступа к вашим черновикам или ключу ИИ.
+            Добавленные email получают только статус друга (без доступа к вашим черновикам или ключу ИИ). Владелец может выдать право приглашать других.
           </p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
             <input id="inviteEmailInput" type="email" placeholder="friend@gmail.com" style="flex:2;min-width:170px;font:inherit;font-size:13.5px;padding:8px 11px;border-radius:10px;border:1px solid var(--border-strong);background:var(--wongoji-bg);color:var(--text)" />
             <input id="inviteNoteInput" type="text" placeholder="Имя (необяз.)" style="flex:1;min-width:110px;font:inherit;font-size:13.5px;padding:8px 11px;border-radius:10px;border:1px solid var(--border-strong);background:var(--wongoji-bg);color:var(--text)" />
             <button class="btn btn-gold btn-sm" id="inviteAddBtn">+ Добавить</button>
           </div>
-          <div id="inviteList" class="check-list" style="margin-top:10px"></div>
+          <div id="inviteSearchWrap" style="display:none;margin-bottom:10px">
+            <input id="inviteSearchInput" type="search" placeholder="Поиск по email или имени…" style="width:100%;font:inherit;font-size:13px;padding:7px 11px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text)" />
+          </div>
+          <div id="inviteMigrationHint" class="check-item warn" style="display:none;font-size:12px;margin-bottom:10px">
+            Чтобы включить маркер «онлайн» и права приглашения, выполните обновлённый <code>supabase/setup.sql</code> в Supabase SQL Editor (добавляются только 2 лёгкие колонки: <code>last_seen_at</code> и <code>can_invite</code>).
+          </div>
+          <div id="inviteList" class="check-list" style="margin-top:6px"></div>
         </div>
       </div>
     </section>
@@ -886,19 +895,19 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.34.0"></script>
-  <script src="./data/templates.js?v=0.34.0"></script>
-  <script src="./data/grammar.js?v=0.34.0"></script>
-  <script src="./data/reading.js?v=0.34.0"></script>
-  <script src="./data/hanja_preview.js?v=0.34.0"></script>
-  <script src="./data/hanja_ext.js?v=0.34.0"></script>
-  <script src="./data/quotes.js?v=0.34.0"></script>
-  <script src="./dict-db.js?v=0.34.0"></script>
-  <script src="./wongoji.js?v=0.34.0"></script>
-  <script src="./ai-service.js?v=0.34.0"></script>
-  <script src="./generator.js?v=0.34.0"></script>
-  <script src="./srs.js?v=0.34.0"></script>
-  <script src="./auth-sync.js?v=0.34.0"></script>
-  <script src="./app.js?v=0.34.0"></script>
+  <script src="./data/tasks.js?v=0.35.0"></script>
+  <script src="./data/templates.js?v=0.35.0"></script>
+  <script src="./data/grammar.js?v=0.35.0"></script>
+  <script src="./data/reading.js?v=0.35.0"></script>
+  <script src="./data/hanja_preview.js?v=0.35.0"></script>
+  <script src="./data/hanja_ext.js?v=0.35.0"></script>
+  <script src="./data/quotes.js?v=0.35.0"></script>
+  <script src="./dict-db.js?v=0.35.0"></script>
+  <script src="./wongoji.js?v=0.35.0"></script>
+  <script src="./ai-service.js?v=0.35.0"></script>
+  <script src="./generator.js?v=0.35.0"></script>
+  <script src="./srs.js?v=0.35.0"></script>
+  <script src="./auth-sync.js?v=0.35.0"></script>
+  <script src="./app.js?v=0.35.0"></script>
 </body>
 </html>
