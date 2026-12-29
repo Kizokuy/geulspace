@@ -3,14 +3,19 @@
   const HISTORY_KEY = 'geulspace_history_v1';
   const THEME_KEY = 'geulspace_theme_v1';
 
-  const tasks = window.GEUL_TASKS || [];
+  const baseTasks = window.GEUL_TASKS || [];
   const handbook = window.GEUL_HANDBOOK || {};
   const hanjaSeed = window.GEUL_HANJA_SEED || [];
+
+  function getAllTasks() {
+    const custom = window.GeulGenerator ? window.GeulGenerator.loadCustomTasks() : [];
+    return [...custom, ...baseTasks];
+  }
 
   let state = {
     view: 'home',
     filter: 'all',
-    activeTaskId: tasks[4]?.id || tasks[0]?.id, // Start nicely on Q53-1
+    activeTaskId: baseTasks[4]?.id || baseTasks[0]?.id, // Start nicely on Q53-1
     showWongoji: true,
     selectedHanja: hanjaSeed[0]?.hanja || null,
     timerSec: 0,
@@ -67,7 +72,7 @@
 
     if (opts.filter) {
       state.filter = opts.filter;
-      const firstMatch = tasks.find((t) => opts.filter === 'all' || t.type === opts.filter);
+      const firstMatch = getAllTasks().find((t) => opts.filter === 'all' || t.type === opts.filter);
       if (firstMatch) state.activeTaskId = firstMatch.id;
     }
 
@@ -89,9 +94,10 @@
   }
 
   function updateHomeStats() {
+    const all = getAllTasks();
     let totalDone = 0;
     ['51', '52', '53', '54'].forEach((tp) => {
-      const group = tasks.filter((t) => t.type === tp);
+      const group = all.filter((t) => t.type === tp);
       const done = group.filter((t) => {
         const d = state.drafts[t.id];
         if (!d) return false;
@@ -102,17 +108,18 @@
       const el = document.getElementById(`stat-${tp}`);
       if (el) el.textContent = `${done} из ${group.length} в работе`;
     });
-    const pct = tasks.length ? Math.round((totalDone / tasks.length) * 100) : 0;
+    const pct = all.length ? Math.round((totalDone / all.length) * 100) : 0;
     document.getElementById('totalProgressBar').style.width = `${pct}%`;
-    document.getElementById('totalProgressLabel').textContent = `${totalDone} / ${tasks.length} заданий`;
+    document.getElementById('totalProgressLabel').textContent = `${totalDone} / ${all.length} заданий`;
   }
 
   // Practice sidebar
   function renderTaskList() {
+    const all = getAllTasks();
     document.querySelectorAll('#taskFilters .pill').forEach((p) => {
       p.classList.toggle('active', p.dataset.filter === state.filter);
     });
-    const filtered = state.filter === 'all' ? tasks : tasks.filter((t) => t.type === state.filter);
+    const filtered = state.filter === 'all' ? all : all.filter((t) => t.type === state.filter);
     document.getElementById('sidebarCount').textContent = String(filtered.length);
 
     const listEl = document.getElementById('taskList');
@@ -120,10 +127,11 @@
       const isActive = t.id === state.activeTaskId;
       const hasDraft = Boolean(state.drafts[t.id] && (typeof state.drafts[t.id] === 'string' ? state.drafts[t.id].trim() : (state.drafts[t.id].a || state.drafts[t.id].b)));
       const hasAI = Boolean(state.lastAI[t.id] || (state.history[t.id] && state.history[t.id].length));
+      const tag = t.sourceTag ? `<span style="margin-right:3px">${t.sourceTag}</span>` : '';
       return `
         <button class="task-item ${isActive ? 'active' : ''}" data-task-id="${t.id}">
           <div class="task-item-top">
-            <span class="badge ${t.type === '54' ? 'badge-gold' : 'badge-accent'}">Q${t.type} · ${t.points}б.</span>
+            <span class="badge ${t.type === '54' ? 'badge-gold' : 'badge-accent'}">${tag}Q${t.type} · ${t.points}б.</span>
             ${hasAI ? '<span class="badge badge-ok">✓</span>' : (hasDraft ? '<span class="badge badge-muted">черновик</span>' : '')}
           </div>
           <div class="task-item-title">${escapeHtml(t.title)}</div>
@@ -168,7 +176,8 @@
   }
 
   function getActiveTask() {
-    return tasks.find((t) => t.id === state.activeTaskId) || tasks[0];
+    const all = getAllTasks();
+    return all.find((t) => t.id === state.activeTaskId) || all[0];
   }
 
   function getDraftFor(task) {
@@ -229,7 +238,10 @@
           <h2 style="margin:0;font-size:21px;letter-spacing:-0.015em">${escapeHtml(task.title)}</h2>
           <p style="margin:3px 0 0;font-size:13.5px;color:var(--text-muted)">${escapeHtml(task.subtitle)}</p>
         </div>
-        <button class="btn btn-ghost btn-sm" id="clearDraftBtn">Очистить</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${task.isCustom ? '<button class="btn btn-ghost btn-sm" id="deleteTaskBtn" title="Удалить сгенерированное задание">🗑 Удалить</button>' : ''}
+          <button class="btn btn-ghost btn-sm" id="clearDraftBtn">Очистить</button>
+        </div>
       </div>
 
       <div class="prompt-box">
@@ -268,6 +280,21 @@
     `;
 
     // Bind controls
+    const delBtn = document.getElementById('deleteTaskBtn');
+    if (delBtn) {
+      delBtn.addEventListener('click', () => {
+        window.GeulGenerator.deleteCustomTask(task.id);
+        delete state.drafts[task.id];
+        saveJson(DRAFT_KEY, state.drafts);
+        const remaining = getAllTasks();
+        state.activeTaskId = remaining[0]?.id;
+        renderTaskList();
+        renderWorkspace();
+        updateHomeStats();
+        showToast('Сгенерированное задание удалено');
+      });
+    }
+
     document.getElementById('clearDraftBtn').addEventListener('click', () => {
       state.drafts[task.id] = isEssay ? '' : { a: '', b: '' };
       saveJson(DRAFT_KEY, state.drafts);
@@ -612,13 +639,74 @@
     document.querySelectorAll('#taskFilters .pill').forEach((pill) => {
       pill.addEventListener('click', () => {
         state.filter = pill.dataset.filter;
-        const first = state.filter === 'all' ? tasks[0] : tasks.find((t) => t.type === state.filter);
-        if (first && !tasks.find((t) => t.id === state.activeTaskId && (state.filter === 'all' || t.type === state.filter))) {
+        const all = getAllTasks();
+        const first = state.filter === 'all' ? all[0] : all.find((t) => t.type === state.filter);
+        if (first && !all.find((t) => t.id === state.activeTaskId && (state.filter === 'all' || t.type === state.filter))) {
           state.activeTaskId = first.id;
         }
         renderTaskList();
         renderWorkspace();
       });
+    });
+
+    // Generator Modal wiring
+    const genModal = document.getElementById('genModal');
+    const genErr = document.getElementById('genError');
+    const openGen = () => {
+      genErr.style.display = 'none';
+      if (state.filter !== 'all') document.getElementById('genType').value = state.filter;
+      genModal.classList.add('open');
+    };
+    const closeGen = () => genModal.classList.remove('open');
+
+    document.getElementById('openGenModal').addEventListener('click', openGen);
+    document.getElementById('closeGenModal').addEventListener('click', closeGen);
+    genModal.addEventListener('click', (e) => { if (e.target.id === 'genModal') closeGen(); });
+
+    document.getElementById('genOfflineBtn').addEventListener('click', () => {
+      const type = document.getElementById('genType').value;
+      const created = window.GeulGenerator.generateOffline(type);
+      window.GeulGenerator.addCustomTask(created);
+      state.filter = 'all';
+      state.activeTaskId = created.id;
+      closeGen();
+      renderTaskList();
+      renderWorkspace();
+      updateHomeStats();
+      showToast(`🎲 Новое задание Q${type} готово!`);
+    });
+
+    document.getElementById('genAiBtn').addEventListener('click', async () => {
+      if (!window.GeulAI.isConfigured()) {
+        closeGen();
+        openAiModal();
+        showToast('Добавьте API-ключ для ИИ-генерации или выберите «Офлайн»');
+        return;
+      }
+      const btn = document.getElementById('genAiBtn');
+      const type = document.getElementById('genType').value;
+      const level = document.getElementById('genLevel').value;
+      const topic = document.getElementById('genTopic').value.trim();
+      genErr.style.display = 'none';
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Генерирую…';
+      try {
+        const created = await window.GeulGenerator.generateWithAI({ type, topic, level });
+        state.filter = 'all';
+        state.activeTaskId = created.id;
+        document.getElementById('genTopic').value = '';
+        closeGen();
+        renderTaskList();
+        renderWorkspace();
+        updateHomeStats();
+        showToast(`✨ Сгенерировано новое Q${type}!`);
+      } catch (err) {
+        genErr.textContent = `⚠️ ${err.message || String(err)}`;
+        genErr.style.display = 'flex';
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '✨ Сгенерировать с ИИ';
+      }
     });
 
     document.getElementById('hanjaSearch').addEventListener('input', renderHanja);
