@@ -1786,3 +1786,5 @@ body.auth-entering main.app-main {
 }
 .recent-eval-item { animation: fadeUp 0.22s ease both; }
 input[type="range"] { accent-color: var(--accent); }
+/* Mask API key visually without triggering browser password-manager heuristics */
+.secret-input { -webkit-text-security: disc; }
