@@ -465,6 +465,16 @@
 
         <div class="reading-passage ko">${escapeHtml(r.text)}</div>
 
+        <details class="reading-gloss-toggle mt-12" id="readingRuWrap">
+          <summary>Показать перевод текста</summary>
+          <div class="reading-gloss-body" id="readingRuBody"><span style="color:var(--text-muted)">Загрузка перевода…</span></div>
+        </details>
+
+        <details class="reading-gloss-toggle mt-8" id="readingGlossWrap">
+          <summary>Разбор по предложениям (грамматика · лексика)</summary>
+          <div class="reading-gloss-body" id="readingGlossBody"><span style="color:var(--text-muted)">Загрузка разбора…</span></div>
+        </details>
+
         ${r.grammarRefs?.length ? `
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px">
             <span style="font-size:11.5px;color:var(--text-muted);font-weight:600">문법 в тексте:</span>
@@ -501,6 +511,61 @@
 
     document.getElementById('readingBackBtn')?.addEventListener('click', renderReadingList);
     document.getElementById('readingTtsBtn')?.addEventListener('click', (e) => speakKorean(r.text, e.currentTarget));
+
+    const loadReadingGloss = async () => {
+      if (window._geulReadingGloss) return window._geulReadingGloss;
+      const res = await fetch('./data/reading_gloss.json');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      window._geulReadingGloss = await res.json();
+      return window._geulReadingGloss;
+    };
+    const ruWrap = detailWrap.querySelector('#readingRuWrap');
+    const glossWrap = detailWrap.querySelector('#readingGlossWrap');
+    ruWrap?.addEventListener('toggle', async () => {
+      if (!ruWrap.open) return;
+      const body = detailWrap.querySelector('#readingRuBody');
+      if (!body || body.dataset.loaded) return;
+      try {
+        const all = await loadReadingGloss();
+        const entry = all[r.id];
+        body.textContent = entry?.ru || 'Перевод пока не добавлен.';
+        body.dataset.loaded = '1';
+      } catch {
+        body.textContent = 'Не удалось загрузить перевод. Проверьте подключение.';
+      }
+    });
+    glossWrap?.addEventListener('toggle', async () => {
+      if (!glossWrap.open) return;
+      const body = detailWrap.querySelector('#readingGlossBody');
+      if (!body || body.dataset.loaded) return;
+      try {
+        const all = await loadReadingGloss();
+        const sents = all[r.id]?.sentences || [];
+        body.innerHTML = sents.map((s, si) => `
+          <div class="reading-sent-item">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+              <div class="ko" style="font-size:13.5px;font-weight:600;line-height:1.55">${si + 1}. ${escapeHtml(s.ko)}</div>
+              <button class="tts-btn" type="button" data-sent-tts="${si}" title="Озвучить предложение" aria-label="Озвучить предложение">${ico('volume', 'ico-sm')}</button>
+            </div>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px">${escapeHtml(s.ru)}</div>
+            ${s.grammar ? `<div class="reading-sent-gram">${escapeHtml(s.grammar)}</div>` : ''}
+            ${s.words?.length ? `
+              <div class="reading-word-chips">
+                ${s.words.map((w) => `<span class="reading-word-chip"><strong class="ko">${escapeHtml(w[0])}</strong>${w[2] ? ` <em>${escapeHtml(w[2])}</em>` : ''} · ${escapeHtml(w[1])}</span>`).join('')}
+              </div>` : ''}
+          </div>
+        `).join('') || 'Разбор пока не добавлен.';
+        body.querySelectorAll('[data-sent-tts]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sent = sents[Number(btn.dataset.sentTts)];
+            if (sent) speakKorean(sent.ko, btn);
+          });
+        });
+        body.dataset.loaded = '1';
+      } catch {
+        body.textContent = 'Не удалось загрузить разбор. Проверьте подключение.';
+      }
+    });
     document.getElementById('readingPrevBtn')?.addEventListener('click', () => openReadingDetail(prevR.id));
     document.getElementById('readingNextBtn')?.addEventListener('click', () => openReadingDetail(nextR.id));
     detailWrap.querySelectorAll('[data-read-grammar]').forEach((btn) => {
