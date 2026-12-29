@@ -240,12 +240,27 @@ body::after {
 }
 
 .brand-mark {
+  position: relative;
   width: 36px; height: 36px;
   border-radius: 10px;
   overflow: hidden;
   display: block;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
   flex-shrink: 0;
+}
+.brand-mark::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(120deg, transparent 36%, rgba(255, 255, 255, 0.34) 50%, transparent 64%);
+  transform: translateX(-110%) rotate(8deg);
+  animation: brandSheen 12s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes brandSheen {
+  0%, 72% { transform: translateX(-110%) rotate(8deg); opacity: 0; }
+  80% { opacity: 1; }
+  92%, 100% { transform: translateX(110%) rotate(8deg); opacity: 0; }
 }
 .brand-mark img, .auth-gate-mark img {
   width: 100%;
@@ -2019,4 +2034,62 @@ input[type="range"] { accent-color: var(--accent); }
   font-family: var(--font-hanja);
   color: var(--text-muted);
   font-size: 11px;
+}
+
+/* Whisper-light ambient Korean ink-blossom petals & Easter egg burst */
+.petal-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.petal-layer.burst { z-index: 900; }
+.hanok-petal {
+  position: absolute;
+  top: -28px;
+  width: var(--p-size, 11px);
+  height: var(--p-size, 11px);
+  border-radius: 70% 10% 70% 10%;
+  background: linear-gradient(135deg, rgba(255, 252, 248, 0.85), rgba(212, 186, 178, 0.62));
+  box-shadow: 0 1px 4px rgba(24, 38, 40, 0.10);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: petalDrift var(--p-dur, 14s) linear forwards;
+}
+body.dark .hanok-petal {
+  background: linear-gradient(135deg, rgba(226, 232, 228, 0.42), rgba(164, 182, 178, 0.28));
+  box-shadow: none;
+}
+@keyframes petalDrift {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
+  12% { opacity: var(--p-op, 0.55); }
+  50% { transform: translate3d(var(--p-sway, 42px), 52vh, 0) rotate(145deg); }
+  88% { opacity: var(--p-op, 0.45); }
+  100% { opacity: 0; transform: translate3d(var(--p-end-x, 85px), 108vh, 0) rotate(290deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark::after { animation: none; opacity: 0; }
+  .petal-layer { display: none; }
+  .ink-glyph { display: none; }
+}
+.ink-glyph {
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  font-family: var(--font-hanja);
+  font-size: clamp(120px, 20vw, 230px);
+  line-height: 1;
+  color: var(--accent);
+  opacity: 0;
+  user-select: none;
+  will-change: transform, opacity;
+  animation: inkFadeFloat 14s ease-in-out forwards;
+}
+body.dark .ink-glyph { color: #b8ccc8; }
+@keyframes inkFadeFloat {
+  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.96); }
+  22% { opacity: var(--g-op, 0.055); }
+  75% { opacity: var(--g-op, 0.050); }
+  100% { opacity: 0; transform: translate3d(0, -24px, 0) scale(1.03); }
 }
