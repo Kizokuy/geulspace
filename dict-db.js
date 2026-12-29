@@ -4,7 +4,10 @@ window.GeulDictDB = (function () {
   const DB_NAME = 'geulspace_dict_v1';
   const DB_VERSION = 1;
   const STORE = 'entries';
+  const BUNDLED_FLAG = 'geulspace_dict_bundled_ver';
+  const BUNDLED_VER = '0.5.0';
   let dbPromise = null;
+  let bundledPromise = null;
 
   function openDB() {
     if (dbPromise) return dbPromise;
@@ -179,9 +182,63 @@ window.GeulDictDB = (function () {
     }
   }
 
+  // Automatically downloads & indexes the bundled server-hosted dictionary into IndexedDB once
+  async function ensureBundledLoaded(onProgress) {
+    if (bundledPromise) return bundledPromise;
+    bundledPromise = (async () => {
+      const curCount = await countImported();
+      if (curCount > 1000 && localStorage.getItem(BUNDLED_FLAG) === BUNDLED_VER) {
+        return { loaded: false, count: curCount };
+      }
+      const res = await fetch(`./data/hanja_dict.json?v=${BUNDLED_VER}`);
+      if (!res.ok) throw new Error(`Не удалось загрузить словарь (${res.status})`);
+      const rows = await res.json();
+      const entries = rows.map((r, i) => ({
+        id: `${r[0]}|${r[1]}|b${i}`,
+        hangul: r[0] || '',
+        hanja: r[1] || '',
+        meaning: r[2] || ''
+      }));
+      await clearImported();
+      const saved = await importEntries(entries, onProgress);
+      try { localStorage.setItem(BUNDLED_FLAG, BUNDLED_VER); } catch {}
+      return { loaded: true, count: saved };
+    })().catch((err) => {
+      bundledPromise = null;
+      throw err;
+    });
+    return bundledPromise;
+  }
+
+  // Exact lookup in IndexedDB by single hangul syllable (for rich decomposition)
+  async function lookupSyllableInDB(syllable, limit = 10) {
+    if (!syllable) return [];
+    try {
+      const db = await openDB();
+      return await new Promise((resolve) => {
+        const hits = [];
+        const tx = db.transaction(STORE, 'readonly');
+        const idx = tx.objectStore(STORE).index('hangul');
+        const req = idx.openCursor(IDBKeyRange.only(syllable));
+        req.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (!cursor || hits.length >= limit) { resolve(hits); return; }
+          const v = cursor.value;
+          if (v.hanja && v.hanja.length === 1) hits.push(v);
+          cursor.continue();
+        };
+        req.onerror = () => resolve(hits);
+      });
+    } catch {
+      return [];
+    }
+  }
+
   return {
     getCuratedRoots,
     decomposeWord,
+    lookupSyllableInDB,
+    ensureBundledLoaded,
     countImported,
     clearImported,
     parseImportText,
