@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — TOPIK II 쓰기 & Korean Studio</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.19.0" />
-  <link rel="icon" href="./favicon-32.png?v=0.19.0" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.19.0" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.19.0" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.19.0" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.20.0" />
+  <link rel="icon" href="./favicon-32.png?v=0.20.0" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.20.0" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.20.0" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.20.0" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.19.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.20.0" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -138,7 +138,7 @@
       <div class="grid-3 mt-20">
         <div class="stat-tile" data-goto="grammar">
           <div class="stat-label">문법 Грамматика</div>
-          <div class="stat-value" style="font-size:22px">48 <span style="font-size:13px;color:var(--text-muted);font-weight:500">конструкций</span></div>
+          <div class="stat-value" style="font-size:22px">90 <span style="font-size:13px;color:var(--text-muted);font-weight:500">конструкций</span></div>
           <div class="stat-meta">Схемы, нюансы, примеры и сравнения</div>
         </div>
         <div class="stat-tile" data-goto="handbook">
@@ -195,7 +195,7 @@
     <section class="view" id="view-grammar">
       <div id="grammarListView">
         <div class="card hero-card">
-          <span class="eyebrow">TOPIK II · 문법 (48 ключевых конструкций)</span>
+          <span class="eyebrow">TOPIK II · 문법 (90 ключевых конструкций)</span>
           <h2 class="hero-title" style="font-size:26px">Грамматика для письма и чтения</h2>
           <p class="hero-sub">
             Полная справочная база конструкций уровня <strong>3–6급</strong> с объяснениями, схемами присоединения, тремя примерами, ловушками и сравнениями. Нажмите на любую карточку, чтобы открыть подробный урок на весь экран.
@@ -204,7 +204,7 @@
             <input class="korean-input" id="grammarSearch" type="search" placeholder="Поиск по грамматике (반면, 인해, 비로소), переводу или подсказке…" />
           </div>
           <div class="filter-pills mt-12" id="grammarFilters" style="margin-bottom:0">
-            <button class="pill active" data-gcat="all">Все (48)</button>
+            <button class="pill active" data-gcat="all">Все (90)</button>
             <button class="pill" data-gcat="cause">Причина</button>
             <button class="pill" data-gcat="contrast">Контраст</button>
             <button class="pill" data-gcat="add">Усиление</button>
@@ -519,7 +519,7 @@
       <div style="margin-top:12px;padding-top:14px;border-top:1px solid var(--border)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
           <strong style="font-size:14px">Данные и управление</strong>
-          <span id="appVersionLabel" style="font-size:11.5px;color:var(--text-muted)">Версия: 0.19.0</span>
+          <span id="appVersionLabel" style="font-size:11.5px;color:var(--text-muted)">Версия: 0.20.0</span>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-bottom:12px">
           <span id="homeDraftsCount" style="color:var(--text-muted)">Черновиков: <strong style="color:var(--text)">0</strong></span>
@@ -579,9 +579,9 @@
         <button class="btn btn-ghost btn-sm" id="closeSrsModal" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="filter-pills" id="srsDeckFilters" style="margin-bottom:14px">
-        <button class="pill active" data-srs-deck="all">Все (228)</button>
+        <button class="pill active" data-srs-deck="all">Все (270)</button>
         <button class="pill" data-srs-deck="hanja">한자 (180)</button>
-        <button class="pill" data-srs-deck="grammar">문법 (48)</button>
+        <button class="pill" data-srs-deck="grammar">문법 (90)</button>
       </div>
       <div id="srsBody"></div>
     </div>
@@ -614,18 +614,18 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.19.0"></script>
-  <script src="./data/templates.js?v=0.19.0"></script>
-  <script src="./data/grammar.js?v=0.19.0"></script>
-  <script src="./data/hanja_preview.js?v=0.19.0"></script>
-  <script src="./data/hanja_ext.js?v=0.19.0"></script>
-  <script src="./data/quotes.js?v=0.19.0"></script>
-  <script src="./dict-db.js?v=0.19.0"></script>
-  <script src="./wongoji.js?v=0.19.0"></script>
-  <script src="./ai-service.js?v=0.19.0"></script>
-  <script src="./generator.js?v=0.19.0"></script>
-  <script src="./srs.js?v=0.19.0"></script>
-  <script src="./auth-sync.js?v=0.19.0"></script>
-  <script src="./app.js?v=0.19.0"></script>
+  <script src="./data/tasks.js?v=0.20.0"></script>
+  <script src="./data/templates.js?v=0.20.0"></script>
+  <script src="./data/grammar.js?v=0.20.0"></script>
+  <script src="./data/hanja_preview.js?v=0.20.0"></script>
+  <script src="./data/hanja_ext.js?v=0.20.0"></script>
+  <script src="./data/quotes.js?v=0.20.0"></script>
+  <script src="./dict-db.js?v=0.20.0"></script>
+  <script src="./wongoji.js?v=0.20.0"></script>
+  <script src="./ai-service.js?v=0.20.0"></script>
+  <script src="./generator.js?v=0.20.0"></script>
+  <script src="./srs.js?v=0.20.0"></script>
+  <script src="./auth-sync.js?v=0.20.0"></script>
+  <script src="./app.js?v=0.20.0"></script>
 </body>
 </html>
