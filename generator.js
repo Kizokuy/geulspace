@@ -174,7 +174,7 @@ window.GeulGenerator = (function () {
       return {
         id: `gen-53-${stamp}`,
         isCustom: true,
-        sourceTag: '🎲',
+        sourceTag: 'gen',
         type: '53',
         points: 30,
         minChars: 200,
@@ -195,7 +195,7 @@ window.GeulGenerator = (function () {
           `Обязательно укажите динамику (${vals[0]} → ${vals[vals.length - 1]}${base.unit}, рост примерно в ${ratio} раза), причины и прогноз.`
         ],
         modelAnswer: `${base.source} 조사 결과에 따르면 ${base.chartTitle}는 꾸준히 증가했다. ${base.labels[0]} ${vals[0]}${base.unit}에서 ${base.labels[1]} ${vals[1]}${base.unit}, ${base.labels[2]} ${vals[2]}${base.unit}로 늘어나더니 ${base.labels[3]}에는 ${vals[3]}${base.unit}에 달했다. 이는 약 ${ratio}배 가까이 상승한 수치이다. 원인은 ${base.causes.join(', ')} 등을 들 수 있다. ${base.outlook}이다.`,
-        explanation: `Офлайн-задание со случайными реалистичными цифрами (${base.labels[0]}–${base.labels[3]}). Для ещё более разнообразных таблиц и тем используйте ✨ «Сгенерировать с ИИ».`
+        explanation: `Офлайн-задание со случайными реалистичными цифрами (${base.labels[0]}–${base.labels[3]}). Для ещё более разнообразных таблиц и тем используйте «Сгенерировать с ИИ».`
       };
     }
 
@@ -218,7 +218,7 @@ window.GeulGenerator = (function () {
       return {
         id: `gen-54-${stamp}`,
         isCustom: true,
-        sourceTag: '🎲',
+        sourceTag: 'gen',
         type: '54',
         points: 50,
         minChars: 600,
@@ -244,7 +244,7 @@ window.GeulGenerator = (function () {
       return {
         id: `gen-51-${stamp}`,
         isCustom: true,
-        sourceTag: '🎲',
+        sourceTag: 'gen',
         type: '51',
         points: 10,
         level: 'TOPIK II · 실전',
@@ -265,7 +265,7 @@ window.GeulGenerator = (function () {
     return {
       id: `gen-52-${stamp}`,
       isCustom: true,
-      sourceTag: '🎲',
+      sourceTag: 'gen',
       type: '52',
       points: 10,
       level: 'TOPIK II · 실전',
@@ -420,7 +420,7 @@ ${topicLine}
     const task = {
       id: `ai-${type}-${Date.now()}`,
       isCustom: true,
-      sourceTag: '✨',
+      sourceTag: 'ai',
       type: String(type),
       points: ptsMap[type] || 10,
       level: 'TOPIK II · 실전',
