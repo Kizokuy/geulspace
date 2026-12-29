@@ -685,13 +685,12 @@
       }
       const btn = document.getElementById('genAiBtn');
       const type = document.getElementById('genType').value;
-      const level = document.getElementById('genLevel').value;
       const topic = document.getElementById('genTopic').value.trim();
       genErr.style.display = 'none';
       btn.disabled = true;
       btn.innerHTML = '<span class="spinner"></span> Генерирую…';
       try {
-        const created = await window.GeulGenerator.generateWithAI({ type, topic, level });
+        const created = await window.GeulGenerator.generateWithAI({ type, topic });
         state.filter = 'all';
         state.activeTaskId = created.id;
         document.getElementById('genTopic').value = '';
