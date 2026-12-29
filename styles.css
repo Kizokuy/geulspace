@@ -1692,6 +1692,9 @@ body.auth-entering main.app-main {
 
 /* Compact Reading (읽기) view */
 .reading-card {
+  appearance: none;
+  font: inherit;
+  color: var(--text);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1751,4 +1754,11 @@ body.auth-entering main.app-main {
 /* Unified Rules Hub tabs */
 .rules-tab-panel { display: none; }
 .rules-tab-panel.active { display: block; animation: fadeUp 0.24s ease both; }
+.topik-hub-card {
+  appearance: none;
+  font: inherit;
+  color: var(--text);
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.topik-hub-card:hover { transform: translateY(-2px); border-color: var(--accent); }
 input[type="range"] { accent-color: var(--accent); }
