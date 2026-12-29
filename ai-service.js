@@ -158,6 +158,55 @@ window.GeulAI = (function () {
       checks.push({ level: 'warn', text: `Мало экзаменационных связок (найдено ${usedConnectors.length}: ${usedConnectors.join(', ') || 'нет'}). Добавьте слова из вкладки «Справочник».` });
     }
 
+    // Spoken-to-written (구어체 → 문어체) vocabulary check before spending AI tokens
+    const spokenMap = [
+      ['그래서', '따라서 / 그러므로'],
+      ['그런데', '그러나 / 반면에'],
+      ['하지만', '그러나 / 그렇지만'],
+      ['왜냐하면', '그 까닭은 / 원인은'],
+      ['엄청', '크게 / 급격히'],
+      ['진짜', '실제로 / 매우'],
+      ['아주', '매우 / 대단히'],
+      ['어쨌든', '결론적으로 / 종합해 보면'],
+      ['결국엔', '결국 / 결론적으로'],
+      ['점점', '점차 / 지속적으로'],
+      ['많아졌', '증가했다 / 급증했다'],
+      ['늘었', '증가했다 / 늘었다'],
+      ['적어졌', '감소했다 / 하락했다'],
+      ['줄었', '감소했다 / 줄었다'],
+      ['알게 됐', '드러났다 / 나타났다'],
+      ['바뀌었', '변화했다 / 전환되었다']
+    ];
+    const spokenHits = [];
+    spokenMap.forEach(([bad, good]) => {
+      if (text.includes(bad)) spokenHits.push(`${bad} → ${good}`);
+    });
+    if (spokenHits.length > 0) {
+      checks.push({
+        level: 'warn',
+        text: `Разговорная лексика (구어체 → 문어체): ${spokenHits.slice(0, 5).join('; ')}.`
+      });
+    }
+
+    // Repeated words check (helps diversify vocabulary before AI review)
+    const stopWords = new Set(['있다', '있는', '한다', '하는', '된다', '되는', '이다', '것이', '것을', '것은', '것이다', '수있는', '대한', '통해', '위해', '따르면', '그리고', '그러나', '따라서', '때문이다', '때문에', '있으며', '있고', '하는지']);
+    const wordCounts = {};
+    (text.match(/[가-힣]{2,}/g) || []).forEach((w) => {
+      if (stopWords.has(w)) return;
+      wordCounts[w] = (wordCounts[w] || 0) + 1;
+    });
+    const repeats = Object.entries(wordCounts)
+      .filter(([, cnt]) => cnt >= (task.type === '53' ? 3 : 4))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([w, cnt]) => `${w} (×${cnt})`);
+    if (repeats.length > 0) {
+      checks.push({
+        level: 'warn',
+        text: `Частые повторы слов: ${repeats.join(', ')}. Попробуйте заменить часть синонимами.`
+      });
+    }
+
     // Check spotted Hanja seed roots
     if (window.GEUL_HANJA_SEED) {
       const spotted = [];
