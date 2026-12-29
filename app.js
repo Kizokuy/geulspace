@@ -38,6 +38,9 @@
   }
   function buildCloudDraftPayload() {
     const payload = { ...state.drafts, __meta: state.draftMeta, __deleted: state.deletedCustomIds };
+    if (window.GeulSRS) {
+      payload.__srs = window.GeulSRS.loadMap();
+    }
     if (window.GeulAI) {
       const ai = window.GeulAI.getSettings();
       if (ai.syncEnabled !== false) {
@@ -1023,9 +1026,15 @@
         const cloudMeta = (cloudDrafts.__meta && typeof cloudDrafts.__meta === 'object') ? cloudDrafts.__meta : {};
         const cloudDeleted = Array.isArray(cloudDrafts.__deleted) ? cloudDrafts.__deleted : [];
         const cloudAi = (cloudDrafts.__ai && typeof cloudDrafts.__ai === 'object') ? cloudDrafts.__ai : null;
+        const cloudSrs = (cloudDrafts.__srs && typeof cloudDrafts.__srs === 'object') ? cloudDrafts.__srs : null;
         delete cloudDrafts.__meta;
         delete cloudDrafts.__deleted;
         delete cloudDrafts.__ai;
+        delete cloudDrafts.__srs;
+
+        if (cloudSrs && window.GeulSRS) {
+          window.GeulSRS.mergeCloudMap(cloudSrs);
+        }
 
         // Sync AI settings (key/provider/model) strictly inside user's own RLS-protected row
         if (cloudAi && window.GeulAI) {
@@ -1321,6 +1330,122 @@
         state.grammarCategory = p.dataset.gcat;
         renderGrammar();
       });
+    });
+
+    // SRS Flashcards Modal (SM-2)
+    const srsModal = document.getElementById('srsModal');
+    const srsBody = document.getElementById('srsBody');
+    const srsStatsLabel = document.getElementById('srsStatsLabel');
+    let srsState = { deck: 'all', queue: [], revealed: false, sessionDone: 0 };
+
+    const updateSrsBadges = () => {
+      if (!window.GeulSRS) return;
+      const dueAll = window.GeulSRS.getDueCards('all').due.length;
+      const btnHome = document.getElementById('openSrsHome');
+      if (btnHome) btnHome.textContent = `🧠 Карточки SRS (${dueAll})`;
+    };
+
+    const renderSrsCard = () => {
+      if (!window.GeulSRS) return;
+      document.querySelectorAll('#srsDeckFilters .pill').forEach((p) => {
+        p.classList.toggle('active', p.dataset.srsDeck === srsState.deck);
+      });
+      const stats = window.GeulSRS.getDueCards(srsState.deck);
+      srsStatsLabel.textContent = `К повтору: ${srsState.queue.length} из ${stats.total} · пройдено за сессию: ${srsState.sessionDone}`;
+
+      if (!srsState.queue.length) {
+        srsBody.innerHTML = `
+          <div class="card-subtle" style="text-align:center;padding:28px 18px">
+            <div style="font-size:32px;margin-bottom:8px">🎉</div>
+            <h4 style="margin:0 0 6px">На сегодня всё повторено!</h4>
+            <p style="margin:0 0 14px;font-size:13.5px;color:var(--text-muted)">Отличная работа. Прогресс сохранён и синхронизирован с аккаунтом.</p>
+            <button class="btn btn-primary btn-sm" id="srsDoneCloseBtn">Закрыть</button>
+          </div>`;
+        document.getElementById('srsDoneCloseBtn').addEventListener('click', () => srsModal.classList.remove('open'));
+        updateSrsBadges();
+        return;
+      }
+
+      const card = srsState.queue[0];
+      if (!srsState.revealed) {
+        srsBody.innerHTML = `
+          <div class="card-subtle" style="text-align:center;padding:34px 18px;min-height:190px;display:flex;flex-direction:column;justify-content:center;align-items:center">
+            <span class="badge badge-accent" style="margin-bottom:12px">${escapeHtml(card.badge)}</span>
+            <div class="ko" style="font-size:28px;font-weight:700;line-height:1.25">${escapeHtml(card.front)}</div>
+            <div class="${card.kind === 'hanja' ? 'hanja' : ''}" style="font-size:15px;color:var(--gold);margin-top:6px">${escapeHtml(card.frontSub || '')}</div>
+          </div>
+          <button class="btn btn-primary" id="srsRevealBtn" style="width:100%;margin-top:14px;padding:11px">Показать ответ</button>
+        `;
+        document.getElementById('srsRevealBtn').addEventListener('click', () => {
+          srsState.revealed = true;
+          renderSrsCard();
+        });
+        return;
+      }
+
+      srsBody.innerHTML = `
+        <div class="card-subtle" style="padding:22px 18px;min-height:190px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+            <span class="badge badge-accent">${escapeHtml(card.badge)}</span>
+            <span class="${card.kind === 'hanja' ? 'hanja' : ''}" style="font-size:14px;color:var(--gold)">${escapeHtml(card.frontSub || '')}</span>
+          </div>
+          <div class="ko" style="font-size:22px;font-weight:700;margin-bottom:4px">${escapeHtml(card.front)}</div>
+          <div style="font-size:16px;font-weight:600;color:var(--accent);margin-bottom:10px">${escapeHtml(card.backTitle)}</div>
+          <div class="ko" style="font-size:14px;padding:10px 12px;background:var(--wongoji-bg);border:1px solid var(--border);border-radius:10px">
+            ${escapeHtml(card.backExample)}
+            ${card.backExampleRu ? `<div style="font-size:12.5px;color:var(--text-muted);margin-top:4px">${escapeHtml(card.backExampleRu)}</div>` : ''}
+          </div>
+          <div style="font-size:12.5px;color:var(--text-muted);margin-top:9px">💡 ${escapeHtml(card.backNote)}</div>
+        </div>
+        <div class="grid-4" style="margin-top:14px;gap:8px">
+          <button class="btn btn-secondary btn-sm" data-srs-rate="1" style="border-color:var(--err);color:var(--err)">Снова<br><small>10 мин</small></button>
+          <button class="btn btn-secondary btn-sm" data-srs-rate="2" style="border-color:var(--warn);color:var(--warn)">Трудно<br><small>×1.2</small></button>
+          <button class="btn btn-primary btn-sm" data-srs-rate="3">Хорошо<br><small>обычно</small></button>
+          <button class="btn btn-gold btn-sm" data-srs-rate="4">Легко<br><small>+бонус</small></button>
+        </div>
+      `;
+
+      srsBody.querySelectorAll('[data-srs-rate]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const rating = Number(btn.dataset.srsRate);
+          window.GeulSRS.reviewCard(card.id, rating);
+          srsState.queue.shift();
+          if (rating === 1) {
+            // Re-insert soon in current session
+            srsState.queue.splice(Math.min(2, srsState.queue.length), 0, card);
+          } else {
+            srsState.sessionDone += 1;
+          }
+          srsState.revealed = false;
+          pushCloudNow();
+          updateSrsBadges();
+          renderSrsCard();
+        });
+      });
+    };
+
+    const openSrs = (deck = 'all') => {
+      srsState = {
+        deck,
+        queue: window.GeulSRS.getDueCards(deck).due.slice(0, 25),
+        revealed: false,
+        sessionDone: 0
+      };
+      srsModal.classList.add('open');
+      renderSrsCard();
+    };
+
+    updateSrsBadges();
+    const srsHomeBtn = document.getElementById('openSrsHome');
+    const srsGramBtn = document.getElementById('openSrsGrammar');
+    const srsHanjaBtn = document.getElementById('openSrsHanja');
+    if (srsHomeBtn) srsHomeBtn.addEventListener('click', () => openSrs('all'));
+    if (srsGramBtn) srsGramBtn.addEventListener('click', () => openSrs('grammar'));
+    if (srsHanjaBtn) srsHanjaBtn.addEventListener('click', () => openSrs('hanja'));
+    document.getElementById('closeSrsModal').addEventListener('click', () => srsModal.classList.remove('open'));
+    srsModal.addEventListener('click', (e) => { if (e.target.id === 'srsModal') srsModal.classList.remove('open'); });
+    document.querySelectorAll('#srsDeckFilters .pill').forEach((p) => {
+      p.addEventListener('click', () => openSrs(p.dataset.srsDeck));
     });
 
     document.getElementById('hanjaSearch').addEventListener('input', renderHanja);
