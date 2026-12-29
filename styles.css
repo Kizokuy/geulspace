@@ -42,7 +42,7 @@
   --font-hanja: "LXGW WenKai TC", "Kaiti TC", "STKaiti", "BiauKai", "Noto Serif KR", "AppleMyungjo", serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --header-h: 62px;
-  --tabbar-h: 68px;
+  --tabbar-h: 52px;
 }
 
 body.dark {
@@ -321,7 +321,7 @@ body {
 main.app-main {
   max-width: 1120px;
   margin: 0 auto;
-  padding: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 22px) 18px 96px;
+  padding: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 22px) 18px 80px;
 }
 
 .view { display: none; animation: fadeUp 0.22s ease; }
@@ -1252,6 +1252,8 @@ details.box .box-body {
 html.modal-open,
 body.modal-open {
   overflow: hidden;
+  background: #0b1214 !important;
+  background-image: none !important;
 }
 .modal-backdrop {
   position: fixed;
@@ -1353,8 +1355,9 @@ body.modal-open {
   position: fixed;
   bottom: 0; left: 0; right: 0;
   z-index: 60;
-  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  height: calc(var(--tabbar-h) + max(env(safe-area-inset-bottom, 0px) * 0.45, 4px));
+  padding-top: 4px;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px) * 0.45, 4px);
   background: var(--header-bg);
   backdrop-filter: blur(22px);
   border-top: 1px solid rgba(223, 176, 96, 0.22);
