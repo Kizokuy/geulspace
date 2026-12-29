@@ -2568,10 +2568,34 @@
     renderChangelogBox();
     applyNewDots();
 
-    // Subtle ambient drifting petals (respects prefers-reduced-motion) + 5-tap logo Easter egg
+    // Subtle ambient drifting petals (respects prefers-reduced-motion & user toggle) + 5-tap logo Easter egg
+    const AMBIENT_PREF_KEY = 'geulspace_ambient_anim_v1';
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isAmbientEnabled = () => {
+      if (reduceMotion) return false;
+      try { return localStorage.getItem(AMBIENT_PREF_KEY) !== '0'; } catch { return true; }
+    };
+    const applyAmbientState = () => {
+      const on = isAmbientEnabled();
+      document.body.classList.toggle('no-ambient-anim', !on);
+      if (!on) {
+        document.querySelectorAll('.petal-layer .hanok-petal, .petal-layer .ink-glyph').forEach((n) => n.remove());
+      }
+    };
+    const ambientToggle = document.getElementById('ambientAnimToggle');
+    if (ambientToggle) {
+      ambientToggle.checked = isAmbientEnabled();
+      ambientToggle.disabled = reduceMotion;
+      ambientToggle.addEventListener('change', () => {
+        try { localStorage.setItem(AMBIENT_PREF_KEY, ambientToggle.checked ? '1' : '0'); } catch {}
+        applyAmbientState();
+        showToast(ambientToggle.checked ? 'Фоновые анимации включены' : 'Фоновые анимации выключены');
+      });
+    }
+    applyAmbientState();
+
     const spawnPetal = (layer, opts = {}) => {
-      if (!layer || reduceMotion) return;
+      if (!layer || !isAmbientEnabled()) return;
       const p = document.createElement('span');
       p.className = 'hanok-petal';
       const startX = opts.x ?? (5 + Math.random() * 90);
@@ -2594,7 +2618,7 @@
       ambientLayer.setAttribute('aria-hidden', 'true');
       document.body.appendChild(ambientLayer);
       const scheduleAmbient = () => {
-        if (document.visibilityState === 'visible') {
+        if (document.visibilityState === 'visible' && isAmbientEnabled()) {
           spawnPetal(ambientLayer);
           if (Math.random() < 0.72) setTimeout(() => spawnPetal(ambientLayer), 1400);
           if (Math.random() < 0.28) setTimeout(() => spawnPetal(ambientLayer), 3000);
@@ -2606,7 +2630,7 @@
       // Ghost calligraphy character drifting softly in the background (auto-removed from DOM)
       const INK_GLYPHS = ['글', '문', '心', '道', '學', '和', '春', '風', '月', '夢', '筆', '詩', '林', '靜'];
       const spawnInkGlyph = () => {
-        if (document.visibilityState === 'visible') {
+        if (document.visibilityState === 'visible' && isAmbientEnabled()) {
           const g = document.createElement('span');
           g.className = 'ink-glyph';
           g.setAttribute('aria-hidden', 'true');
