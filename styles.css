@@ -1361,7 +1361,7 @@ body.modal-open {
   background: var(--header-bg);
   backdrop-filter: blur(22px);
   border-top: 1px solid rgba(223, 176, 96, 0.22);
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
 }
 .tab-btn {
   appearance: none;
@@ -1747,3 +1747,7 @@ body.auth-entering main.app-main {
   background: var(--surface-alt);
   border: 1px solid var(--border);
 }
+
+/* Unified Rules Hub tabs */
+.rules-tab-panel { display: none; }
+.rules-tab-panel.active { display: block; animation: fadeUp 0.24s ease both; }
