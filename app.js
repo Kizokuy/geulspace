@@ -235,6 +235,19 @@
   const WHATS_NEW = {
     enabled: true,   // Set to false to hide all indicators across the entire site
     ttlDays: 14,     // Indicators vanish automatically after 14 days
+    newGrammarUpdatedAt: '2026-12-30',
+    newGrammarIds: [
+      'g-neun-bangmyeon-to','g-euro-inhada-by','g-e-bicchyeo','g-e-ttara-u','g-e-jeong-in',
+      'g-e-banmyeon-as','g-e-gwallyeon-eopsi','g-e-giulda','g-e-dallak','g-e-jeomcha',
+      'g-eul-manchi','g-deon-man-geum','g-eo-yat-eodo','g-neun-tat','g-neun-gok-deok',
+      'g-e-giga','g-e-neunde-bul','g-e-neun-bangbeop','g-eul-su-itdorok','g-e-gi-wihayeo',
+      'g-e-ji-an','g-e-eun-ji','g-e-geon-a','g-e-geo-yeoyo','g-e-pune',
+      'g-e-geoda','g-e-deoeo','g-e-daehage','g-e-biman','g-e-gijun',
+      'g-e-gwanjeom','g-e-jeong-do-ro','g-e-gwallyeon-si','g-e-kku-ge','g-e-jeonhu',
+      'g-e-gwa-do','g-e-jeong-no','g-e-doer','g-e-seng','g-e-ggot',
+      'g-e-haeng','g-e-soyo','g-e-jeong-yeo','g-e-jeokgeuk','g-e-hyeonjang',
+      'g-e-jeongsik','g-e-gi-mian','g-e-jeolban','g-e-mosaek','g-e-gukhan'
+    ],
     items: [
       {
         key: 'grammar-300',
@@ -250,8 +263,68 @@
       }
     ]
   };
+  const NEW_GRAMMAR_SET = new Set(WHATS_NEW.newGrammarIds);
   const NEW_SEEN_KEY = 'geulspace_seen_new_v1';
+  const NEW_GRAMMAR_SEEN_KEY = 'geulspace_seen_grammar_v1';
   const NEW_PREF_KEY = 'geulspace_show_new_dots_v1';
+  function isNewWindowActive(dateStr) {
+    if (!isNewDotsEnabled()) return false;
+    const ts = Date.parse(dateStr + 'T00:00:00Z');
+    return Number.isNaN(ts) || (Date.now() - ts <= WHATS_NEW.ttlDays * 86400000);
+  }
+  function loadSeenGrammar() {
+    try { return JSON.parse(localStorage.getItem(NEW_GRAMMAR_SEEN_KEY) || '{}') || {}; } catch { return {}; }
+  }
+  function markGrammarSeen(id) {
+    if (!NEW_GRAMMAR_SET.has(id)) return;
+    const seen = loadSeenGrammar();
+    if (seen[id] === WHATS_NEW.newGrammarUpdatedAt) return;
+    seen[id] = WHATS_NEW.newGrammarUpdatedAt;
+    try { localStorage.setItem(NEW_GRAMMAR_SEEN_KEY, JSON.stringify(seen)); } catch {}
+  }
+  function isGrammarUnseenNew(id) {
+    if (!isNewWindowActive(WHATS_NEW.newGrammarUpdatedAt)) return false;
+    if (!NEW_GRAMMAR_SET.has(id)) return false;
+    return loadSeenGrammar()[id] !== WHATS_NEW.newGrammarUpdatedAt;
+  }
+  function renderChangelogBox() {
+    const box = document.getElementById('changelogBox');
+    const logs = window.GEUL_CHANGELOG || [];
+    if (!box || !logs.length) return;
+    const fmtInline = (s) => escapeHtml(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
+    const renderSections = (entry) => (entry.sections || []).map((sec) => `
+      <div class="changelog-sec-title">${escapeHtml(sec.title)}</div>
+      <ul class="changelog-list">${(sec.items || []).map((it) => `<li>${fmtInline(it)}</li>`).join('')}</ul>
+    `).join('');
+    const current = logs[0];
+    const older = logs.slice(1);
+    box.innerHTML = `
+      <div class="changelog-current">
+        <div class="changelog-current-head">
+          <span class="badge badge-accent">v${escapeHtml(current.version)}</span>
+          <span style="color:var(--text-muted);font-weight:600">${escapeHtml(current.date || '')}</span>
+          <span class="badge badge-gold">текущая</span>
+        </div>
+        ${renderSections(current)}
+      </div>
+      ${older.length ? `
+        <details class="changelog-history">
+          <summary>История обновлений (${older.length} ${older.length === 1 ? 'версия' : (older.length < 5 ? 'версии' : 'версий')})</summary>
+          <div class="changelog-scroll">
+            ${older.map((entry) => `
+              <div class="changelog-entry">
+                <div class="changelog-current-head" style="margin-bottom:4px">
+                  <strong>v${escapeHtml(entry.version)}</strong>
+                  <span style="color:var(--text-muted)">${escapeHtml(entry.date || '')}</span>
+                </div>
+                ${renderSections(entry)}
+              </div>
+            `).join('')}
+          </div>
+        </details>
+      ` : ''}
+    `;
+  }
   function isNewDotsEnabled() {
     if (!WHATS_NEW.enabled) return false;
     try { return localStorage.getItem(NEW_PREF_KEY) !== '0'; } catch { return true; }
@@ -1467,7 +1540,9 @@
     const pos = document.getElementById('grammarPosFilter')?.value || 'all';
     const sortBy = document.getElementById('grammarSort')?.value || 'default';
     const list = grammarList.filter((g) => {
-      if (state.grammarCategory !== 'all' && g.category !== state.grammarCategory) return false;
+      if (state.grammarCategory === 'new') {
+        if (!NEW_GRAMMAR_SET.has(g.id)) return false;
+      } else if (state.grammarCategory !== 'all' && g.category !== state.grammarCategory) return false;
       if (lvl !== 'all' && g.level !== lvl) return false;
       if (tag !== 'all' && !(g.examples || []).some((ex) => (ex.tag || '').includes(tag))) return false;
       if (pos !== 'all') {
@@ -1513,6 +1588,7 @@
     const g = grammarList.find((item) => item.id === id);
     if (!g || !detailView || !listView) return;
     state.activeGrammarId = g.id;
+    markGrammarSeen(g.id);
 
     const pool = grammarList;
     const idx = pool.findIndex((item) => item.id === g.id);
@@ -1686,6 +1762,12 @@
       return;
     }
     const PER_PAGE = 8;
+    const newPill = document.getElementById('grammarNewFilterPill');
+    if (newPill) {
+      const showNewPill = isNewWindowActive(WHATS_NEW.newGrammarUpdatedAt);
+      newPill.style.display = showNewPill ? '' : 'none';
+      if (!showNewPill && state.grammarCategory === 'new') state.grammarCategory = 'all';
+    }
     document.querySelectorAll('#grammarFilters .pill').forEach((p) => {
       p.classList.toggle('active', p.dataset.gcat === state.grammarCategory);
     });
@@ -1699,7 +1781,7 @@
     const slice = list.slice((state.grammarPage - 1) * PER_PAGE, state.grammarPage * PER_PAGE);
 
     grid.innerHTML = slice.map((g) => `
-      <div class="card grammar-card" data-open-grammar="${escapeHtml(g.id)}">
+      <div class="card grammar-card${isGrammarUnseenNew(g.id) ? ' has-new-dot' : ''}" data-open-grammar="${escapeHtml(g.id)}">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
           <strong class="ko" style="font-size:18px;color:var(--accent)">${escapeHtml(g.pattern)}</strong>
           <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
@@ -2412,8 +2494,10 @@
       newDotsToggle.addEventListener('change', () => {
         try { localStorage.setItem(NEW_PREF_KEY, newDotsToggle.checked ? '1' : '0'); } catch {}
         applyNewDots();
+        if (state.view === 'grammar') renderGrammar();
       });
     }
+    renderChangelogBox();
     applyNewDots();
 
     document.getElementById('brandHome').addEventListener('click', () => setView('home'));
