@@ -921,14 +921,14 @@
         </div>
         <button class="timer-badge ${state.timerId ? 'running' : ''}" id="timerBtn">${ico('clock', 'ico-sm')} ${formatTimer(state.timerSec)}</button>
       </div>
-      <textarea class="korean-editor ko" id="essayInput" rows="${task.type === '54' ? 11 : 6}" placeholder="${task.type === '53' ? 'Начните описание графика в стиле -ㄴ다/는다 (без заголовка)…' : 'Напишите эссе из 4 абзацев (서론 · 본론 1 · 본론 2 · 결론) в стиле -ㄴ다/는다…'}">${escapeHtml(draft)}</textarea>
+      <textarea class="korean-editor ko" id="essayInput" rows="${task.type === '54' ? 11 : 6}" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="${task.type === '53' ? 'Начните описание графика в стиле -ㄴ다/는다 (без заголовка)…' : 'Напишите эссе из 4 абзацев (서론 · 본론 1 · 본론 2 · 결론) в стиле -ㄴ다/는다…'}">${escapeHtml(draft)}</textarea>
       <div id="wongojiContainer" style="${state.showWongoji ? '' : 'display:none'}"></div>
     ` : `
       <div class="blank-inputs">
         ${task.blanks.map((b) => `
           <div>
             <label for="blank-${b.key}" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:5px;color:var(--accent)">${escapeHtml(b.label)}</label>
-            <input class="korean-input ko" id="blank-${b.key}" type="text" value="${escapeHtml(draft[b.key] || '')}" placeholder="${escapeHtml(b.placeholder)}" />
+            <input class="korean-input ko" id="blank-${b.key}" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" value="${escapeHtml(draft[b.key] || '')}" placeholder="${escapeHtml(b.placeholder)}" />
           </div>
         `).join('')}
       </div>
@@ -2619,7 +2619,7 @@
                     ${roleTag}
                   </div>
                   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-                    <input type="text" class="input" data-note-input value="${escapeHtml(item.note || '')}" maxlength="60" placeholder="Имя или заметка (пусто — убрать)" style="flex:1;min-width:160px;padding:6px 10px;font-size:13px" />
+                    <input type="text" class="input" data-note-input autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" value="${escapeHtml(item.note || '')}" maxlength="60" placeholder="Имя или заметка (пусто — убрать)" style="flex:1;min-width:160px;padding:6px 10px;font-size:13px" />
                     <button class="btn btn-primary btn-sm" data-save-note="${escapeHtml(item.email)}" title="Сохранить имя" aria-label="Сохранить имя">${ico('check', 'ico-sm')}</button>
                     <button class="btn btn-ghost btn-sm" data-cancel-note title="Отмена" aria-label="Отмена">${ico('x', 'ico-sm')}</button>
                   </div>
@@ -2984,10 +2984,10 @@
           <div class="editor-toolbar">
             <span class="char-counter" id="mockCounter">${window.Wongoji.countChars(draft)} / ${t.minChars}–${t.maxChars}자</span>
           </div>
-          <textarea class="korean-editor ko" id="mockEssayInput" rows="${t.type === '54' ? 8 : 5}" placeholder="Пишите в стиле -ㄴ다/는다…">${escapeHtml(draft)}</textarea>
+          <textarea class="korean-editor ko" id="mockEssayInput" rows="${t.type === '54' ? 8 : 5}" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Пишите в стиле -ㄴ다/는다…">${escapeHtml(draft)}</textarea>
         ` : `
           <div class="blank-inputs">
-            ${t.blanks.map((b) => `<div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px">${escapeHtml(b.label)}</label><input class="korean-input ko" data-mock-blank="${b.key}" value="${escapeHtml(draft[b.key] || '')}" placeholder="Ваш ответ…" /></div>`).join('')}
+            ${t.blanks.map((b) => `<div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px">${escapeHtml(b.label)}</label><input class="korean-input ko" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" data-mock-blank="${b.key}" value="${escapeHtml(draft[b.key] || '')}" placeholder="Ваш ответ…" /></div>`).join('')}
           </div>
         `}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px">
