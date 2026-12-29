@@ -384,7 +384,9 @@ ${topicLine}
 
     if (settings.provider === 'gemini') {
       rawText = await window.GeulAI.callGeminiFast(settings, prompt, {
-        temperature: 0.7,
+        systemInstruction: 'Ты — официальный составитель заданий TOPIK II 쓰기 (NIIED). Возвращай ТОЛЬКО валидный компактный JSON без markdown.',
+        temperature: 0.65,
+        maxOutputTokens: 1600,
         responseMimeType: 'application/json',
         timeoutMs: 45000
       });
