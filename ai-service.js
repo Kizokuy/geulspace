@@ -8,7 +8,9 @@ window.GeulAI = (function () {
     provider: 'gemini', // 'gemini' | 'openai'
     apiKey: '',
     model: 'gemini-helium',
-    endpoint: 'https://api.openai.com/v1/chat/completions'
+    endpoint: 'https://api.openai.com/v1/chat/completions',
+    syncEnabled: true,
+    updatedAt: ''
   };
 
   function getSettings() {
@@ -24,8 +26,12 @@ window.GeulAI = (function () {
     }
   }
 
-  function saveSettings(next) {
-    const merged = { ...getSettings(), ...next };
+  function saveSettings(next, opts = {}) {
+    const merged = {
+      ...getSettings(),
+      ...next,
+      updatedAt: opts.updatedAt || new Date().toISOString()
+    };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
     return merged;
   }
