@@ -383,22 +383,11 @@ ${topicLine}
     let rawText = '';
 
     if (settings.provider === 'gemini') {
-      const model = (settings.model || 'gemini-helium').trim();
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey.trim())}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.75, responseMimeType: 'application/json' }
-        })
+      rawText = await window.GeulAI.callGeminiFast(settings, prompt, {
+        temperature: 0.7,
+        responseMimeType: 'application/json',
+        timeoutMs: 45000
       });
-      if (!res.ok) {
-        const errBody = await res.text().catch(() => '');
-        throw new Error(`Ошибка Gemini API (${res.status}): ${errBody.slice(0, 220)}`);
-      }
-      const data = await res.json();
-      rawText = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('\n') || '';
     } else {
       const endpoint = (settings.endpoint || 'https://api.openai.com/v1/chat/completions').trim();
       const res = await fetch(endpoint, {
