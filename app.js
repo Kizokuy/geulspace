@@ -776,10 +776,13 @@
       return;
     }
     title.innerHTML = `<span class="hanja" style="font-size:24px;color:var(--gold)">${escapeHtml(entry.hanja)}</span> · <span class="ko">${escapeHtml(entry.hangul || '')}</span>`;
+    const emptyHint = (entry.hanja && entry.hanja.length === 1)
+      ? 'Редкий иероглиф — в базе libhangul нет краткого описания. Нажмите «✨ Объяснить с ИИ», чтобы получить значение, образ и примеры.'
+      : 'Значение отсутствует для этого составного слова — разберите по слогам ниже или нажмите «✨ Объяснить с ИИ».';
     body.innerHTML = `
       <div class="card-subtle" style="margin-bottom:12px">
         <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px">Значение (훈음 из базы libhangul)</div>
-        <div class="ko" style="font-size:16px;font-weight:600">${escapeHtml(entry.meaning || 'Значение отсутствует для этого составного слова — разберите по слогам ниже.')}</div>
+        <div class="ko" style="font-size:15.5px;font-weight:600">${escapeHtml(entry.meaning || emptyHint)}</div>
       </div>
       <div id="dbModalExtra"></div>
       <div id="dbModalAiBox" style="margin-top:12px"></div>
