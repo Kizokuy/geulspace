@@ -277,11 +277,38 @@ window.GeulDictDB = (function () {
     }
   }
 
+  let etymCache = null;
+  let etymPromise = null;
+  async function getEtymology(hanjaChar) {
+    if (!hanjaChar || hanjaChar.length !== 1) return null;
+    if (!etymCache) {
+      if (!etymPromise) {
+        etymPromise = fetch(`./data/hanja_etym.json?v=${BUNDLED_VER}`)
+          .then((r) => (r.ok ? r.json() : {}))
+          .then((data) => { etymCache = data || {}; return etymCache; })
+          .catch(() => { etymPromise = null; return {}; });
+      }
+      await etymPromise;
+    }
+    const arr = etymCache?.[hanjaChar];
+    if (!Array.isArray(arr)) return null;
+    return {
+      def: arr[0] || '',
+      radical: arr[1] || '',
+      decomposition: arr[2] || '',
+      type: arr[3] || '',
+      hint: arr[4] || '',
+      semantic: arr[5] || '',
+      phonetic: arr[6] || ''
+    };
+  }
+
   return {
     getCuratedRoots,
     decomposeWord,
     lookupSyllableInDB,
     ensureBundledLoaded,
+    getEtymology,
     countImported,
     clearImported,
     parseImportText,
