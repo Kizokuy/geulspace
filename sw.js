@@ -1,4 +1,4 @@
-const CACHE_NAME = 'geulspace-v11';
+const CACHE_NAME = 'geulspace-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,10 @@ const ASSETS = [
   './data/templates.js',
   './data/hanja_preview.js',
   './icon.svg',
+  './favicon-32.png',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png',
   './manifest.webmanifest'
 ];
 
