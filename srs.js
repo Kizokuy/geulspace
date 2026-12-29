@@ -69,7 +69,10 @@ window.GeulSRS = (function () {
       });
     }
     if (filter === 'all' || filter === 'hanja') {
-      (window.GEUL_HANJA_SEED || []).forEach((h) => {
+      const roots = window.GeulDictDB
+        ? window.GeulDictDB.getCuratedRoots()
+        : (window.GEUL_HANJA_SEED || []);
+      roots.forEach((h) => {
         h.words.forEach((w) => {
           cards.push({
             id: `h:${w.word}`,
