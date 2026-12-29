@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — TOPIK II 쓰기 & Korean Studio</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.11.2" />
-  <link rel="icon" href="./favicon-32.png?v=0.11.2" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.11.2" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.11.2" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.11.2" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.12.0" />
+  <link rel="icon" href="./favicon-32.png?v=0.12.0" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.12.0" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.12.0" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.12.0" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.11.2" />
+  <link rel="stylesheet" href="./styles.css?v=0.12.0" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -156,7 +156,7 @@
             <button class="btn btn-ghost btn-sm" id="openAiFromHome">Настроить ИИ-ключ</button>
             <button class="btn btn-ghost btn-sm" id="checkUpdateBtn"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Проверить обновление</button>
           </div>
-          <div style="margin-top:8px;font-size:11.5px;color:var(--text-muted)" id="appVersionLabel">Версия: 0.11.2</div>
+          <div style="margin-top:8px;font-size:11.5px;color:var(--text-muted)" id="appVersionLabel">Версия: 0.12.0</div>
         </div>
 
         <div class="card">
@@ -241,30 +241,35 @@
 
     <!-- GRAMMAR (문법) -->
     <section class="view" id="view-grammar">
-      <div class="card hero-card">
-        <span class="eyebrow">TOPIK II · 문법 (30 ключевых конструкций)</span>
-        <h2 class="hero-title" style="font-size:26px">Грамматика для письма и чтения</h2>
-        <p class="hero-sub">
-          Отобранное ядро конструкций, которые реально приносят баллы в <strong>Q52, Q53 и Q54</strong>. Нажмите на карточку, чтобы скопировать конструкцию в буфер.
-        </p>
-        <div class="mt-16">
-          <input class="korean-input" id="grammarSearch" type="search" placeholder="Поиск по грамматике (반면, 인해, 전망), переводу или подсказке…" />
+      <div id="grammarListView">
+        <div class="card hero-card">
+          <span class="eyebrow">TOPIK II · 문법 (48 ключевых конструкций)</span>
+          <h2 class="hero-title" style="font-size:26px">Грамматика для письма и чтения</h2>
+          <p class="hero-sub">
+            Полная справочная база конструкций уровня <strong>3–6급</strong> с объяснениями, схемами присоединения, тремя примерами, ловушками и сравнениями. Нажмите на любую карточку, чтобы открыть подробный урок на весь экран.
+          </p>
+          <div class="mt-16">
+            <input class="korean-input" id="grammarSearch" type="search" placeholder="Поиск по грамматике (반면, 인해, 비로소), переводу или подсказке…" />
+          </div>
+          <div class="filter-pills mt-12" id="grammarFilters" style="margin-bottom:0">
+            <button class="pill active" data-gcat="all">Все (48)</button>
+            <button class="pill" data-gcat="cause">Причина</button>
+            <button class="pill" data-gcat="contrast">Контраст</button>
+            <button class="pill" data-gcat="add">Усиление</button>
+            <button class="pill" data-gcat="goal">Вывод / Цель</button>
+            <button class="pill" data-gcat="trend">Q53 / Тренды</button>
+            <button class="pill" data-gcat="logic">Способ / Логика</button>
+          </div>
+          <div class="mt-12">
+            <button class="btn btn-gold btn-sm" id="openSrsGrammar"><svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> Повторять 문법 в карточках SRS</button>
+          </div>
         </div>
-        <div class="filter-pills mt-12" id="grammarFilters" style="margin-bottom:0">
-          <button class="pill active" data-gcat="all">Все (30)</button>
-          <button class="pill" data-gcat="cause">Причина</button>
-          <button class="pill" data-gcat="contrast">Контраст</button>
-          <button class="pill" data-gcat="add">Усиление</button>
-          <button class="pill" data-gcat="goal">Вывод / Цель</button>
-          <button class="pill" data-gcat="trend">Q53 / Тренды</button>
-        </div>
-        <div class="mt-12">
-          <button class="btn btn-gold btn-sm" id="openSrsGrammar"><svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> Повторять 문법 в карточках SRS</button>
-        </div>
+
+        <div class="grid-2 mt-20" id="grammarGrid"></div>
+        <div id="grammarPager" class="mt-16"></div>
       </div>
 
-      <div class="grid-2 mt-20" id="grammarGrid"></div>
-      <div id="grammarPager" class="mt-16"></div>
+      <div id="grammarDetailView" style="display:none"></div>
     </section>
 
     <!-- HANDBOOK -->
@@ -276,6 +281,30 @@
         </div>
         <div class="grid-4" id="hbScoring"></div>
         <div class="rubric-grid mt-16" id="hbPillars"></div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="section-head">
+          <h2>Схема идеального Q53 (200–300자)</h2>
+          <span class="badge badge-accent">4 шага · без заголовка</span>
+        </div>
+        <div class="blueprint-grid" id="hbQ53Blueprint"></div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="section-head">
+          <h2>Схема идеального эссе Q54 (600–700자)</h2>
+          <span class="badge badge-gold">4 абзаца · 50 баллов</span>
+        </div>
+        <div class="blueprint-grid" id="hbQ54Blueprint"></div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="section-head">
+          <h2>Разговорный vs письменный стиль (구어체 → 문어체)</h2>
+          <span>Обязательно для высоких баллов</span>
+        </div>
+        <div class="style-table-wrap" id="hbStyleCompare"></div>
       </div>
 
       <div class="card mt-20">
@@ -504,9 +533,9 @@
         <button class="btn btn-ghost btn-sm" id="closeSrsModal" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="filter-pills" id="srsDeckFilters" style="margin-bottom:14px">
-        <button class="pill active" data-srs-deck="all">Все (210)</button>
+        <button class="pill active" data-srs-deck="all">Все (228)</button>
         <button class="pill" data-srs-deck="hanja">한자 (180)</button>
-        <button class="pill" data-srs-deck="grammar">문법 (30)</button>
+        <button class="pill" data-srs-deck="grammar">문법 (48)</button>
       </div>
       <div id="srsBody"></div>
     </div>
@@ -525,17 +554,17 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.11.2"></script>
-  <script src="./data/templates.js?v=0.11.2"></script>
-  <script src="./data/grammar.js?v=0.11.2"></script>
-  <script src="./data/hanja_preview.js?v=0.11.2"></script>
-  <script src="./data/hanja_ext.js?v=0.11.2"></script>
-  <script src="./dict-db.js?v=0.11.2"></script>
-  <script src="./wongoji.js?v=0.11.2"></script>
-  <script src="./ai-service.js?v=0.11.2"></script>
-  <script src="./generator.js?v=0.11.2"></script>
-  <script src="./srs.js?v=0.11.2"></script>
-  <script src="./auth-sync.js?v=0.11.2"></script>
-  <script src="./app.js?v=0.11.2"></script>
+  <script src="./data/tasks.js?v=0.12.0"></script>
+  <script src="./data/templates.js?v=0.12.0"></script>
+  <script src="./data/grammar.js?v=0.12.0"></script>
+  <script src="./data/hanja_preview.js?v=0.12.0"></script>
+  <script src="./data/hanja_ext.js?v=0.12.0"></script>
+  <script src="./dict-db.js?v=0.12.0"></script>
+  <script src="./wongoji.js?v=0.12.0"></script>
+  <script src="./ai-service.js?v=0.12.0"></script>
+  <script src="./generator.js?v=0.12.0"></script>
+  <script src="./srs.js?v=0.12.0"></script>
+  <script src="./auth-sync.js?v=0.12.0"></script>
+  <script src="./app.js?v=0.12.0"></script>
 </body>
 </html>
