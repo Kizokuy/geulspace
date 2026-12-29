@@ -31,6 +31,13 @@
   }
   function saveJson(key, val) {
     localStorage.setItem(key, JSON.stringify(val));
+    if (window.GeulAuth && (key === DRAFT_KEY || key === HISTORY_KEY)) {
+      window.GeulAuth.schedulePush({
+        drafts: state.drafts,
+        history: state.history,
+        customTasks: window.GeulGenerator ? window.GeulGenerator.loadCustomTasks() : []
+      });
+    }
   }
 
   function showToast(msg) {
@@ -718,6 +725,89 @@
         btn.disabled = false;
         btn.innerHTML = '✨ Сгенерировать с ИИ';
       }
+    });
+
+    // Auth / Sync modal wiring
+    const authModal = document.getElementById('authModal');
+    const authErr = document.getElementById('authErrorBox');
+    const updateAuthUI = (info) => {
+      const dot = document.getElementById('authDot');
+      const lbl = document.getElementById('authLabel');
+      const box = document.getElementById('authSignedInBox');
+      const emailEl = document.getElementById('authEmailText');
+      const gBtn = document.getElementById('authGoogleBtn');
+      if (dot) dot.classList.toggle('online', Boolean(info?.signedIn));
+      if (lbl) lbl.textContent = info?.signedIn ? 'В сети' : 'Аккаунт';
+      if (box) box.style.display = info?.signedIn ? 'flex' : 'none';
+      if (emailEl) emailEl.textContent = info?.email || '';
+      if (gBtn) gBtn.style.display = info?.signedIn ? 'none' : '';
+    };
+
+    if (window.GeulAuth) {
+      window.GeulAuth.onChange(updateAuthUI);
+      window.GeulAuth.init();
+
+      window.addEventListener('geul:auth-denied', (e) => {
+        authErr.textContent = `⛔ Доступ закрыт: ${e.detail?.email || 'этот email'} не найден в whitelist.`;
+        authErr.style.display = 'flex';
+        authModal.classList.add('open');
+      });
+
+      window.addEventListener('geul:cloud-pulled', (e) => {
+        const d = e.detail || {};
+        if (d.drafts && typeof d.drafts === 'object') {
+          state.drafts = { ...state.drafts, ...d.drafts };
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(state.drafts));
+        }
+        if (d.history && typeof d.history === 'object') {
+          state.history = { ...state.history, ...d.history };
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history));
+        }
+        if (Array.isArray(d.custom_tasks) && d.custom_tasks.length && window.GeulGenerator) {
+          const localCustom = window.GeulGenerator.loadCustomTasks();
+          const seen = new Set(localCustom.map((t) => t.id));
+          const merged = [...localCustom];
+          d.custom_tasks.forEach((t) => { if (t?.id && !seen.has(t.id)) merged.push(t); });
+          localStorage.setItem('geulspace_custom_tasks_v1', JSON.stringify(merged.slice(0, 60)));
+        }
+        updateHomeStats();
+        if (state.view === 'practice') { renderTaskList(); renderWorkspace(); }
+        showToast('☁️ Прогресс синхронизирован');
+      });
+    }
+
+    document.getElementById('openAuthModal').addEventListener('click', () => {
+      authErr.style.display = 'none';
+      const c = window.GeulAuth ? window.GeulAuth.getConfig() : {};
+      document.getElementById('sbUrl').value = c.url || '';
+      document.getElementById('sbAnonKey').value = c.anonKey || '';
+      authModal.classList.add('open');
+    });
+    document.getElementById('closeAuthModal').addEventListener('click', () => authModal.classList.remove('open'));
+    authModal.addEventListener('click', (e) => { if (e.target.id === 'authModal') authModal.classList.remove('open'); });
+
+    document.getElementById('saveSbCfgBtn').addEventListener('click', () => {
+      window.GeulAuth.saveConfig({
+        url: document.getElementById('sbUrl').value,
+        anonKey: document.getElementById('sbAnonKey').value
+      });
+      window.GeulAuth.init();
+      showToast('Подключение Supabase сохранено');
+    });
+
+    document.getElementById('authGoogleBtn').addEventListener('click', async () => {
+      authErr.style.display = 'none';
+      try {
+        await window.GeulAuth.signInWithGoogle();
+      } catch (err) {
+        authErr.textContent = `⚠️ ${err.message || String(err)}`;
+        authErr.style.display = 'flex';
+      }
+    });
+
+    document.getElementById('authSignOutBtn').addEventListener('click', async () => {
+      await window.GeulAuth.signOut();
+      showToast('Вы вышли из аккаунта');
     });
 
     document.getElementById('hanjaSearch').addEventListener('input', renderHanja);
