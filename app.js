@@ -707,6 +707,8 @@
   let bundledLoading = false;
   let hanjaSearchSeq = 0;
   let hanjaDebounce = null;
+  let hanjaDbLimit = 36;
+  let lastHanjaQuery = '';
   async function ensureServerDict() {
     if (bundledLoading || !window.GeulDictDB?.ensureBundledLoaded) return;
     const badge = document.getElementById('dictDbBadge');
@@ -762,8 +764,53 @@
     });
   }
 
+  function openDbEntryModal(entry) {
+    const modal = document.getElementById('hanjaModal');
+    const body = document.getElementById('hanjaModalBody');
+    const title = document.getElementById('hanjaModalTitle');
+    if (!modal || !body || !entry) return;
+    // If entry matches one of our curated 60 roots, show the rich curated card
+    const curated = hanjaSeed.find((h) => h.hanja === entry.hanja);
+    if (curated) {
+      openHanjaModal(curated.hanja);
+      return;
+    }
+    title.innerHTML = `<span class="hanja" style="font-size:24px;color:var(--gold)">${escapeHtml(entry.hanja)}</span> · <span class="ko">${escapeHtml(entry.hangul || '')}</span>`;
+    body.innerHTML = `
+      <div class="card-subtle" style="margin-bottom:12px">
+        <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px">Значение (훈음 из базы libhangul)</div>
+        <div class="ko" style="font-size:16px;font-weight:600">${escapeHtml(entry.meaning || 'Значение отсутствует для этого составного слова — разберите по слогам ниже.')}</div>
+      </div>
+      <div id="dbModalExtra"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn btn-secondary btn-sm" id="dbModalCopyBtn">Копировать ${escapeHtml(entry.hanja)}</button>
+        <button class="btn btn-primary btn-sm" id="dbModalCloseBtn">Закрыть</button>
+      </div>
+    `;
+    modal.classList.add('open');
+    document.getElementById('dbModalCloseBtn').addEventListener('click', () => modal.classList.remove('open'));
+    document.getElementById('dbModalCopyBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(entry.hanja); showToast(`Скопировано: ${entry.hanja}`); }
+      catch { showToast(entry.hanja); }
+    });
+    // If multi-syllable, offer instant breakdown right inside the modal
+    if (entry.hangul && entry.hangul.length >= 2 && window.GeulDictDB) {
+      const parts = window.GeulDictDB.decomposeWord(entry.hangul);
+      const extra = document.getElementById('dbModalExtra');
+      extra.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap">${parts.map((p) => `
+        <div class="card-subtle" style="flex:1;min-width:110px">
+          <strong class="ko" style="color:var(--accent);font-size:18px">${escapeHtml(p.syllable)}</strong>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:3px">${p.candidates.map((c) => `<span class="hanja" style="color:var(--gold)">${escapeHtml(c.hanja)}</span> ${escapeHtml(c.meaning)}`).join('<br>') || 'поиск…'}</div>
+        </div>`).join('')}</div>`;
+    }
+  }
+
   function renderHanja() {
     const q = (document.getElementById('hanjaSearch').value || '').trim().toLowerCase();
+    if (q !== lastHanjaQuery) {
+      lastHanjaQuery = q;
+      hanjaDbLimit = 36;
+    }
 
     // 1. Live syllable-by-syllable Hanja breakdown for multi-syllable Korean words
     const decBox = document.getElementById('hanjaDecomposeBox');
@@ -811,39 +858,45 @@
       }
     }
 
-    // 2. Imported IndexedDB search (exact index first, stale-response guard)
+    // 2. Imported IndexedDB search (exact index first, expandable limit, opens modal on tap)
     const dbBox = document.getElementById('hanjaDbResultsBox');
     if (dbBox && window.GeulDictDB) {
       const seq = ++hanjaSearchSeq;
       if (q.length >= 1) {
-        window.GeulDictDB.searchImported(q, 24).then((hits) => {
+        window.GeulDictDB.searchImported(q, hanjaDbLimit + 1).then((rawHits) => {
           if (seq !== hanjaSearchSeq) return; // Ignore stale query
+          const hasMore = rawHits.length > hanjaDbLimit;
+          const hits = rawHits.slice(0, hanjaDbLimit);
           if (!hits.length) { dbBox.innerHTML = ''; return; }
           dbBox.innerHTML = `
             <div class="card">
               <div class="section-head" style="margin-bottom:8px">
-                <h3 style="margin:0;font-size:15px">Найдено в большой базе 한자</h3>
-                <span class="badge badge-gold">${hits.length}</span>
+                <h3 style="margin:0;font-size:15px">Из большой базы 한자 (libhangul)</h3>
+                <span class="badge badge-gold">${hits.length}${hasMore ? '+' : ''}</span>
               </div>
               <div class="grid-3">
-                ${hits.map((h) => `
-                  <div class="card-subtle" style="padding:10px 12px;cursor:pointer" data-db-word="${escapeHtml(h.hangul)}">
+                ${hits.map((h, i) => `
+                  <div class="card-subtle" style="padding:10px 12px;cursor:pointer" data-db-idx="${i}">
                     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
                       <strong class="ko" style="color:var(--accent)">${escapeHtml(h.hangul)}</strong>
-                      <span class="hanja" style="color:var(--gold)">${escapeHtml(h.hanja)}</span>
+                      <span class="hanja" style="color:var(--gold);font-size:18px">${escapeHtml(h.hanja)}</span>
                     </div>
-                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${escapeHtml(h.meaning || 'нажмите для разбора по слогам')}</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${escapeHtml(h.meaning || 'нажмите для подробностей')}</div>
                   </div>
                 `).join('')}
               </div>
+              ${hasMore ? `<div style="text-align:center;margin-top:12px"><button class="btn btn-secondary btn-sm" id="hanjaLoadMoreBtn">Показать ещё (+36)</button></div>` : ''}
             </div>`;
-          dbBox.querySelectorAll('[data-db-word]').forEach((el) => {
-            el.addEventListener('click', () => {
-              document.getElementById('hanjaSearch').value = el.dataset.dbWord;
-              renderHanja();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            });
+          dbBox.querySelectorAll('[data-db-idx]').forEach((el) => {
+            el.addEventListener('click', () => openDbEntryModal(hits[Number(el.dataset.dbIdx)]));
           });
+          const moreBtn = document.getElementById('hanjaLoadMoreBtn');
+          if (moreBtn) {
+            moreBtn.addEventListener('click', () => {
+              hanjaDbLimit += 36;
+              renderHanja();
+            });
+          }
         });
       } else {
         dbBox.innerHTML = '';
