@@ -254,6 +254,9 @@
     if (viewName === 'grammar') {
       renderGrammar();
     }
+    if (viewName === 'handbook') {
+      showRulesHub();
+    }
     if (viewName === 'reading') {
       renderReadingList();
     }
@@ -391,6 +394,19 @@
         }
       });
     });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showRulesHub() {
+    const hub = document.getElementById('rulesHubWrap');
+    if (hub) hub.style.display = 'block';
+    document.querySelectorAll('.rules-tab-panel').forEach((p) => p.classList.remove('active'));
+  }
+
+  function openRulesPanel(panel) {
+    const hub = document.getElementById('rulesHubWrap');
+    if (hub) hub.style.display = 'none';
+    document.querySelectorAll('.rules-tab-panel').forEach((p) => p.classList.toggle('active', p.id === `rulesPanel-${panel}`));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -2240,11 +2256,13 @@
     });
 
     renderFooterQuote(false);
-    document.querySelectorAll('#rulesTabs [data-rtab]').forEach((btn) => {
+    document.querySelectorAll('[data-open-rule]').forEach((btn) => {
+      btn.addEventListener('click', () => openRulesPanel(btn.dataset.openRule));
+    });
+    document.querySelectorAll('[data-rules-back]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const tab = btn.dataset.rtab;
-        document.querySelectorAll('#rulesTabs [data-rtab]').forEach((b) => b.classList.toggle('active', b === btn));
-        document.querySelectorAll('.rules-tab-panel').forEach((p) => p.classList.toggle('active', p.id === `rulesPanel-${tab}`));
+        showRulesHub();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
 
