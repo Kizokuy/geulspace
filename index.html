@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — TOPIK II 쓰기 & Korean Studio</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.26.0" />
-  <link rel="icon" href="./favicon-32.png?v=0.26.0" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.26.0" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.26.0" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.26.0" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.27.0" />
+  <link rel="icon" href="./favicon-32.png?v=0.27.0" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.27.0" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.27.0" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.27.0" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.26.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.27.0" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -74,9 +74,8 @@
 
       <nav class="desktop-nav" aria-label="Основная навигация">
         <button class="nav-btn active" data-view="home">Обзор</button>
-        <button class="nav-btn" data-view="topik">TOPIK Практика</button>
-        <button class="nav-btn" data-view="grammar">문법 Грамматика</button>
-        <button class="nav-btn" data-view="handbook">Справочник</button>
+        <button class="nav-btn" data-view="topik">Практика TOPIK</button>
+        <button class="nav-btn" data-view="handbook">Правила</button>
         <button class="nav-btn" data-view="hanja">한자 Словарь</button>
       </nav>
 
@@ -112,44 +111,48 @@
         </div>
       </div>
 
-      <div class="grid-4 mt-20">
-        <div class="stat-tile" data-goto="practice" data-filter="51">
-          <div class="stat-label">Q51 · Письмо</div>
-          <div class="stat-value">10 <span style="font-size:14px;color:var(--text-muted)">б.</span></div>
-          <div class="stat-meta" id="stat-51">0 в работе</div>
+      <div class="card mt-20">
+        <div class="section-head" style="margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="badge badge-gold">1교시 · 쓰기</span>
+            <h2 style="margin:0">Письменная часть (100 б.)</h2>
+          </div>
+          <button class="btn btn-ghost btn-sm" data-goto="topik" type="button">Все разделы TOPIK →</button>
         </div>
-        <div class="stat-tile" data-goto="practice" data-filter="52">
-          <div class="stat-label">Q52 · Текст</div>
-          <div class="stat-value">10 <span style="font-size:14px;color:var(--text-muted)">б.</span></div>
-          <div class="stat-meta" id="stat-52">0 в работе</div>
-        </div>
-        <div class="stat-tile" data-goto="practice" data-filter="53">
-          <div class="stat-label">Q53 · График</div>
-          <div class="stat-value">30 <span style="font-size:14px;color:var(--text-muted)">б.</span></div>
-          <div class="stat-meta" id="stat-53">0 в работе</div>
-        </div>
-        <div class="stat-tile" data-goto="practice" data-filter="54">
-          <div class="stat-label">Q54 · Эссе</div>
-          <div class="stat-value">50 <span style="font-size:14px;color:var(--text-muted)">б.</span></div>
-          <div class="stat-meta" id="stat-54">0 в работе</div>
+        <div class="grid-4">
+          <div class="stat-tile" data-goto="practice" data-filter="51">
+            <div class="stat-label">Q51 · Письмо</div>
+            <div class="stat-value">10 <span style="font-size:14px;color:var(--text-muted)">б.</span></div>
+            <div class="stat-meta" id="stat-51">0 в работе</div>
+          </div>
+          <div class="stat-tile" data-goto="practice" data-filter="52">
+            <div class="stat-label">Q52 · Текст</div>
+            <div class="stat-value">10 <span style="font-size:14px;color:var(--text-muted)">б.</span></div>
+            <div class="stat-meta" id="stat-52">0 в работе</div>
+          </div>
+          <div class="stat-tile" data-goto="practice" data-filter="53">
+            <div class="stat-label">Q53 · График</div>
+            <div class="stat-value">30 <span style="font-size:14px;color:var(--text-muted)">б.</span></div>
+            <div class="stat-meta" id="stat-53">0 в работе</div>
+          </div>
+          <div class="stat-tile" data-goto="practice" data-filter="54">
+            <div class="stat-label">Q54 · Эссе</div>
+            <div class="stat-value">50 <span style="font-size:14px;color:var(--text-muted)">б.</span></div>
+            <div class="stat-meta" id="stat-54">0 в работе</div>
+          </div>
         </div>
       </div>
 
-      <div class="grid-4 mt-20">
-        <div class="stat-tile" data-goto="grammar">
-          <div class="stat-label">문법 Грамматика</div>
-          <div class="stat-value" style="font-size:21px">90 <span style="font-size:12.5px;color:var(--text-muted);font-weight:500">правил</span></div>
-          <div class="stat-meta">Схемы, нюансы и сравнения</div>
-        </div>
-        <div class="stat-tile" data-goto="reading">
-          <div class="stat-label">읽기 Чтение</div>
-          <div class="stat-value" style="font-size:21px">6 <span style="font-size:12.5px;color:var(--text-muted);font-weight:500">текстов</span></div>
-          <div class="stat-meta">12 вопросов TOPIK II и словарь</div>
+      <div class="grid-3 mt-20">
+        <div class="stat-tile" data-goto="topik">
+          <div class="stat-label">Практика TOPIK</div>
+          <div class="stat-value" style="font-size:21px">듣기 · 쓰기 · 읽기</div>
+          <div class="stat-meta">Тренажёры в порядке экзамена</div>
         </div>
         <div class="stat-tile" data-goto="handbook">
-          <div class="stat-label">Справочник</div>
-          <div class="stat-value" style="font-size:21px">102 <span style="font-size:12.5px;color:var(--text-muted);font-weight:500">клише</span></div>
-          <div class="stat-meta">Схемы Q53/Q54, NIIED и 원고지</div>
+          <div class="stat-label">Правила и справочник</div>
+          <div class="stat-value" style="font-size:21px">문법 · <span style="font-size:15px;color:var(--text-muted)">90 + 102</span></div>
+          <div class="stat-meta">Грамматика, схемы Q53/Q54, 읽기</div>
         </div>
         <div class="stat-tile" data-goto="hanja">
           <div class="stat-label">한자 Словарь</div>
@@ -245,6 +248,7 @@
     <section class="view" id="view-grammar">
       <div id="grammarListView">
         <div class="card hero-card">
+          <button class="btn btn-ghost btn-sm" data-goto="handbook" type="button" style="margin-bottom:8px;padding-left:0">← К правилам</button>
           <span class="eyebrow">TOPIK II · 문법 (90 ключевых конструкций)</span>
           <h2 class="hero-title" style="font-size:26px">Грамматика для письма и чтения</h2>
           <p class="hero-sub">
@@ -274,9 +278,26 @@
       <div id="grammarDetailView" style="display:none"></div>
     </section>
 
-    <!-- HANDBOOK -->
+    <!-- RULES & HANDBOOK HUB (문법 · 쓰기 · 읽기 · 듣기) -->
     <section class="view" id="view-handbook">
       <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+          <div>
+            <span class="eyebrow">Справочник · Правила TOPIK II</span>
+            <h2 class="section-title" style="margin:6px 0 4px">Правила и теория</h2>
+            <p class="section-sub" style="margin:0">Грамматика <strong>문법</strong>, структура и клише <strong>쓰기</strong>, стратегии <strong>읽기</strong> и будущий раздел <strong>듣기</strong>.</p>
+          </div>
+          <div class="filter-pills" id="rulesTabs">
+            <button class="pill" data-goto="grammar" type="button">문법 (90) →</button>
+            <button class="pill active" data-rtab="writing" type="button">쓰기 · Письмо</button>
+            <button class="pill" data-rtab="reading" type="button">읽기 · Чтение</button>
+            <button class="pill" data-rtab="listening" type="button">듣기 · Скоро</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rules-tab-panel active" id="rulesPanel-writing">
+      <div class="card mt-16">
         <div class="section-head">
           <h2>Структура TOPIK II 쓰기 и критерии NIIED</h2>
           <span class="badge badge-gold">Всего 100 баллов</span>
@@ -382,6 +403,35 @@
       <div class="card mt-20" style="padding:14px 18px">
         <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Проверенные источники и стандарты</div>
         <div id="hbSourcesBox" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+      </div>
+      </div>
+
+      <div class="rules-tab-panel" id="rulesPanel-reading">
+        <div class="card mt-16">
+          <div class="section-head">
+            <h2>Стратегии TOPIK II 읽기 (Q1–Q50)</h2>
+            <span class="badge badge-accent">2교시 · 70 мин · 100 б.</span>
+          </div>
+          <div class="check-list">
+            <div class="check-item info"><strong>Q1–Q4 (Грамматика):</strong> сначала определите функцию пропуска (причина, контраст, условие), потом проверьте временную форму и падеж.</div>
+            <div class="check-item info"><strong>Q5–Q8 (Объявления/графики):</strong> сразу ищите ключевые слова — 대상 (кому), 기간 (срок), 방법 (способ), 주의 (исключения).</div>
+            <div class="check-item info"><strong>Q9–Q12 (Соответствие):</strong> сравнивайте варианты снизу вверх (④ → ①) — там чаще всего нужный ответ или очевидное противоречие.</div>
+            <div class="check-item info"><strong>Q13–Q15 (Порядок абзацев):</strong> ищите указательные слова (이, 그, 이러한, 따라서, 그러나) — они однозначно связывают предложения.</div>
+            <div class="check-item warn"><strong>Q25–Q27 (Заголовки газет):</strong> помните типичные синонимы: 급증 = 크게 늘다, 난항 = 어려움, 전망 = 예상.</div>
+            <div class="check-item ok"><strong>Тайминг:</strong> тратьте ~20 мин на Q1–Q24, ~25 мин на Q25–Q41 и оставшиеся ~25 мин на длинные тексты Q42–Q50.</div>
+          </div>
+          <button class="btn btn-primary btn-sm mt-16" data-goto="reading" type="button">Перейти к практике 읽기 →</button>
+        </div>
+      </div>
+
+      <div class="rules-tab-panel" id="rulesPanel-listening">
+        <div class="card mt-16">
+          <div class="section-head">
+            <h2>Правила TOPIK II 듣기 (Q1–Q50)</h2>
+            <span class="badge badge-muted">1교시 · Скоро</span>
+          </div>
+          <p class="section-sub" style="margin:0">Здесь появятся типовые стратегии аудирования (Q1–Q50): выбор картинки, продолжение диалога, определение намерения и ловушки на отрицание.</p>
+        </div>
       </div>
     </section>
 
@@ -573,7 +623,7 @@
         <div class="card mt-16">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
             <h3 class="card-title" style="margin:0">Данные и управление</h3>
-            <span id="appVersionLabel" style="font-size:11.5px;color:var(--text-muted)">Версия: 0.26.0</span>
+            <span id="appVersionLabel" style="font-size:11.5px;color:var(--text-muted)">Версия: 0.27.0</span>
           </div>
           <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-bottom:10px">
             <span id="homeDraftsCount" style="color:var(--text-muted)">Черновиков: <strong style="color:var(--text)">0</strong></span>
@@ -623,8 +673,7 @@
   <!-- Mobile Bottom Tabbar -->
   <nav class="mobile-tabbar" aria-label="Мобильная навигация">
     <button class="tab-btn active" data-view="home"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg></span>Обзор</button>
-    <button class="tab-btn" data-view="topik"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>TOPIK</button>
-    <button class="tab-btn" data-view="grammar"><span class="tab-ico">문</span>문법</button>
+    <button class="tab-btn" data-view="topik"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Практика</button>
     <button class="tab-btn" data-view="handbook"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Правила</button>
     <button class="tab-btn" data-view="hanja"><span class="tab-ico">漢</span>한자</button>
   </nav>
@@ -775,19 +824,19 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.26.0"></script>
-  <script src="./data/templates.js?v=0.26.0"></script>
-  <script src="./data/grammar.js?v=0.26.0"></script>
-  <script src="./data/reading.js?v=0.26.0"></script>
-  <script src="./data/hanja_preview.js?v=0.26.0"></script>
-  <script src="./data/hanja_ext.js?v=0.26.0"></script>
-  <script src="./data/quotes.js?v=0.26.0"></script>
-  <script src="./dict-db.js?v=0.26.0"></script>
-  <script src="./wongoji.js?v=0.26.0"></script>
-  <script src="./ai-service.js?v=0.26.0"></script>
-  <script src="./generator.js?v=0.26.0"></script>
-  <script src="./srs.js?v=0.26.0"></script>
-  <script src="./auth-sync.js?v=0.26.0"></script>
-  <script src="./app.js?v=0.26.0"></script>
+  <script src="./data/tasks.js?v=0.27.0"></script>
+  <script src="./data/templates.js?v=0.27.0"></script>
+  <script src="./data/grammar.js?v=0.27.0"></script>
+  <script src="./data/reading.js?v=0.27.0"></script>
+  <script src="./data/hanja_preview.js?v=0.27.0"></script>
+  <script src="./data/hanja_ext.js?v=0.27.0"></script>
+  <script src="./data/quotes.js?v=0.27.0"></script>
+  <script src="./dict-db.js?v=0.27.0"></script>
+  <script src="./wongoji.js?v=0.27.0"></script>
+  <script src="./ai-service.js?v=0.27.0"></script>
+  <script src="./generator.js?v=0.27.0"></script>
+  <script src="./srs.js?v=0.27.0"></script>
+  <script src="./auth-sync.js?v=0.27.0"></script>
+  <script src="./app.js?v=0.27.0"></script>
 </body>
 </html>
