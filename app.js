@@ -2575,16 +2575,16 @@
       const p = document.createElement('span');
       p.className = 'hanok-petal';
       const startX = opts.x ?? (5 + Math.random() * 90);
-      const size = opts.size ?? (11 + Math.random() * 8);
-      const dur = opts.dur ?? (11 + Math.random() * 7);
-      const sway = (Math.random() < 0.5 ? -1 : 1) * (32 + Math.random() * 48);
+      const size = opts.size ?? (8 + Math.random() * 6);
+      const dur = opts.dur ?? (12 + Math.random() * 8);
+      const sway = (Math.random() < 0.5 ? -1 : 1) * (26 + Math.random() * 44);
       const endX = sway + (Math.random() - 0.5) * 90;
       p.style.left = `${startX}vw`;
       p.style.setProperty('--p-size', `${size.toFixed(1)}px`);
       p.style.setProperty('--p-dur', `${dur.toFixed(1)}s`);
       p.style.setProperty('--p-sway', `${sway.toFixed(0)}px`);
       p.style.setProperty('--p-end-x', `${endX.toFixed(0)}px`);
-      p.style.setProperty('--p-op', (opts.op ?? (0.58 + Math.random() * 0.24)).toFixed(2));
+      p.style.setProperty('--p-op', (opts.op ?? (0.34 + Math.random() * 0.24)).toFixed(2));
       layer.appendChild(p);
       setTimeout(() => p.remove(), Math.ceil(dur * 1000) + 400);
     };
@@ -2596,9 +2596,10 @@
       const scheduleAmbient = () => {
         if (document.visibilityState === 'visible') {
           spawnPetal(ambientLayer);
-          if (Math.random() < 0.65) setTimeout(() => spawnPetal(ambientLayer), 1500);
+          if (Math.random() < 0.72) setTimeout(() => spawnPetal(ambientLayer), 1400);
+          if (Math.random() < 0.28) setTimeout(() => spawnPetal(ambientLayer), 3000);
         }
-        setTimeout(scheduleAmbient, 9000 + Math.random() * 9000);
+        setTimeout(scheduleAmbient, 5500 + Math.random() * 5500);
       };
       setTimeout(scheduleAmbient, 2000);
 
