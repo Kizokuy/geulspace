@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — TOPIK II 쓰기 & Korean Studio</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.20.3" />
-  <link rel="icon" href="./favicon-32.png?v=0.20.3" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.20.3" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.20.3" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.20.3" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.21.0" />
+  <link rel="icon" href="./favicon-32.png?v=0.21.0" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.21.0" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.21.0" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.21.0" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.20.3" />
+  <link rel="stylesheet" href="./styles.css?v=0.21.0" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -338,10 +338,10 @@
     <!-- HANJA DICTIONARY -->
     <section class="view" id="view-hanja">
       <div class="card hero-card">
-        <span class="eyebrow">Словарь · 한자 / Кандзи (60 корней · 180 слов + IndexedDB)</span>
+        <span class="eyebrow">Словарь · 한자 (9 031 иероглиф · 4 721 слово TOPIK)</span>
         <h2 class="hero-title" style="font-size:26px">Поиск и разбор слов через 한자</h2>
         <p class="hero-sub">
-          Введите любое корейское слово (например, <strong>환경보호</strong> или <strong>경제발전</strong>) — словарь разберёт его по слогам и покажет корни <strong>한자</strong>. Ниже можно подключить свою большую базу (тысячи статей в <code>IndexedDB</code>).
+          Введите любое корейское слово (например, <strong>환경보호</strong> или <strong>경제발전</strong>) для разбора по слогам, либо выберите уровень <strong>한국어문회</strong> (<code>8급 → 특급</code>) ниже.
         </p>
         <div class="mt-16">
           <input class="korean-input" id="hanjaSearch" type="search" placeholder="Поиск или разбор слова по слогам (환경보호, 증, 增, экономика)…" />
@@ -363,20 +363,6 @@
           <button class="btn btn-gold btn-sm" id="openSrsHanja"><svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> Повторять 한자-слова в SRS</button>
           <span class="badge badge-muted" id="dictDbBadge">IndexedDB: 0 импорт. записей</span>
         </div>
-
-        <details class="box" style="margin-top:14px">
-          <summary>Импорт большого словаря (hanja.txt / table.json → IndexedDB)</summary>
-          <div class="box-body">
-            <p style="margin:0 0 8px;font-size:13px;color:var(--text-muted)">
-              Поддерживаются открытые словари форматов: <strong>libhangul <code>hanja.txt</code></strong> (<code>가:佳:아름다울 가</code>), <strong>hanjadict <code>table.json</code></strong> (<code>{"雪":"눈 설"}</code>) или JSON-массив <code>[{"hangul","hanja","meaning"}]</code>. Данные хранятся локально в браузере и ищутся офлайн.
-            </p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <input id="dictImportFile" type="file" accept=".txt,.tsv,.json" style="font-size:13px" />
-              <button class="btn btn-ghost btn-sm" id="dictClearBtn">Очистить базу</button>
-            </div>
-            <div id="dictImportStatus" style="font-size:12.5px;color:var(--accent);margin-top:8px"></div>
-          </div>
-        </details>
       </div>
 
       <div id="hanjaDecomposeBox" class="mt-20"></div>
@@ -519,7 +505,7 @@
       <div style="margin-top:12px;padding-top:14px;border-top:1px solid var(--border)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
           <strong style="font-size:14px">Данные и управление</strong>
-          <span id="appVersionLabel" style="font-size:11.5px;color:var(--text-muted)">Версия: 0.20.3</span>
+          <span id="appVersionLabel" style="font-size:11.5px;color:var(--text-muted)">Версия: 0.21.0</span>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-bottom:12px">
           <span id="homeDraftsCount" style="color:var(--text-muted)">Черновиков: <strong style="color:var(--text)">0</strong></span>
@@ -614,18 +600,18 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.20.3"></script>
-  <script src="./data/templates.js?v=0.20.3"></script>
-  <script src="./data/grammar.js?v=0.20.3"></script>
-  <script src="./data/hanja_preview.js?v=0.20.3"></script>
-  <script src="./data/hanja_ext.js?v=0.20.3"></script>
-  <script src="./data/quotes.js?v=0.20.3"></script>
-  <script src="./dict-db.js?v=0.20.3"></script>
-  <script src="./wongoji.js?v=0.20.3"></script>
-  <script src="./ai-service.js?v=0.20.3"></script>
-  <script src="./generator.js?v=0.20.3"></script>
-  <script src="./srs.js?v=0.20.3"></script>
-  <script src="./auth-sync.js?v=0.20.3"></script>
-  <script src="./app.js?v=0.20.3"></script>
+  <script src="./data/tasks.js?v=0.21.0"></script>
+  <script src="./data/templates.js?v=0.21.0"></script>
+  <script src="./data/grammar.js?v=0.21.0"></script>
+  <script src="./data/hanja_preview.js?v=0.21.0"></script>
+  <script src="./data/hanja_ext.js?v=0.21.0"></script>
+  <script src="./data/quotes.js?v=0.21.0"></script>
+  <script src="./dict-db.js?v=0.21.0"></script>
+  <script src="./wongoji.js?v=0.21.0"></script>
+  <script src="./ai-service.js?v=0.21.0"></script>
+  <script src="./generator.js?v=0.21.0"></script>
+  <script src="./srs.js?v=0.21.0"></script>
+  <script src="./auth-sync.js?v=0.21.0"></script>
+  <script src="./app.js?v=0.21.0"></script>
 </body>
 </html>
