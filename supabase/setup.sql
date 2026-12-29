@@ -1,7 +1,7 @@
--- GeulSpace: закрытый контур (Google Auth + Whitelist + синхронизация прогресса)
+-- GeulSpace: закрытый контур + панель владельца (приглашение друзей)
 -- Вставьте этот скрипт целиком в Supabase → SQL Editor → Run
 
--- 1. Белый список приглашённых email (только для администратора)
+-- 1. Белый список приглашённых email
 create table if not exists public.whitelist (
   email text primary key,
   note text,
@@ -9,9 +9,16 @@ create table if not exists public.whitelist (
 );
 
 alter table public.whitelist enable row level security;
--- Никто из клиентов не может читать весь список друзей (защита приватности)
 
--- 2. Безопасная проверка, есть ли текущий пользователь в whitelist
+-- 2. Таблица администраторов (владельцев)
+create table if not exists public.admins (
+  email text primary key,
+  added_at timestamptz not null default now()
+);
+
+alter table public.admins enable row level security;
+
+-- 3. Безопасные функции проверки
 create or replace function public.is_whitelisted()
 returns boolean
 language sql
@@ -25,9 +32,39 @@ as $$
   );
 $$;
 
-grant execute on function public.is_whitelisted() to authenticated;
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.admins a
+    where lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$$;
 
--- 3. Таблица синхронизации данных пользователя
+grant execute on function public.is_whitelisted() to authenticated;
+grant execute on function public.is_admin() to authenticated;
+
+-- 4. RLS-политики для whitelist: управлять и видеть список может ТОЛЬКО админ
+drop policy if exists "whitelist_admin_select" on public.whitelist;
+create policy "whitelist_admin_select" on public.whitelist
+  for select to authenticated
+  using (public.is_admin());
+
+drop policy if exists "whitelist_admin_insert" on public.whitelist;
+create policy "whitelist_admin_insert" on public.whitelist
+  for insert to authenticated
+  with check (public.is_admin());
+
+drop policy if exists "whitelist_admin_delete" on public.whitelist;
+create policy "whitelist_admin_delete" on public.whitelist
+  for delete to authenticated
+  using (public.is_admin());
+
+-- 5. Таблица синхронизации данных пользователя
 create table if not exists public.user_state (
   user_id uuid primary key references auth.users (id) on delete cascade,
   email text,
@@ -39,7 +76,6 @@ create table if not exists public.user_state (
 
 alter table public.user_state enable row level security;
 
--- Жёсткие RLS-политики: доступ только к СВОИМ данным И только если email в whitelist
 drop policy if exists "user_state_select_own" on public.user_state;
 create policy "user_state_select_own" on public.user_state
   for select to authenticated
@@ -61,7 +97,6 @@ create policy "user_state_delete_own" on public.user_state
   for delete to authenticated
   using (auth.uid() = user_id and public.is_whitelisted());
 
--- 4. Добавьте свой email и email друзей (раскомментируйте и замените):
--- insert into public.whitelist (email, note) values
---   ('your-email@gmail.com', 'Владелец'),
---   ('friend@gmail.com', 'Друг');
+-- 6. Назначьте себя администратором (выполните один раз со своим email):
+-- insert into public.admins (email) values ('your-email@gmail.com') on conflict do nothing;
+-- insert into public.whitelist (email, note) values ('your-email@gmail.com', 'Владелец') on conflict do nothing;
