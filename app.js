@@ -32,14 +32,20 @@
     return `<svg class="ico${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
   }
 
-  // Lightweight natural Korean TTS (browser SpeechSynthesis, 0 KB audio files)
+  // Lightweight natural Korean TTS (browser SpeechSynthesis, per-device voice selector)
+  const TTS_KEY = 'geulspace_tts_v1';
   let _activeTtsBtn = null;
   let _koVoiceCache = null;
-  function pickKoreanVoice() {
-    if (!('speechSynthesis' in window)) return null;
+  function loadTtsPrefs() {
+    try { return JSON.parse(localStorage.getItem(TTS_KEY) || '{}') || {}; } catch { return {}; }
+  }
+  function saveTtsPrefs(prefs) {
+    try { localStorage.setItem(TTS_KEY, JSON.stringify(prefs)); } catch {}
+  }
+  function getKoreanVoices() {
+    if (!('speechSynthesis' in window)) return [];
     const voices = window.speechSynthesis.getVoices() || [];
     const ko = voices.filter((v) => /^ko([_-]|$)/i.test(v.lang || ''));
-    if (!ko.length) return null;
     const score = (v) => {
       const n = (v.name || '').toLowerCase();
       let s = 0;
@@ -49,8 +55,32 @@
       if (v.localService) s += 5;
       return s;
     };
-    ko.sort((a, b) => score(b) - score(a));
+    return [...ko].sort((a, b) => score(b) - score(a));
+  }
+  function pickKoreanVoice() {
+    const ko = getKoreanVoices();
+    if (!ko.length) return null;
+    const prefs = loadTtsPrefs();
+    if (prefs.voiceURI) {
+      const chosen = ko.find((v) => v.voiceURI === prefs.voiceURI || v.name === prefs.voiceURI);
+      if (chosen) return chosen;
+    }
     return ko[0];
+  }
+  function populateTtsControls() {
+    const sel = document.getElementById('ttsVoiceSelect');
+    const rateEl = document.getElementById('ttsRateRange');
+    const rateLbl = document.getElementById('ttsRateLabel');
+    const prefs = loadTtsPrefs();
+    const rate = typeof prefs.rate === 'number' ? prefs.rate : 0.92;
+    if (rateEl) rateEl.value = String(rate);
+    if (rateLbl) rateLbl.textContent = `${rate.toFixed(2)}×`;
+    if (!sel) return;
+    const ko = getKoreanVoices();
+    const current = prefs.voiceURI || '';
+    sel.innerHTML = `<option value="">Авто (лучший доступный)</option>`
+      + ko.map((v) => `<option value="${escapeHtml(v.voiceURI || v.name)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join('');
+    sel.value = current;
   }
   function speakKorean(text, btn) {
     const clean = String(text || '').replace(/[\(\)（）\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -64,11 +94,12 @@
     if (_activeTtsBtn) { _activeTtsBtn.classList.remove('speaking'); _activeTtsBtn = null; }
     if (wasSame) return;
 
+    const prefs = loadTtsPrefs();
     const utter = new SpeechSynthesisUtterance(clean);
     utter.lang = 'ko-KR';
-    utter.rate = 0.92;
+    utter.rate = typeof prefs.rate === 'number' ? prefs.rate : 0.92;
     utter.pitch = 1.0;
-    const voice = _koVoiceCache || pickKoreanVoice();
+    const voice = pickKoreanVoice();
     if (voice) { utter.voice = voice; _koVoiceCache = voice; }
     if (btn) {
       btn.classList.add('speaking');
@@ -79,7 +110,10 @@
     window.speechSynthesis.speak(utter);
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.addEventListener?.('voiceschanged', () => { _koVoiceCache = pickKoreanVoice(); });
+    window.speechSynthesis.addEventListener?.('voiceschanged', () => {
+      _koVoiceCache = pickKoreanVoice();
+      populateTtsControls();
+    });
   }
 
   const baseTasks = window.GEUL_TASKS || [];
@@ -407,6 +441,7 @@
     }
     if (tabName === 'settings') {
       updateProfileDataSize();
+      populateTtsControls();
     }
   }
 
@@ -2243,6 +2278,25 @@
 
     document.querySelectorAll('#profileTabs .pill').forEach((btn) => {
       btn.addEventListener('click', () => setProfileTab(btn.dataset.ptab));
+    });
+
+    populateTtsControls();
+    document.getElementById('ttsVoiceSelect')?.addEventListener('change', (e) => {
+      const prefs = loadTtsPrefs();
+      prefs.voiceURI = e.target.value;
+      saveTtsPrefs(prefs);
+      _koVoiceCache = pickKoreanVoice();
+    });
+    document.getElementById('ttsRateRange')?.addEventListener('input', (e) => {
+      const r = Number(e.target.value) || 0.92;
+      const lbl = document.getElementById('ttsRateLabel');
+      if (lbl) lbl.textContent = `${r.toFixed(2)}×`;
+      const prefs = loadTtsPrefs();
+      prefs.rate = r;
+      saveTtsPrefs(prefs);
+    });
+    document.getElementById('ttsTestBtn')?.addEventListener('click', (e) => {
+      speakKorean('한국어 쓰기 연습을 함께 시작해 봅시다.', e.currentTarget);
     });
 
     const updateAuthUI = (info) => {
