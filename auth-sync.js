@@ -124,7 +124,34 @@ window.GeulAuth = (function () {
     return true;
   }
 
+  // Re-check whitelist access whenever user returns to an open tab
+  async function recheckAccessSilently() {
+    if (!client || !session?.user) return;
+    try {
+      const { data, error } = await client.rpc('is_whitelisted');
+      if (error || data !== true) {
+        whitelisted = false;
+        isAdmin = false;
+        const email = session.user.email || '';
+        await client.auth.signOut();
+        session = null;
+        emit();
+        window.dispatchEvent(new CustomEvent('geul:auth-denied', { detail: { email, reason: error ? error.message : 'Доступ отозван' } }));
+      }
+    } catch {}
+  }
+
+  let visibilityBound = false;
+  function bindVisibilityRecheck() {
+    if (visibilityBound) return;
+    visibilityBound = true;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') recheckAccessSilently();
+    });
+  }
+
   async function init() {
+    bindVisibilityRecheck();
     if (!isConfigured()) {
       checking = false;
       emit();
