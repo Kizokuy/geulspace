@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — TOPIK II 쓰기 & Korean Studio</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=17" />
-  <link rel="icon" href="./favicon-32.png?v=17" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=17" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=17" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=17" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=18" />
+  <link rel="icon" href="./favicon-32.png?v=18" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=18" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=18" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=18" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=17" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -73,6 +73,7 @@
       <nav class="desktop-nav" aria-label="Основная навигация">
         <button class="nav-btn active" data-view="home">Обзор</button>
         <button class="nav-btn" data-view="practice">쓰기 Тренажёр</button>
+        <button class="nav-btn" data-view="grammar">문법 Грамматика</button>
         <button class="nav-btn" data-view="handbook">Справочник</button>
         <button class="nav-btn" data-view="hanja">한자 Словарь</button>
       </nav>
@@ -235,6 +236,30 @@
       </div>
     </section>
 
+    <!-- GRAMMAR (문법) -->
+    <section class="view" id="view-grammar">
+      <div class="card hero-card">
+        <span class="eyebrow">TOPIK II · 문법 (30 ключевых конструкций)</span>
+        <h2 class="hero-title" style="font-size:26px">Грамматика для письма и чтения</h2>
+        <p class="hero-sub">
+          Отобранное ядро конструкций, которые реально приносят баллы в <strong>Q52, Q53 и Q54</strong>. Нажмите на карточку, чтобы скопировать конструкцию в буфер.
+        </p>
+        <div class="mt-16">
+          <input class="korean-input" id="grammarSearch" type="search" placeholder="Поиск по грамматике (반면, 인해, 전망), переводу или подсказке…" />
+        </div>
+        <div class="filter-pills mt-12" id="grammarFilters" style="margin-bottom:0">
+          <button class="pill active" data-gcat="all">Все (30)</button>
+          <button class="pill" data-gcat="cause">Причина</button>
+          <button class="pill" data-gcat="contrast">Контраст</button>
+          <button class="pill" data-gcat="add">Усиление</button>
+          <button class="pill" data-gcat="goal">Вывод / Цель</button>
+          <button class="pill" data-gcat="trend">Q53 / Тренды</button>
+        </div>
+      </div>
+
+      <div class="grid-2 mt-20" id="grammarGrid"></div>
+    </section>
+
     <!-- HANDBOOK -->
     <section class="view" id="view-handbook">
       <div class="card">
@@ -301,6 +326,7 @@
   <nav class="mobile-tabbar" aria-label="Мобильная навигация">
     <button class="tab-btn active" data-view="home"><span class="tab-ico">⌂</span>Обзор</button>
     <button class="tab-btn" data-view="practice"><span class="tab-ico">✎</span>쓰기</button>
+    <button class="tab-btn" data-view="grammar"><span class="tab-ico">문</span>문법</button>
     <button class="tab-btn" data-view="handbook"><span class="tab-ico">☰</span>Правила</button>
     <button class="tab-btn" data-view="hanja"><span class="tab-ico">漢</span>한자</button>
   </nav>
@@ -443,13 +469,14 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=17"></script>
-  <script src="./data/templates.js?v=17"></script>
-  <script src="./data/hanja_preview.js?v=17"></script>
-  <script src="./wongoji.js?v=17"></script>
-  <script src="./ai-service.js?v=17"></script>
-  <script src="./generator.js?v=17"></script>
-  <script src="./auth-sync.js?v=17"></script>
-  <script src="./app.js?v=17"></script>
+  <script src="./data/tasks.js?v=18"></script>
+  <script src="./data/templates.js?v=18"></script>
+  <script src="./data/grammar.js?v=18"></script>
+  <script src="./data/hanja_preview.js?v=18"></script>
+  <script src="./wongoji.js?v=18"></script>
+  <script src="./ai-service.js?v=18"></script>
+  <script src="./generator.js?v=18"></script>
+  <script src="./auth-sync.js?v=18"></script>
+  <script src="./app.js?v=18"></script>
 </body>
 </html>
