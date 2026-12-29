@@ -103,3 +103,15 @@ create policy "user_state_delete_own" on public.user_state
 -- 6. Назначьте себя администратором (выполните один раз со своим email):
 -- insert into public.admins (email) values ('your-email@gmail.com') on conflict do nothing;
 -- insert into public.whitelist (email, note) values ('your-email@gmail.com', 'Владелец') on conflict do nothing;
+
+-- 7. Лёгкий индекс для масштабирования и мониторинга неактивных записей
+create index if not exists idx_user_state_updated_at on public.user_state (updated_at desc);
+
+-- Полезный запрос проверки размера таблиц (опционально, запускать вручную):
+-- select
+--   relname as table_name,
+--   pg_size_pretty(pg_total_relation_size(relid)) as total_size,
+--   n_live_tup as approx_rows
+-- from pg_stat_user_tables
+-- where schemaname = 'public'
+-- order by pg_total_relation_size(relid) desc;
