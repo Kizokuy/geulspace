@@ -1,5 +1,7 @@
 (function () {
   const DRAFT_KEY = 'geulspace_drafts_v1';
+  const DRAFT_META_KEY = 'geulspace_draft_meta_v1';
+  const DELETED_TASKS_KEY = 'geulspace_deleted_tasks_v1';
   const HISTORY_KEY = 'geulspace_history_v1';
   const THEME_KEY = 'geulspace_theme_v1';
 
@@ -21,7 +23,10 @@
     timerSec: 0,
     timerId: null,
     drafts: loadJson(DRAFT_KEY, {}),
+    draftMeta: loadJson(DRAFT_META_KEY, {}),
+    deletedCustomIds: loadJson(DELETED_TASKS_KEY, []),
     history: loadJson(HISTORY_KEY, {}),
+    historyIndex: {},
     lastOffline: {},
     lastAI: {}
   };
@@ -31,13 +36,20 @@
   }
   function saveJson(key, val) {
     localStorage.setItem(key, JSON.stringify(val));
-    if (window.GeulAuth && (key === DRAFT_KEY || key === HISTORY_KEY)) {
+    if (window.GeulAuth && (key === DRAFT_KEY || key === HISTORY_KEY || key === DRAFT_META_KEY || key === DELETED_TASKS_KEY)) {
       window.GeulAuth.schedulePush({
-        drafts: state.drafts,
+        drafts: { ...state.drafts, __meta: state.draftMeta, __deleted: state.deletedCustomIds },
         history: state.history,
         customTasks: window.GeulGenerator ? window.GeulGenerator.loadCustomTasks() : []
       });
     }
+  }
+
+  function touchDraft(taskId, value) {
+    state.drafts[taskId] = value;
+    state.draftMeta[taskId] = new Date().toISOString();
+    localStorage.setItem(DRAFT_META_KEY, JSON.stringify(state.draftMeta));
+    saveJson(DRAFT_KEY, state.drafts);
   }
 
   function showToast(msg) {
@@ -118,6 +130,28 @@
     const pct = all.length ? Math.round((totalDone / all.length) * 100) : 0;
     document.getElementById('totalProgressBar').style.width = `${pct}%`;
     document.getElementById('totalProgressLabel').textContent = `${totalDone} / ${all.length} заданий`;
+
+    // Score summary from AI review history
+    const scoreEl = document.getElementById('scoreSummaryText');
+    if (scoreEl) {
+      const scored = [];
+      Object.entries(state.history || {}).forEach(([tid, list]) => {
+        if (!Array.isArray(list) || !list.length) return;
+        const latest = list[0];
+        const t = all.find((x) => x.id === tid);
+        const max = latest.maxPoints || t?.points || 0;
+        const sc = typeof latest.score === 'number'
+          ? latest.score
+          : (max && window.GeulAI?.extractScore ? window.GeulAI.extractScore(latest.md, max) : null);
+        if (sc !== null && max > 0) scored.push({ sc, max });
+      });
+      if (!scored.length) {
+        scoreEl.textContent = 'Пока нет оценённых ИИ попыток — проверьте любой ответ, чтобы видеть динамику баллов.';
+      } else {
+        const avgPct = Math.round(scored.reduce((s, r) => s + (r.sc / r.max) * 100, 0) / scored.length);
+        scoreEl.textContent = `Оценено заданий: ${scored.length} · средний результат: ${avgPct}%`;
+      }
+    }
   }
 
   // Practice sidebar
@@ -290,8 +324,14 @@
     const delBtn = document.getElementById('deleteTaskBtn');
     if (delBtn) {
       delBtn.addEventListener('click', () => {
+        if (!window.confirm('Удалить это сгенерированное задание?')) return;
         window.GeulGenerator.deleteCustomTask(task.id);
         delete state.drafts[task.id];
+        delete state.draftMeta[task.id];
+        if (!state.deletedCustomIds.includes(task.id)) {
+          state.deletedCustomIds.push(task.id);
+          localStorage.setItem(DELETED_TASKS_KEY, JSON.stringify(state.deletedCustomIds.slice(-150)));
+        }
         saveJson(DRAFT_KEY, state.drafts);
         const remaining = getAllTasks();
         state.activeTaskId = remaining[0]?.id;
@@ -303,8 +343,7 @@
     }
 
     document.getElementById('clearDraftBtn').addEventListener('click', () => {
-      state.drafts[task.id] = isEssay ? '' : { a: '', b: '' };
-      saveJson(DRAFT_KEY, state.drafts);
+      touchDraft(task.id, isEssay ? '' : { a: '', b: '' });
       renderWorkspace();
       renderTaskList();
       showToast('Черновик очищен');
@@ -312,10 +351,9 @@
 
     if (isEssay) {
       const textarea = document.getElementById('essayInput');
-      const updateLive = () => {
+      const updateLive = (persist = true) => {
         const val = textarea.value;
-        state.drafts[task.id] = val;
-        saveJson(DRAFT_KEY, state.drafts);
+        if (persist) touchDraft(task.id, val);
 
         const count = window.Wongoji.countChars(val);
         const counter = document.getElementById('charCounter');
@@ -330,14 +368,14 @@
           document.getElementById('wongojiContainer').innerHTML = `<div class="wongoji-panel">${wg.html}</div>`;
         }
       };
-      textarea.addEventListener('input', updateLive);
-      updateLive();
+      textarea.addEventListener('input', () => updateLive(true));
+      updateLive(false);
 
       document.getElementById('toggleWongojiBtn').addEventListener('click', () => {
         state.showWongoji = !state.showWongoji;
         document.getElementById('wongojiContainer').style.display = state.showWongoji ? '' : 'none';
         document.getElementById('toggleWongojiBtn').textContent = state.showWongoji ? 'Скрыть 원고지' : 'Показать 원고지';
-        if (state.showWongoji) updateLive();
+        if (state.showWongoji) updateLive(false);
       });
 
       document.getElementById('timerBtn').addEventListener('click', toggleTimer);
@@ -346,7 +384,7 @@
       if (insertBtn) {
         insertBtn.addEventListener('click', () => {
           textarea.value = task.modelAnswer;
-          updateLive();
+          updateLive(true);
           showToast('Эталон вставлен — попробуйте проверить его!');
         });
       }
@@ -356,8 +394,7 @@
         inp.addEventListener('input', () => {
           const cur = getDraftFor(task);
           cur[b.key] = inp.value;
-          state.drafts[task.id] = cur;
-          saveJson(DRAFT_KEY, state.drafts);
+          touchDraft(task.id, cur);
         });
       });
     }
@@ -397,11 +434,14 @@
         const answer = getDraftFor(task);
         state.lastOffline[task.id] = window.GeulAI.analyzeOffline(task, answer);
         const md = await window.GeulAI.gradeWithAI(task, answer);
+        const score = window.GeulAI.extractScore ? window.GeulAI.extractScore(md, task.points) : null;
         state.lastAI[task.id] = md;
         const arr = state.history[task.id] || [];
-        arr.unshift({ at: new Date().toISOString(), md });
-        state.history[task.id] = arr.slice(0, 5);
+        arr.unshift({ at: new Date().toISOString(), md, score, maxPoints: task.points });
+        state.history[task.id] = arr.slice(0, 10);
+        state.historyIndex[task.id] = 0;
         saveJson(HISTORY_KEY, state.history);
+        updateHomeStats();
         renderFeedback(task);
         renderTaskList();
         showToast('ИИ-разбор готов!');
@@ -423,7 +463,10 @@
     const container = document.getElementById('feedbackContainer');
     if (!container) return;
     const off = state.lastOffline[task.id];
-    const aiMd = state.lastAI[task.id] || (state.history[task.id]?.[0]?.md);
+    const histArr = Array.isArray(state.history[task.id]) ? state.history[task.id] : [];
+    const activeIdx = Math.min(state.historyIndex[task.id] || 0, Math.max(0, histArr.length - 1));
+    const activeEntry = histArr[activeIdx];
+    const aiMd = activeEntry?.md || state.lastAI[task.id];
     if (!off && !aiMd) { container.innerHTML = ''; return; }
 
     let html = '<div class="feedback-panel">';
@@ -435,16 +478,40 @@
       }).join('')}</div>`;
     }
     if (aiMd) {
+      const scoreVal = typeof activeEntry?.score === 'number'
+        ? activeEntry.score
+        : (window.GeulAI?.extractScore ? window.GeulAI.extractScore(aiMd, task.points) : null);
+      const maxPts = activeEntry?.maxPoints || task.points;
+      const scoreBadge = scoreVal !== null ? `<span class="badge badge-accent">${scoreVal} / ${maxPts}</span>` : '';
+      const dateStr = activeEntry?.at ? new Date(activeEntry.at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      const historyPills = histArr.length > 1
+        ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 10px">${histArr.map((item, idx) => {
+            const sc = typeof item.score === 'number' ? ` (${item.score})` : '';
+            return `<button class="pill ${idx === activeIdx ? 'active' : ''}" data-hist-idx="${idx}">#${histArr.length - idx}${sc}</button>`;
+          }).join('')}</div>`
+        : '';
+
       html += `<div class="card-subtle mt-16">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <span class="badge badge-gold">✨ Развёрнутый разбор ИИ</span>
-          <span style="font-size:11.5px;color:var(--text-muted)">Сохранено локально</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <span class="badge badge-gold">✨ Развёрнутый разбор ИИ</span>
+            ${scoreBadge}
+          </div>
+          <span style="font-size:11.5px;color:var(--text-muted)">${dateStr ? `${dateStr} · ` : ''}Сохранено локально</span>
         </div>
+        ${historyPills}
         <div class="ai-markdown">${window.GeulAI.renderMarkdown(aiMd)}</div>
       </div>`;
     }
     html += '</div>';
     container.innerHTML = html;
+
+    container.querySelectorAll('[data-hist-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.historyIndex[task.id] = Number(btn.dataset.histIdx);
+        renderFeedback(task);
+      });
+    });
   }
 
   // Handbook rendering
@@ -821,19 +888,55 @@
 
       window.addEventListener('geul:cloud-pulled', (e) => {
         const d = e.detail || {};
-        if (d.drafts && typeof d.drafts === 'object') {
-          state.drafts = { ...state.drafts, ...d.drafts };
-          localStorage.setItem(DRAFT_KEY, JSON.stringify(state.drafts));
-        }
+        // Merge tombstones (deleted custom tasks)
+        const cloudDrafts = (d.drafts && typeof d.drafts === 'object') ? { ...d.drafts } : {};
+        const cloudMeta = (cloudDrafts.__meta && typeof cloudDrafts.__meta === 'object') ? cloudDrafts.__meta : {};
+        const cloudDeleted = Array.isArray(cloudDrafts.__deleted) ? cloudDrafts.__deleted : [];
+        delete cloudDrafts.__meta;
+        delete cloudDrafts.__deleted;
+
+        const deletedSet = new Set([...(state.deletedCustomIds || []), ...cloudDeleted]);
+        state.deletedCustomIds = Array.from(deletedSet).slice(-150);
+        localStorage.setItem(DELETED_TASKS_KEY, JSON.stringify(state.deletedCustomIds));
+
+        // Smart per-item timestamp merge for drafts
+        Object.keys(cloudDrafts).forEach((tid) => {
+          if (deletedSet.has(tid)) return;
+          const localTs = Date.parse(state.draftMeta[tid] || '') || 0;
+          const cloudTs = Date.parse(cloudMeta[tid] || d.updated_at || '') || 0;
+          if (!(tid in state.drafts) || cloudTs > localTs) {
+            state.drafts[tid] = cloudDrafts[tid];
+            state.draftMeta[tid] = cloudMeta[tid] || d.updated_at || new Date().toISOString();
+          }
+        });
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(state.drafts));
+        localStorage.setItem(DRAFT_META_KEY, JSON.stringify(state.draftMeta));
+
+        // Merge AI history deduplicated by timestamp, newest first
         if (d.history && typeof d.history === 'object') {
-          state.history = { ...state.history, ...d.history };
+          Object.keys(d.history).forEach((tid) => {
+            if (deletedSet.has(tid)) return;
+            const localArr = Array.isArray(state.history[tid]) ? state.history[tid] : [];
+            const cloudArr = Array.isArray(d.history[tid]) ? d.history[tid] : [];
+            const byAt = new Map();
+            [...localArr, ...cloudArr].forEach((item) => {
+              if (item?.at && !byAt.has(item.at)) byAt.set(item.at, item);
+            });
+            state.history[tid] = Array.from(byAt.values())
+              .sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0))
+              .slice(0, 10);
+          });
           localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history));
         }
-        if (Array.isArray(d.custom_tasks) && d.custom_tasks.length && window.GeulGenerator) {
-          const localCustom = window.GeulGenerator.loadCustomTasks();
+
+        // Merge custom tasks respecting tombstones
+        if (Array.isArray(d.custom_tasks) && window.GeulGenerator) {
+          const localCustom = window.GeulGenerator.loadCustomTasks().filter((t) => !deletedSet.has(t.id));
           const seen = new Set(localCustom.map((t) => t.id));
           const merged = [...localCustom];
-          d.custom_tasks.forEach((t) => { if (t?.id && !seen.has(t.id)) merged.push(t); });
+          d.custom_tasks.forEach((t) => {
+            if (t?.id && !deletedSet.has(t.id) && !seen.has(t.id)) merged.push(t);
+          });
           localStorage.setItem('geulspace_custom_tasks_v1', JSON.stringify(merged.slice(0, 60)));
         }
         updateHomeStats();
