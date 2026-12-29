@@ -842,10 +842,10 @@ details.box .box-body {
   font-size: 14px;
 }
 
-/* Modal */
-body:has(.modal-backdrop.open) {
+/* Modal (JS applies position:fixed body lock for bulletproof iOS Safari scroll lock) */
+html.modal-open,
+body.modal-open {
   overflow: hidden;
-  touch-action: none;
 }
 .modal-backdrop {
   position: fixed;
@@ -862,7 +862,7 @@ body:has(.modal-backdrop.open) {
 .modal-backdrop.open { display: flex; }
 .modal {
   width: min(560px, 100%);
-  max-height: 90vh;
+  max-height: 88dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
