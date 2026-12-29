@@ -232,7 +232,7 @@
       const isActive = t.id === state.activeTaskId;
       const hasDraft = Boolean(state.drafts[t.id] && (typeof state.drafts[t.id] === 'string' ? state.drafts[t.id].trim() : (state.drafts[t.id].a || state.drafts[t.id].b)));
       const hasAI = Boolean(state.lastAI[t.id] || (state.history[t.id] && state.history[t.id].length));
-      const tagIcon = t.sourceTag === 'ai' ? ico('sparkles', 'ico-sm') : (t.sourceTag === 'gen' ? ico('shuffle', 'ico-sm') : '');
+      const tagIcon = (t.sourceTag === 'ai' || t.sourceTag === '✨') ? ico('sparkles', 'ico-sm') : ((t.sourceTag === 'gen' || t.sourceTag === '🎲') ? ico('shuffle', 'ico-sm') : '');
       const tag = tagIcon ? `<span style="display:inline-flex;margin-right:3px">${tagIcon}</span>` : (t.sourceTag ? `<span style="margin-right:3px">${escapeHtml(t.sourceTag)}</span>` : '');
       return `
         <button class="task-item ${isActive ? 'active' : ''}" data-task-id="${t.id}">
