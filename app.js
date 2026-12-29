@@ -250,6 +250,12 @@
     ],
     items: [
       {
+        key: 'reading-18',
+        updatedAt: '2026-12-30',
+        selectors: ['.nav-btn[data-view="topik"]', '.tab-btn[data-view="topik"]', '[data-goto="reading"]'],
+        dismissViews: ['reading']
+      },
+      {
         key: 'grammar-300',
         updatedAt: '2026-12-30',
         selectors: ['.nav-btn[data-view="handbook"]', '.tab-btn[data-view="handbook"]', '[data-goto="grammar"]'],
