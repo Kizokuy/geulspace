@@ -1,0 +1,17 @@
+{
+  "name": "GeulSpace — TOPIK II 쓰기 & Korean Studio",
+  "short_name": "GeulSpace",
+  "description": "Подготовка к TOPIK II 쓰기 (51–54), интерактивная 원고지, ИИ-разбор сочинений и будущий словарь с 한자.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#193a42",
+  "theme_color": "#193a42",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
