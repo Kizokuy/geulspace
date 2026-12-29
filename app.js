@@ -817,12 +817,16 @@
       return;
     }
     title.innerHTML = `<span class="hanja" style="font-size:24px;color:var(--gold)">${escapeHtml(entry.hanja)}</span> · <span class="ko">${escapeHtml(entry.hangul || '')}</span>`;
+    const HANJA_NOTES_CACHE_KEY = 'geulspace_hanja_notes_v1';
+    const readHanjaCache = () => { try { return JSON.parse(localStorage.getItem(HANJA_NOTES_CACHE_KEY) || '{}') || {}; } catch { return {}; } };
+    const writeHanjaCache = (m) => { try { localStorage.setItem(HANJA_NOTES_CACHE_KEY, JSON.stringify(m)); } catch {} };
+
     const emptyHint = (entry.hanja && entry.hanja.length === 1)
-      ? 'Редкий иероглиф — в базе libhangul нет краткого описания. Нажмите «✨ Объяснить с ИИ», чтобы получить значение, образ и примеры.'
+      ? 'Редкий иероглиф — в базе нет краткого описания. Нажмите «✨ Объяснить с ИИ», чтобы получить значение, образ и примеры.'
       : 'Значение отсутствует для этого составного слова — разберите по слогам ниже или нажмите «✨ Объяснить с ИИ».';
     body.innerHTML = `
       <div class="card-subtle" style="margin-bottom:12px">
-        <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px">Значение (훈음 из базы libhangul)</div>
+        <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px">훈음 (чтение и значение)</div>
         <div class="ko" style="font-size:15.5px;font-weight:600">${escapeHtml(entry.meaning || emptyHint)}</div>
       </div>
       <div id="dbModalExtra"></div>
@@ -839,10 +843,56 @@
       try { await navigator.clipboard.writeText(entry.hanja); showToast(`Скопировано: ${entry.hanja}`); }
       catch { showToast(entry.hanja); }
     });
+
+    const renderCachedNote = (md, label) => {
+      const box = document.getElementById('dbModalAiBox');
+      if (!box || !md) return;
+      box.innerHTML = `<div class="card-subtle ai-markdown" style="font-size:13.5px"><div style="margin-bottom:6px"><span class="badge badge-ok">${escapeHtml(label)}</span></div>${window.GeulAI.renderMarkdown(md)}</div>`;
+    };
+
+    // 1) Instant local cache check (0 tokens)
+    const localCache = readHanjaCache();
+    if (localCache[entry.hanja]) {
+      renderCachedNote(localCache[entry.hanja], '⚡ Из кэша (0 токенов)');
+    } else if (window.GeulAuth?.getSharedHanjaNote) {
+      // 2) Shared Supabase server cache check (0 tokens for ALL friends!)
+      window.GeulAuth.getSharedHanjaNote(entry.hanja).then((note) => {
+        if (!note?.ai_md) return;
+        const c = readHanjaCache();
+        c[entry.hanja] = note.ai_md;
+        writeHanjaCache(c);
+        renderCachedNote(note.ai_md, '☁️ Из общей базы (0 токенов)');
+      });
+    }
+
     document.getElementById('dbModalAiBtn').addEventListener('click', async () => {
       const box = document.getElementById('dbModalAiBox');
       const btn = document.getElementById('dbModalAiBtn');
+      const cached = readHanjaCache()[entry.hanja];
+      if (cached) {
+        renderCachedNote(cached, '⚡ Из кэша (0 токенов)');
+        showToast('⚡ Уже есть в кэше (0 токенов)');
+        return;
+      }
+      // Check shared DB before spending tokens
+      if (window.GeulAuth?.getSharedHanjaNote) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Ищу в базе…';
+        const shared = await window.GeulAuth.getSharedHanjaNote(entry.hanja);
+        if (shared?.ai_md) {
+          const c = readHanjaCache();
+          c[entry.hanja] = shared.ai_md;
+          writeHanjaCache(c);
+          renderCachedNote(shared.ai_md, '☁️ Из общей базы (0 токенов)');
+          btn.disabled = false;
+          btn.textContent = '✨ Объяснить с ИИ';
+          showToast('☁️ Найдено в общей базе (0 токенов)');
+          return;
+        }
+      }
       if (!window.GeulAI?.isConfigured()) {
+        btn.disabled = false;
+        btn.textContent = '✨ Объяснить с ИИ';
         modal.classList.remove('open');
         openAiModal();
         showToast('Добавьте API-ключ для объяснения иероглифов с ИИ');
@@ -859,7 +909,14 @@
           maxOutputTokens: 600,
           timeoutMs: 30000
         });
-        box.innerHTML = `<div class="card-subtle ai-markdown" style="font-size:13.5px">${window.GeulAI.renderMarkdown(txt)}</div>`;
+        const c = readHanjaCache();
+        c[entry.hanja] = txt;
+        writeHanjaCache(c);
+        let sharedSaved = false;
+        if (window.GeulAuth?.saveSharedHanjaNote) {
+          sharedSaved = await window.GeulAuth.saveSharedHanjaNote(entry, txt);
+        }
+        renderCachedNote(txt, sharedSaved ? '✨ Сохранено в общую базу' : '✨ Сохранено локально');
       } catch (err) {
         box.innerHTML = `<div class="check-item err">⚠️ ${escapeHtml(err.message || String(err))}</div>`;
       } finally {
