@@ -254,6 +254,38 @@ window.GeulAuth = (function () {
     }, 1200);
   }
 
+  // Shared server-side cache of AI Hanja explanations (0 tokens on repeat for ALL whitelisted users!)
+  async function getSharedHanjaNote(hanjaChar) {
+    if (!client || !session?.user || !whitelisted || !hanjaChar) return null;
+    try {
+      const { data, error } = await client
+        .from('hanja_notes')
+        .select('hanja, hangul, meaning, ai_md, updated_at')
+        .eq('hanja', hanjaChar)
+        .maybeSingle();
+      if (error || !data?.ai_md) return null;
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  async function saveSharedHanjaNote(entry, aiMd) {
+    if (!client || !session?.user || !whitelisted || !entry?.hanja || !aiMd) return false;
+    try {
+      const { error } = await client.from('hanja_notes').upsert({
+        hanja: entry.hanja,
+        hangul: entry.hangul || null,
+        meaning: entry.meaning || null,
+        ai_md: aiMd,
+        updated_at: new Date().toISOString()
+      });
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
   return {
     getConfig,
     saveConfig,
@@ -267,6 +299,8 @@ window.GeulAuth = (function () {
     schedulePush,
     listWhitelist,
     addWhitelistEmail,
-    removeWhitelistEmail
+    removeWhitelistEmail,
+    getSharedHanjaNote,
+    saveSharedHanjaNote
   };
 })();
