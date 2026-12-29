@@ -770,6 +770,53 @@
     }
   }
 
+  const IDC_MAP = {
+    '⿰': 'слева / справа',
+    '⿱': 'сверху / снизу',
+    '⿲': 'слева / центр / справа',
+    '⿳': 'сверху / центр / снизу',
+    '⿴': 'вокруг / внутри',
+    '⿵': 'сверху-по бокам',
+    '⿶': 'снизу-по бокам',
+    '⿷': 'слева-охватывает',
+    '⿸': 'сверху-слева',
+    '⿹': 'сверху-справа',
+    '⿺': 'снизу-слева',
+    '⿻': 'пересечение'
+  };
+
+  const HINT_RU_MAP = {
+    water: 'вода', earth: 'земля', soil: 'земля', fire: 'огонь', wood: 'дерево',
+    tree: 'дерево', person: 'человек', man: 'человек', hand: 'рука', heart: 'сердце',
+    mind: 'разум/сердце', mouth: 'рот', speech: 'речь', word: 'слово', words: 'слова',
+    metal: 'металл', gold: 'золото', grass: 'трава', plant: 'растение', sun: 'солнце',
+    day: 'день', moon: 'луна', mountain: 'гора', stone: 'камень', eye: 'глаз',
+    foot: 'нога', roof: 'крыша', building: 'здание', enclosure: 'граница/ограда',
+    silk: 'шёлк/нить', thread: 'нить', knife: 'нож', sword: 'меч', horse: 'лошадь',
+    dog: 'собака', bird: 'птица', fish: 'рыба', rain: 'дождь', wind: 'ветер',
+    door: 'дверь', gate: 'ворота', cloth: 'ткань', clothes: 'одежда', food: 'еда',
+    eat: 'есть', woman: 'женщина', child: 'ребёнок', bone: 'кость', flesh: 'плоть/тело',
+    disease: 'болезнь', sickness: 'болезнь', walk: 'ходьба', movement: 'движение',
+    ice: 'лёд', vehicle: 'повозка/транспорт', cart: 'повозка', money: 'деньги/ценность',
+    shell: 'раковина/деньги', field: 'поле', bamboo: 'бамбук', jade: 'нефрит',
+    spirit: 'дух', strength: 'сила', power: 'сила', arrow: 'стрела',
+    'side-by-side': 'рядом', 'two parts': 'две части'
+  };
+
+  function formatDecomposition(raw) {
+    if (!raw) return { layout: '', parts: '' };
+    let layout = '';
+    const parts = [];
+    for (const ch of Array.from(raw)) {
+      if (IDC_MAP[ch]) {
+        if (!layout) layout = IDC_MAP[ch];
+      } else if (ch !== '？' && ch !== '?') {
+        parts.push(ch);
+      }
+    }
+    return { layout, parts: parts.join(' + ') };
+  }
+
   function renderEtymCard(targetEl, hanjaChar) {
     if (!targetEl || !window.GeulDictDB?.getEtymology || !hanjaChar || hanjaChar.length !== 1) return;
     window.GeulDictDB.getEtymology(hanjaChar).then((et) => {
@@ -778,6 +825,13 @@
         : et.type === 'pictographic' ? 'Пиктограмма (рисунок)'
         : et.type === 'pictophonetic' ? 'Фоносемантический (смысл + звук)'
         : et.type;
+      const dec = formatDecomposition(et.decomposition);
+      const hintKey = (et.hint || '').trim().toLowerCase();
+      const hintRu = HINT_RU_MAP[hintKey] || '';
+      const hintLine = hintRu
+        ? `Смысловая часть: ${hintRu}`
+        : (et.hint || '');
+
       targetEl.innerHTML = `
         <div class="card-subtle" style="margin-bottom:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
@@ -785,13 +839,13 @@
             ${typeLabel ? `<span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(typeLabel)}</span>` : ''}
           </div>
           ${et.def ? `<div style="font-size:13.5px;margin-bottom:6px"><strong>Значение (EN):</strong> ${escapeHtml(et.def)}</div>` : ''}
-          <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;margin-bottom:${et.hint ? '6px' : '0'}">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;margin-bottom:${hintLine ? '6px' : '0'}">
             ${et.radical ? `<span class="badge badge-muted">Ключ: <span class="hanja" style="color:var(--gold)">${escapeHtml(et.radical)}</span></span>` : ''}
-            ${et.decomposition ? `<span class="badge badge-muted">Структура: <span class="hanja">${escapeHtml(et.decomposition)}</span></span>` : ''}
+            ${dec.parts ? `<span class="badge badge-muted">Части${dec.layout ? ` (${dec.layout})` : ''}: <span class="hanja">${escapeHtml(dec.parts)}</span></span>` : ''}
             ${et.semantic ? `<span class="badge badge-muted">Смысл: <span class="hanja" style="color:var(--accent)">${escapeHtml(et.semantic)}</span></span>` : ''}
             ${et.phonetic ? `<span class="badge badge-muted">Звук: <span class="hanja" style="color:var(--gold)">${escapeHtml(et.phonetic)}</span></span>` : ''}
           </div>
-          ${et.hint ? `<div style="font-size:12.5px;color:var(--text-muted);font-style:italic">${escapeHtml(et.hint)}</div>` : ''}
+          ${hintLine ? `<div style="font-size:12.5px;color:var(--text-muted);font-style:italic">${escapeHtml(hintLine)}</div>` : ''}
         </div>`;
     });
   }
