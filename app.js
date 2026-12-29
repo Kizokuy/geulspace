@@ -1359,8 +1359,11 @@
   // Grammar Explorer (문법) with pagination + dedicated full-screen lesson view
   function getFilteredGrammar() {
     const q = (document.getElementById('grammarSearch')?.value || '').trim().toLowerCase();
-    return grammarList.filter((g) => {
+    const lvl = document.getElementById('grammarLevelFilter')?.value || 'all';
+    const sortBy = document.getElementById('grammarSort')?.value || 'default';
+    const list = grammarList.filter((g) => {
       if (state.grammarCategory !== 'all' && g.category !== state.grammarCategory) return false;
+      if (lvl !== 'all' && g.level !== lvl) return false;
       if (!q) return true;
       const exMatch = (g.examples || []).some((ex) => ex.ko.toLowerCase().includes(q) || ex.ru.toLowerCase().includes(q));
       const nMatch = (g.nuances || []).some((n) => n.label.toLowerCase().includes(q) || n.value.toLowerCase().includes(q));
@@ -1375,6 +1378,13 @@
         nMatch
       );
     });
+    const lvlRank = (l) => (l === '3–4급' ? 1 : l === '4–5급' ? 2 : l === '5–6급' ? 3 : 9);
+    const cleanKo = (s) => String(s || '').replace(/^[-(\s~으]+/, '');
+    if (sortBy === 'level-asc') list.sort((a, b) => lvlRank(a.level) - lvlRank(b.level));
+    else if (sortBy === 'level-desc') list.sort((a, b) => lvlRank(b.level) - lvlRank(a.level));
+    else if (sortBy === 'ko-asc') list.sort((a, b) => cleanKo(a.pattern).localeCompare(cleanKo(b.pattern), 'ko'));
+    else if (sortBy === 'ru-asc') list.sort((a, b) => String(a.meaningRu || '').localeCompare(String(b.meaningRu || ''), 'ru'));
+    return list;
   }
 
   function closeGrammarDetail() {
@@ -2862,6 +2872,8 @@
 
     const gSearch = document.getElementById('grammarSearch');
     if (gSearch) gSearch.addEventListener('input', () => { state.grammarPage = 1; renderGrammar(); });
+    document.getElementById('grammarLevelFilter')?.addEventListener('change', () => { state.grammarPage = 1; renderGrammar(); });
+    document.getElementById('grammarSort')?.addEventListener('change', () => { state.grammarPage = 1; renderGrammar(); });
     document.querySelectorAll('#grammarFilters .pill').forEach((p) => {
       p.addEventListener('click', () => {
         state.grammarCategory = p.dataset.gcat;
