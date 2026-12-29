@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — TOPIK II 쓰기 & Korean Studio</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.9.0" />
-  <link rel="icon" href="./favicon-32.png?v=0.9.0" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.9.0" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.9.0" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.9.0" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.10.0" />
+  <link rel="icon" href="./favicon-32.png?v=0.10.0" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.10.0" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.10.0" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.10.0" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.9.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.10.0" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -31,7 +31,7 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: var(--bg, #ece7dc);
+      background: var(--bg, #d9d1c2);
     }
     body.auth-locked .auth-gate { display: flex; }
   </style>
@@ -87,7 +87,7 @@
           <span class="ai-status-dot" id="aiDot"></span>
           <span class="ai-pill-label">ИИ</span>
         </button>
-        <button class="icon-btn" id="themeToggle" title="Переключить тему" aria-label="Переключить тему">🌙</button>
+        <button class="icon-btn" id="themeToggle" title="Переключить тему" aria-label="Переключить тему"><svg class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
       </div>
     </div>
   </header>
@@ -110,8 +110,8 @@
         <div class="hero-actions">
           <button class="btn btn-primary" data-goto="practice" data-filter="53">Начать с Q53 (графики)</button>
           <button class="btn btn-gold" data-goto="practice" data-filter="54">Писать эссе Q54</button>
-          <button class="btn btn-secondary" id="startMockFromHome">🎯 Пробный экзамен (50 мин)</button>
-          <button class="btn btn-secondary" id="openSrsHome">🧠 Карточки SRS</button>
+          <button class="btn btn-secondary" id="startMockFromHome"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg> Пробный экзамен (50 мин)</button>
+          <button class="btn btn-secondary" id="openSrsHome"><svg class="ico" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> Карточки SRS</button>
         </div>
       </div>
 
@@ -154,9 +154,9 @@
           <div class="mt-16" style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-secondary btn-sm" id="exportDataBtn">Экспорт прогресса (.json)</button>
             <button class="btn btn-ghost btn-sm" id="openAiFromHome">Настроить ИИ-ключ</button>
-            <button class="btn btn-ghost btn-sm" id="checkUpdateBtn">🔄 Проверить обновление</button>
+            <button class="btn btn-ghost btn-sm" id="checkUpdateBtn"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Проверить обновление</button>
           </div>
-          <div style="margin-top:8px;font-size:11.5px;color:var(--text-muted)" id="appVersionLabel">Версия: 0.9.0</div>
+          <div style="margin-top:8px;font-size:11.5px;color:var(--text-muted)" id="appVersionLabel">Версия: 0.10.0</div>
         </div>
 
         <div class="card">
@@ -182,7 +182,7 @@
         </div>
         <div class="grid-2">
           <div class="roadmap-item">
-            <div class="roadmap-num done">✓</div>
+            <div class="roadmap-num done"><svg class="ico" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
             <div>
               <h4>1. TOPIK II 쓰기 (Q51–Q54)</h4>
               <p>Интерактивная 원고지, SVG-графики, автоподсчёт знаков, таймер, офлайн- и ИИ-проверка.</p>
@@ -222,7 +222,7 @@
             <span id="sidebarCount">8</span>
           </div>
           <button class="btn btn-gold btn-sm" id="openGenModal" style="width:100%;margin-bottom:8px">+ Сгенерировать задание</button>
-          <button class="btn btn-secondary btn-sm" id="startMockFromSidebar" style="width:100%;margin-bottom:10px">🎯 Пробный экзамен (50 мин)</button>
+          <button class="btn btn-secondary btn-sm" id="startMockFromSidebar" style="width:100%;margin-bottom:10px"><svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg> Пробный экзамен (50 мин)</button>
           <div class="filter-pills" id="taskFilters">
             <button class="pill active" data-filter="all">Все</button>
             <button class="pill" data-filter="51">Q51</button>
@@ -259,7 +259,7 @@
           <button class="pill" data-gcat="trend">Q53 / Тренды</button>
         </div>
         <div class="mt-12">
-          <button class="btn btn-gold btn-sm" id="openSrsGrammar">🧠 Повторять 문법 в карточках SRS</button>
+          <button class="btn btn-gold btn-sm" id="openSrsGrammar"><svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> Повторять 문법 в карточках SRS</button>
         </div>
       </div>
 
@@ -322,7 +322,7 @@
           <input class="korean-input" id="hanjaSearch" type="search" placeholder="Поиск или разбор слова по слогам (환경보호, 증, 增, экономика)…" />
         </div>
         <div class="mt-12" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button class="btn btn-gold btn-sm" id="openSrsHanja">🧠 Повторять 한자-слова в SRS</button>
+          <button class="btn btn-gold btn-sm" id="openSrsHanja"><svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> Повторять 한자-слова в SRS</button>
           <span class="badge badge-muted" id="dictDbBadge">IndexedDB: 0 импорт. записей</span>
         </div>
 
@@ -350,10 +350,10 @@
 
   <!-- Mobile Bottom Tabbar -->
   <nav class="mobile-tabbar" aria-label="Мобильная навигация">
-    <button class="tab-btn active" data-view="home"><span class="tab-ico">⌂</span>Обзор</button>
-    <button class="tab-btn" data-view="practice"><span class="tab-ico">✎</span>쓰기</button>
+    <button class="tab-btn active" data-view="home"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg></span>Обзор</button>
+    <button class="tab-btn" data-view="practice"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>쓰기</button>
     <button class="tab-btn" data-view="grammar"><span class="tab-ico">문</span>문법</button>
-    <button class="tab-btn" data-view="handbook"><span class="tab-ico">☰</span>Правила</button>
+    <button class="tab-btn" data-view="handbook"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Правила</button>
     <button class="tab-btn" data-view="hanja"><span class="tab-ico">漢</span>한자</button>
   </nav>
 
@@ -362,7 +362,7 @@
     <div class="modal">
       <div class="modal-head">
         <h3 id="aiModalTitle">Настройки ИИ-проверки</h3>
-        <button class="btn btn-ghost btn-sm" id="closeAiModal">✕</button>
+        <button class="btn btn-ghost btn-sm" id="closeAiModal" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <p style="margin:0 0 14px;font-size:13px;color:var(--text-muted)">
         Ключ сохраняется <strong>только локально в вашем браузере</strong> и не отправляется ни на какие наши серверы. Для бесплатного/быстрого старта отлично подходит ключ Google Gemini API (AI Studio).
@@ -413,7 +413,7 @@
     <div class="modal">
       <div class="modal-head">
         <h3 id="genModalTitle">Новое задание TOPIK II 쓰기</h3>
-        <button class="btn btn-ghost btn-sm" id="closeGenModal">✕</button>
+        <button class="btn btn-ghost btn-sm" id="closeGenModal" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <p style="margin:0 0 14px;font-size:13px;color:var(--text-muted)">
         Задания генерируются <strong>без облегчений</strong> — в реальном едином формате и сложности экзамена TOPIK II (с графиками SVG для Q53 и строгой проверкой по правилам NIIED).
@@ -434,8 +434,8 @@
       </div>
       <div id="genError" class="check-item err" style="display:none;margin-bottom:12px"></div>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px">
-        <button class="btn btn-secondary" id="genOfflineBtn">🎲 Офлайн (без ключа)</button>
-        <button class="btn btn-gold" id="genAiBtn">✨ Сгенерировать с ИИ</button>
+        <button class="btn btn-secondary" id="genOfflineBtn"><svg class="ico" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg> Офлайн (без ключа)</button>
+        <button class="btn btn-gold" id="genAiBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 3v4"/><path d="M21 5h-4"/></svg> Сгенерировать с ИИ</button>
       </div>
     </div>
   </div>
@@ -445,14 +445,14 @@
     <div class="modal">
       <div class="modal-head">
         <h3 id="authModalTitle">Аккаунт и синхронизация</h3>
-        <button class="btn btn-ghost btn-sm" id="closeAuthModal">✕</button>
+        <button class="btn btn-ghost btn-sm" id="closeAuthModal" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <p style="margin:0 0 12px;font-size:13px;color:var(--text-muted)">
         Закрытый вход через <strong>Google</strong> с белым списком (Supabase Auth + RLS). Прогресс, черновики, история ИИ и сгенерированные задания синхронизируются между устройствами.
       </p>
 
       <div id="authSignedInBox" class="check-item ok" style="display:none;justify-content:space-between;align-items:center;margin-bottom:14px">
-        <span>✅ Вход выполнен: <strong id="authEmailText"></strong></span>
+        <span style="display:inline-flex;align-items:center;gap:6px"><svg class="ico" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Вход выполнен: <strong id="authEmailText"></strong></span>
         <button class="btn btn-ghost btn-sm" id="authSignOutBtn">Выйти</button>
       </div>
 
@@ -485,8 +485,8 @@
           <span style="font-size:12px;color:var(--text-muted)">Без подсказок и эталонов · Q51–Q54 (100 баллов)</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
-          <span class="timer-badge running" id="mockTimerBadge">⏱ 50:00</span>
-          <button class="btn btn-ghost btn-sm" id="closeMockModal">✕</button>
+          <span class="timer-badge running" id="mockTimerBadge"><svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg> 50:00</span>
+          <button class="btn btn-ghost btn-sm" id="closeMockModal" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
       </div>
       <div id="mockBody"></div>
@@ -501,7 +501,7 @@
           <h3 id="srsModalTitle">Карточки SRS (SM-2)</h3>
           <span style="font-size:12px;color:var(--text-muted)" id="srsStatsLabel">Повторение слов 한자 и грамматики 문법</span>
         </div>
-        <button class="btn btn-ghost btn-sm" id="closeSrsModal">✕</button>
+        <button class="btn btn-ghost btn-sm" id="closeSrsModal" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="filter-pills" id="srsDeckFilters" style="margin-bottom:14px">
         <button class="pill active" data-srs-deck="all">Все (210)</button>
@@ -517,7 +517,7 @@
     <div class="modal" style="width:min(640px,100%)">
       <div class="modal-head">
         <h3 id="hanjaModalTitle">Карточка корня 한자</h3>
-        <button class="btn btn-ghost btn-sm" id="closeHanjaModal">✕</button>
+        <button class="btn btn-ghost btn-sm" id="closeHanjaModal" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div id="hanjaModalBody"></div>
     </div>
@@ -525,17 +525,17 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.9.0"></script>
-  <script src="./data/templates.js?v=0.9.0"></script>
-  <script src="./data/grammar.js?v=0.9.0"></script>
-  <script src="./data/hanja_preview.js?v=0.9.0"></script>
-  <script src="./data/hanja_ext.js?v=0.9.0"></script>
-  <script src="./dict-db.js?v=0.9.0"></script>
-  <script src="./wongoji.js?v=0.9.0"></script>
-  <script src="./ai-service.js?v=0.9.0"></script>
-  <script src="./generator.js?v=0.9.0"></script>
-  <script src="./srs.js?v=0.9.0"></script>
-  <script src="./auth-sync.js?v=0.9.0"></script>
-  <script src="./app.js?v=0.9.0"></script>
+  <script src="./data/tasks.js?v=0.10.0"></script>
+  <script src="./data/templates.js?v=0.10.0"></script>
+  <script src="./data/grammar.js?v=0.10.0"></script>
+  <script src="./data/hanja_preview.js?v=0.10.0"></script>
+  <script src="./data/hanja_ext.js?v=0.10.0"></script>
+  <script src="./dict-db.js?v=0.10.0"></script>
+  <script src="./wongoji.js?v=0.10.0"></script>
+  <script src="./ai-service.js?v=0.10.0"></script>
+  <script src="./generator.js?v=0.10.0"></script>
+  <script src="./srs.js?v=0.10.0"></script>
+  <script src="./auth-sync.js?v=0.10.0"></script>
+  <script src="./app.js?v=0.10.0"></script>
 </body>
 </html>
