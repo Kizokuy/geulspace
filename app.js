@@ -7,6 +7,7 @@
 
   const baseTasks = window.GEUL_TASKS || [];
   const handbook = window.GEUL_HANDBOOK || {};
+  const grammarList = window.GEUL_GRAMMAR || [];
   const hanjaSeed = window.GEUL_HANJA_SEED || [];
 
   function getAllTasks() {
@@ -19,6 +20,7 @@
     filter: 'all',
     activeTaskId: baseTasks[4]?.id || baseTasks[0]?.id, // Start nicely on Q53-1
     showWongoji: true,
+    grammarCategory: 'all',
     selectedHanja: hanjaSeed[0]?.hanja || null,
     timerSec: 0,
     timerId: null,
@@ -122,6 +124,9 @@
     if (viewName === 'practice') {
       renderTaskList();
       renderWorkspace();
+    }
+    if (viewName === 'grammar') {
+      renderGrammar();
     }
     if (viewName === 'hanja') {
       renderHanja();
@@ -641,6 +646,49 @@
       </div>`).join('');
   }
 
+  // Grammar Explorer (문법)
+  function renderGrammar() {
+    const grid = document.getElementById('grammarGrid');
+    if (!grid) return;
+    const q = (document.getElementById('grammarSearch')?.value || '').trim().toLowerCase();
+    document.querySelectorAll('#grammarFilters .pill').forEach((p) => {
+      p.classList.toggle('active', p.dataset.gcat === state.grammarCategory);
+    });
+    const list = grammarList.filter((g) => {
+      if (state.grammarCategory !== 'all' && g.category !== state.grammarCategory) return false;
+      if (!q) return true;
+      return (
+        g.pattern.toLowerCase().includes(q) ||
+        g.meaningRu.toLowerCase().includes(q) ||
+        g.exampleKo.toLowerCase().includes(q) ||
+        g.exampleRu.toLowerCase().includes(q) ||
+        g.examTip.toLowerCase().includes(q)
+      );
+    });
+    grid.innerHTML = list.map((g) => `
+      <div class="card" style="padding:16px;cursor:pointer" data-copy-grammar="${escapeHtml(g.pattern)}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px">
+          <strong class="ko" style="font-size:17px;color:var(--accent)">${escapeHtml(g.pattern)}</strong>
+          <span class="badge badge-gold">${escapeHtml(g.categoryLabel)}</span>
+        </div>
+        <div style="font-size:14px;font-weight:600;margin-bottom:4px">${escapeHtml(g.meaningRu)}</div>
+        <div style="font-size:12px;color:var(--text-muted);font-family:var(--mono);margin-bottom:8px">${escapeHtml(g.usage)}</div>
+        <div class="card-subtle" style="padding:10px 12px;margin-bottom:8px">
+          <div class="ko" style="font-size:14px;font-weight:500">${escapeHtml(g.exampleKo)}</div>
+          <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px">${escapeHtml(g.exampleRu)}</div>
+        </div>
+        <div style="font-size:12.5px;color:var(--text-muted)">💡 ${escapeHtml(g.examTip)}</div>
+      </div>
+    `).join('') || `<div class="card-subtle">Ничего не найдено по запросу «${escapeHtml(q)}».</div>`;
+
+    grid.querySelectorAll('[data-copy-grammar]').forEach((card) => {
+      card.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(card.dataset.copyGrammar); showToast(`Скопировано: ${card.dataset.copyGrammar}`); }
+        catch { showToast(card.dataset.copyGrammar); }
+      });
+    });
+  }
+
   // Hanja Explorer Preview
   function renderHanja() {
     const q = (document.getElementById('hanjaSearch').value || '').trim().toLowerCase();
@@ -744,6 +792,7 @@
     initTheme();
     updateAiIndicator();
     renderHandbook();
+    renderGrammar();
     renderHanja();
     updateHomeStats();
     initSW();
@@ -1263,6 +1312,15 @@
       if (mockState.timerId && !window.confirm('Закрыть пробный экзамен? Черновики сохранятся.')) return;
       stopMockTimer();
       mockModal.classList.remove('open');
+    });
+
+    const gSearch = document.getElementById('grammarSearch');
+    if (gSearch) gSearch.addEventListener('input', renderGrammar);
+    document.querySelectorAll('#grammarFilters .pill').forEach((p) => {
+      p.addEventListener('click', () => {
+        state.grammarCategory = p.dataset.gcat;
+        renderGrammar();
+      });
     });
 
     document.getElementById('hanjaSearch').addEventListener('input', renderHanja);
