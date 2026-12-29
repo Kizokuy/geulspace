@@ -169,6 +169,7 @@
             <h2 style="font-size:16px">Задания 쓰기</h2>
             <span id="sidebarCount">8</span>
           </div>
+          <button class="btn btn-gold btn-sm" id="openGenModal" style="width:100%;margin-bottom:10px">+ Сгенерировать задание</button>
           <div class="filter-pills" id="taskFilters">
             <button class="pill active" data-filter="all">Все</button>
             <button class="pill" data-filter="51">Q51</button>
@@ -302,6 +303,46 @@
     </div>
   </div>
 
+  <!-- Task Generator Modal -->
+  <div class="modal-backdrop" id="genModal" role="dialog" aria-modal="true" aria-labelledby="genModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="genModalTitle">Новое задание TOPIK II 쓰기</h3>
+        <button class="btn btn-ghost btn-sm" id="closeGenModal">✕</button>
+      </div>
+      <p style="margin:0 0 14px;font-size:13px;color:var(--text-muted)">
+        Создавайте бесконечные задания по актуальным стандартам экзамена: с <strong>графиками SVG</strong> для Q53, правильными объёмами, подсказками и эталонными ответами.
+      </p>
+      <div class="field">
+        <label for="genType">Тип задания</label>
+        <select id="genType">
+          <option value="53">Q53 · Описание графика/данных (30 б., 200–300자)</option>
+          <option value="54">Q54 · Эссе-рассуждение (50 б., 600–700자)</option>
+          <option value="51">Q51 · Практическое письмо/объявление (10 б.)</option>
+          <option value="52">Q52 · Информационный текст (10 б.)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="genLevel">Уровень сложности</label>
+        <select id="genLevel">
+          <option value="TOPIK II · 3–4급">3–4급 (средний)</option>
+          <option value="TOPIK II · 4–5급" selected>4–5급 (стандарт TOPIK II)</option>
+          <option value="TOPIK II · 5–6급">5–6급 (высокий)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="genTopic">Тема (необязательно)</label>
+        <input id="genTopic" type="text" placeholder="Например: 환경 보호, 고령화, AI 교육, 1인 가구…" />
+        <div class="field-hint">Оставьте пустым, чтобы модель выбрала случайную актуальную тему экзамена.</div>
+      </div>
+      <div id="genError" class="check-item err" style="display:none;margin-bottom:12px"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px">
+        <button class="btn btn-secondary" id="genOfflineBtn">🎲 Офлайн (без ключа)</button>
+        <button class="btn btn-gold" id="genAiBtn">✨ Сгенерировать с ИИ</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script src="./data/tasks.js"></script>
@@ -309,6 +350,7 @@
   <script src="./data/hanja_preview.js"></script>
   <script src="./wongoji.js"></script>
   <script src="./ai-service.js"></script>
+  <script src="./generator.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
