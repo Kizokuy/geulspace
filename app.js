@@ -480,7 +480,7 @@
       btn.addEventListener('click', () => openReadingDetail(btn.dataset.openReading));
     });
   }
-  function openReadingDetail(id) {
+  function openReadingDetail(id, opts = {}) {
     const idx = readingList.findIndex((r) => r.id === id);
     if (idx === -1) return;
     const r = readingList[idx];
@@ -637,7 +637,7 @@
         }
       });
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!opts.preserveScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function showRulesHub() {
@@ -1810,7 +1810,7 @@
     if (detailView) { detailView.style.display = 'none'; detailView.innerHTML = ''; }
   }
 
-  function openGrammarDetail(id) {
+  function openGrammarDetail(id, opts = {}) {
     const listView = document.getElementById('grammarListView');
     const detailView = document.getElementById('grammarDetailView');
     const g = grammarList.find((item) => item.id === id);
@@ -1951,7 +1951,7 @@
 
     listView.style.display = 'none';
     detailView.style.display = 'block';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!opts.preserveScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
 
     document.getElementById('grammarBackBtn')?.addEventListener('click', () => {
       closeGrammarDetail();
@@ -1991,11 +1991,11 @@
     });
   }
 
-  function renderGrammar() {
+  function renderGrammar(opts = {}) {
     const grid = document.getElementById('grammarGrid');
     if (!grid) return;
     if (state.activeGrammarId) {
-      openGrammarDetail(state.activeGrammarId);
+      openGrammarDetail(state.activeGrammarId, opts);
       return;
     }
     const PER_PAGE = 8;
@@ -3582,14 +3582,32 @@
             const localKn = loadKnownState();
             const localTs = Date.parse(localKn.updatedAt || '') || 0;
             const cloudTs = Date.parse(cloudKnown.updatedAt || d.updated_at || '') || 0;
-            if (!localTs || cloudTs >= localTs) {
+            if (!localTs || cloudTs > localTs) {
+              const prevJson = JSON.stringify({ g: localKn.g, d: localKn.d });
+              const nextG = Array.isArray(cloudKnown.g) ? cloudKnown.g : [];
+              const nextD = Array.isArray(cloudKnown.d) ? cloudKnown.d : [];
+              const nextJson = JSON.stringify({ g: nextG, d: nextD });
               localStorage.setItem(KNOWN_KEY, JSON.stringify({
-                g: Array.isArray(cloudKnown.g) ? cloudKnown.g : [],
-                d: Array.isArray(cloudKnown.d) ? cloudKnown.d : [],
+                g: nextG,
+                d: nextD,
                 updatedAt: cloudKnown.updatedAt || d.updated_at || new Date().toISOString()
               }));
-              if (state.view === 'grammar') renderGrammar();
-              if (state.view === 'hanja' && activeExtraDict) renderExtraDict();
+              if (prevJson !== nextJson) {
+                if (state.view === 'grammar') {
+                  if (state.activeGrammarId) {
+                    const kb = document.getElementById('grammarKnownBtn');
+                    if (kb) {
+                      const now = nextG.includes(state.activeGrammarId);
+                      kb.classList.toggle('active', now);
+                      const sp = kb.querySelector('span');
+                      if (sp) sp.textContent = now ? 'Знаю' : 'Отметить «Знаю»';
+                    }
+                  } else {
+                    renderGrammar({ preserveScroll: true });
+                  }
+                }
+                if (state.view === 'hanja' && activeExtraDict) renderExtraDict();
+              }
             }
           } catch {}
         }
