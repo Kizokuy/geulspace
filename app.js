@@ -235,18 +235,14 @@
   const WHATS_NEW = {
     enabled: true,   // Set to false to hide all indicators across the entire site
     ttlDays: 14,     // Indicators vanish automatically after 14 days
-    newGrammarUpdatedAt: '2026-12-30',
+    newGrammarUpdatedAt: '2026-12-30-b',
     newGrammarIds: [
-      'g-neun-bangmyeon-to','g-euro-inhada-by','g-e-bicchyeo','g-e-ttara-u','g-e-jeong-in',
-      'g-e-banmyeon-as','g-e-gwallyeon-eopsi','g-e-giulda','g-e-dallak','g-e-jeomcha',
-      'g-eul-manchi','g-deon-man-geum','g-eo-yat-eodo','g-neun-tat','g-neun-gok-deok',
-      'g-e-giga','g-e-neunde-bul','g-e-neun-bangbeop','g-eul-su-itdorok','g-e-gi-wihayeo',
-      'g-e-ji-an','g-e-eun-ji','g-e-geon-a','g-e-geo-yeoyo','g-e-pune',
-      'g-e-geoda','g-e-deoeo','g-e-daehage','g-e-biman','g-e-gijun',
-      'g-e-gwanjeom','g-e-jeong-do-ro','g-e-gwallyeon-si','g-e-kku-ge','g-e-jeonhu',
-      'g-e-gwa-do','g-e-jeong-no','g-e-doer','g-e-seng','g-e-ggot',
-      'g-e-haeng','g-e-soyo','g-e-jeong-yeo','g-e-jeokgeuk','g-e-hyeonjang',
-      'g-e-jeongsik','g-e-gi-mian','g-e-jeolban','g-e-mosaek','g-e-gukhan'
+      'g-eo-beorida','g-eul-geol-geuraetda','g-deorago','g-janh-ayo-var','g-neun-pyeon-ida',
+      'g-neun-geol-bboda','g-e-jeong-ddo','g-e-soreum','g-e-jido-molla','g-e-go-natda',
+      'g-e-geunchul','g-e-haeso','g-e-yeonghyang','g-e-jeong-geum','g-e-deol-so',
+      'g-e-yeogida','g-e-ddala-g','g-e-jeonhu-s','g-e-jeokseong','g-e-ddok-g',
+      'g-e-geukbok','g-e-gajung','g-e-hyeomno','g-e-jeong-wa','g-e-jeong-hw',
+      'g-e-boyeo','g-e-gongjo','g-e-dotae','g-e-jaegong','g-e-sangswae'
     ],
     items: [
       {
