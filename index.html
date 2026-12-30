@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — Студия корейского языка & TOPIK II</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.47.1" />
-  <link rel="icon" href="./favicon-32.png?v=0.47.1" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.47.1" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.47.1" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.47.1" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.48.0" />
+  <link rel="icon" href="./favicon-32.png?v=0.48.0" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.48.0" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.48.0" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.48.0" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.47.1" />
+  <link rel="stylesheet" href="./styles.css?v=0.48.0" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -644,34 +644,34 @@
         </div>
 
         <div class="card mt-16">
-          <div class="card-head" style="margin-bottom:10px">
-            <div>
-              <h3 class="card-title" style="margin:0">Мои уроки (Тренер)</h3>
-              <span style="font-size:12px;color:var(--text-muted)">Сохраняются в облаке компактно — только ID блоков и дата (~2 КБ за 20 уроков)</span>
+          <div class="card-head" style="margin-bottom:8px;align-items:center">
+            <h3 class="card-title" style="margin:0">Мои уроки (Тренер)</h3>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span class="badge badge-gold" id="profileTrainerCount">0</span>
+              <button class="btn btn-ghost btn-sm" id="clearTrainerHistBtn" type="button" style="color:var(--err)">Очистить</button>
             </div>
-            <span class="badge badge-gold" id="profileTrainerCount">0</span>
           </div>
           <div id="profileTrainerHistory"></div>
         </div>
 
         <div class="card mt-16">
-          <div class="card-head" style="margin-bottom:10px">
-            <div>
-              <h3 class="card-title" style="margin:0">Последние проверки ИИ</h3>
-              <span style="font-size:12px;color:var(--text-muted)">Нажмите, чтобы сразу открыть разбор и доработать ответ</span>
+          <div class="card-head" style="margin-bottom:8px;align-items:center">
+            <h3 class="card-title" style="margin:0">Последние проверки ИИ</h3>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span class="badge badge-muted" id="profRecentCount">0</span>
+              <button class="btn btn-ghost btn-sm" id="resetScoresBtn" type="button" style="color:var(--err)">Очистить</button>
             </div>
-            <span class="badge badge-muted" id="profRecentCount">0</span>
           </div>
           <div id="profileRecentList"></div>
         </div>
 
         <div class="card mt-16">
-          <div class="card-head" style="margin-bottom:10px">
-            <div>
-              <h3 class="card-title" style="margin:0">Активные черновики</h3>
-              <span style="font-size:12px;color:var(--text-muted)">Быстро вернуться к незаконченному заданию</span>
+          <div class="card-head" style="margin-bottom:8px;align-items:center">
+            <h3 class="card-title" style="margin:0">Активные черновики</h3>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span class="badge badge-muted" id="profDraftsCount">0</span>
+              <button class="btn btn-ghost btn-sm" id="resetDraftsBtn" type="button" style="color:var(--err)">Очистить</button>
             </div>
-            <span class="badge badge-muted" id="profDraftsCount">0</span>
           </div>
           <div id="profileDraftsList"></div>
         </div>
@@ -759,7 +759,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
             <div>
               <h3 class="card-title" style="margin:0 0 2px">Обновление приложения</h3>
-              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.47.1</span>
+              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.48.0</span>
             </div>
             <button class="btn btn-secondary btn-sm" id="checkUpdateBtn"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Проверить обновление</button>
           </div>
@@ -786,10 +786,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-secondary btn-sm" id="exportDataBtn">Экспорт (.json)</button>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border-strong)">
-            <button class="btn btn-ghost btn-sm" id="resetScoresBtn" style="color:var(--err);border-color:rgba(148,48,56,0.3)">Сбросить оценки ИИ</button>
-            <button class="btn btn-ghost btn-sm" id="resetDraftsBtn" style="color:var(--err);border-color:rgba(148,48,56,0.3)">Сбросить черновики</button>
-          </div>
+          <p style="margin:10px 0 0;font-size:12px;color:var(--text-muted)">Кнопки очистки уроков, оценок ИИ и черновиков теперь находятся прямо внутри каждого блока на вкладке «Прогресс».</p>
         </div>
       </div>
 
@@ -858,16 +855,17 @@
         </select>
       </div>
       <div class="field">
-        <label for="aiModel">Модель</label>
-        <input id="aiModel" type="text" list="aiModelPresets" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="gemini-helium" />
-        <datalist id="aiModelPresets">
+        <label for="aiModelSelect">Модель проверки</label>
+        <select id="aiModelSelect">
           <option value="gemini-helium">Gemini Helium — баланс скорости и качества (рекомендуется)</option>
-          <option value="gemini-4-neon">Gemini 4 Neon — максимальное качество проверки и быстро</option>
+          <option value="gemini-4-neon">Gemini 4 Neon — быстро и максимально строго</option>
           <option value="gemini-4-carbon">Gemini 4 Carbon — самый глубокий разбор</option>
-          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite — максимально быстро и экономно</option>
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite — максимально экономно</option>
           <option value="gpt-4o-mini">OpenAI gpt-4o-mini</option>
-        </datalist>
-        <div class="field-hint">Рекомендуем <code>gemini-helium</code> (по умолчанию) или <code>gemini-4-neon</code> для максимально строгого разбора TOPIK II.</div>
+          <option value="__custom__">Своя модель (указать вручную)…</option>
+        </select>
+        <input id="aiModel" type="text" style="display:none;margin-top:8px" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Название модели…" />
+        <div class="field-hint">Выбирается из списка; при необходимости можно указать свою модель вручную.</div>
       </div>
       <div class="field" id="aiEndpointField" style="display:none">
         <label for="aiEndpoint">URL Endpoint</label>
@@ -986,20 +984,20 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.47.1"></script>
-  <script src="./data/templates.js?v=0.47.1"></script>
-  <script src="./data/grammar.js?v=0.47.1"></script>
-  <script src="./data/reading.js?v=0.47.1"></script>
-  <script src="./data/hanja_preview.js?v=0.47.1"></script>
-  <script src="./data/hanja_ext.js?v=0.47.1"></script>
-  <script src="./data/quotes.js?v=0.47.1"></script>
-  <script src="./data/changelog.js?v=0.47.1"></script>
-  <script src="./dict-db.js?v=0.47.1"></script>
-  <script src="./wongoji.js?v=0.47.1"></script>
-  <script src="./ai-service.js?v=0.47.1"></script>
-  <script src="./generator.js?v=0.47.1"></script>
-  <script src="./srs.js?v=0.47.1"></script>
-  <script src="./auth-sync.js?v=0.47.1"></script>
-  <script src="./app.js?v=0.47.1"></script>
+  <script src="./data/tasks.js?v=0.48.0"></script>
+  <script src="./data/templates.js?v=0.48.0"></script>
+  <script src="./data/grammar.js?v=0.48.0"></script>
+  <script src="./data/reading.js?v=0.48.0"></script>
+  <script src="./data/hanja_preview.js?v=0.48.0"></script>
+  <script src="./data/hanja_ext.js?v=0.48.0"></script>
+  <script src="./data/quotes.js?v=0.48.0"></script>
+  <script src="./data/changelog.js?v=0.48.0"></script>
+  <script src="./dict-db.js?v=0.48.0"></script>
+  <script src="./wongoji.js?v=0.48.0"></script>
+  <script src="./ai-service.js?v=0.48.0"></script>
+  <script src="./generator.js?v=0.48.0"></script>
+  <script src="./srs.js?v=0.48.0"></script>
+  <script src="./auth-sync.js?v=0.48.0"></script>
+  <script src="./app.js?v=0.48.0"></script>
 </body>
 </html>
