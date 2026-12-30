@@ -165,11 +165,22 @@
       if (rawTr && typeof rawTr === 'object') {
         payload.__trainer = {
           level: rawTr.level || 'all',
+          counts: rawTr.counts || null,
           inc: rawTr.inc || { g: true, h: true, r: true, w: true },
           lesson: rawTr.lesson || null,
           completedCount: rawTr.completedCount || 0,
           history: Array.isArray(rawTr.history) ? rawTr.history.slice(0, 20) : [],
           updatedAt: rawTr.updatedAt || new Date().toISOString()
+        };
+      }
+    } catch {}
+    try {
+      const rawKn = JSON.parse(localStorage.getItem('geulspace_known_v1') || 'null');
+      if (rawKn && typeof rawKn === 'object') {
+        payload.__known = {
+          g: Array.isArray(rawKn.g) ? rawKn.g : [],
+          d: Array.isArray(rawKn.d) ? rawKn.d : [],
+          updatedAt: rawKn.updatedAt || new Date().toISOString()
         };
       }
     } catch {}
@@ -1708,6 +1719,43 @@
     });
   }
 
+  // Lightweight "Already Known" (Знаю) tracker for Grammar & Extra Dictionaries (NOT Hanja)
+  const KNOWN_KEY = 'geulspace_known_v1';
+  function loadKnownState() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KNOWN_KEY) || 'null');
+      if (raw && typeof raw === 'object') {
+        return {
+          g: Array.isArray(raw.g) ? raw.g : [],
+          d: Array.isArray(raw.d) ? raw.d : [],
+          updatedAt: raw.updatedAt || ''
+        };
+      }
+    } catch {}
+    return { g: [], d: [], updatedAt: '' };
+  }
+  function isKnownItem(bucket, id) {
+    if (!id) return false;
+    return loadKnownState()[bucket]?.includes(id) || false;
+  }
+  function toggleKnownItem(bucket, id) {
+    if (!id) return false;
+    const st = loadKnownState();
+    const list = new Set(st[bucket] || []);
+    let nowKnown = false;
+    if (list.has(id)) {
+      list.delete(id);
+    } else {
+      list.add(id);
+      nowKnown = true;
+    }
+    st[bucket] = Array.from(list);
+    st.updatedAt = new Date().toISOString();
+    try { localStorage.setItem(KNOWN_KEY, JSON.stringify(st)); } catch {}
+    pushCloudNow();
+    return nowKnown;
+  }
+
   // Grammar Explorer (문법) with pagination + dedicated full-screen lesson view
   function getFilteredGrammar() {
     const q = (document.getElementById('grammarSearch')?.value || '').trim().toLowerCase();
@@ -1718,6 +1766,10 @@
     const list = grammarList.filter((g) => {
       if (state.grammarCategory === 'new') {
         if (!NEW_GRAMMAR_SET.has(g.id)) return false;
+      } else if (state.grammarCategory === 'known') {
+        if (!isKnownItem('g', g.id)) return false;
+      } else if (state.grammarCategory === 'unseen') {
+        if (isKnownItem('g', g.id)) return false;
       } else if (state.grammarCategory !== 'all' && g.category !== state.grammarCategory) return false;
       if (lvl !== 'all' && g.level !== lvl) return false;
       if (tag !== 'all' && !(g.examples || []).some((ex) => (ex.tag || '').includes(tag))) return false;
@@ -1838,7 +1890,8 @@
       <div class="card hero-card">
         <div class="grammar-detail-head">
           <button class="btn btn-secondary btn-sm" id="grammarBackBtn">← Назад к списку</button>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="known-toggle-btn${isKnownItem('g', g.id) ? ' active' : ''}" id="grammarKnownBtn" type="button">${ico('check', 'ico-sm')}<span>${isKnownItem('g', g.id) ? 'Знаю' : 'Отметить «Знаю»'}</span></button>
             <button class="btn btn-ghost btn-sm" id="grammarCopyPatternBtn">${ico('copy', 'ico-sm')} Копировать</button>
             <button class="btn btn-gold btn-sm" id="grammarDetailSrsBtn">${ico('layers', 'ico-sm')} Повторять в SRS</button>
           </div>
@@ -1904,6 +1957,14 @@
       closeGrammarDetail();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
+    document.getElementById('grammarKnownBtn')?.addEventListener('click', (e) => {
+      const now = toggleKnownItem('g', g.id);
+      const btn = e.currentTarget;
+      btn.classList.toggle('active', now);
+      const sp = btn.querySelector('span');
+      if (sp) sp.textContent = now ? 'Знаю' : 'Отметить «Знаю»';
+      showToast(now ? 'Отмечено как «Знаю»' : 'Возвращено в изучение');
+    });
     document.getElementById('grammarCopyPatternBtn')?.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(g.pattern); showToast(`Скопировано: ${g.pattern}`); }
       catch { showToast(g.pattern); }
@@ -1938,6 +1999,13 @@
       return;
     }
     const PER_PAGE = 8;
+    const knownGCount = grammarList.filter((x) => isKnownItem('g', x.id)).length;
+    const allPill = document.getElementById('grammarAllFilterPill');
+    const knownPill = document.getElementById('grammarKnownFilterPill');
+    const unseenPill = document.getElementById('grammarUnseenFilterPill');
+    if (allPill) allPill.textContent = `Все (${grammarList.length})`;
+    if (knownPill) knownPill.textContent = `Знаю (${knownGCount})`;
+    if (unseenPill) unseenPill.textContent = `Изучаю (${grammarList.length - knownGCount})`;
     const newPill = document.getElementById('grammarNewFilterPill');
     if (newPill) {
       const showNewPill = isNewWindowActive(WHATS_NEW.newGrammarUpdatedAt);
@@ -1956,11 +2024,14 @@
     if (state.grammarPage < 1) state.grammarPage = 1;
     const slice = list.slice((state.grammarPage - 1) * PER_PAGE, state.grammarPage * PER_PAGE);
 
-    grid.innerHTML = slice.map((g) => `
-      <div class="card grammar-card${isGrammarUnseenNew(g.id) ? ' has-new-dot' : ''}" data-open-grammar="${escapeHtml(g.id)}">
+    grid.innerHTML = slice.map((g) => {
+      const kn = isKnownItem('g', g.id);
+      return `
+      <div class="card grammar-card${isGrammarUnseenNew(g.id) ? ' has-new-dot' : ''}${kn ? ' is-known' : ''}" data-open-grammar="${escapeHtml(g.id)}">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
           <strong class="ko" style="font-size:18px;color:var(--accent)">${escapeHtml(g.pattern)}</strong>
           <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+            ${kn ? `<span class="known-chip">${ico('check', 'ico-sm')} Знаю</span>` : ''}
             ${g.level ? `<span class="badge badge-accent">${escapeHtml(g.level)}</span>` : ''}
             <span class="badge badge-gold">${escapeHtml(g.categoryLabel)}</span>
           </div>
@@ -1976,7 +2047,8 @@
           <span>Открыть разбор →</span>
         </div>
       </div>
-    `).join('') || `<div class="card-subtle">Ничего не найдено по запросу «${escapeHtml(q)}».</div>`;
+    `;
+    }).join('') || `<div class="card-subtle">Ничего не найдено по запросу «${escapeHtml(q)}».</div>`;
 
     grid.querySelectorAll('[data-open-grammar]').forEach((card) => {
       card.addEventListener('click', () => openGrammarDetail(card.dataset.openGrammar));
@@ -2327,6 +2399,7 @@
   };
   let activeExtraDict = null;
   let extraDictPage = 1;
+  let extraDictKnownFilter = 'all';
   const EXTRA_DICT_PAGE_SIZE = 12;
 
   function showDictHub() {
@@ -2374,11 +2447,15 @@
       </div>
     `).join('');
 
+    const knNow = isKnownItem('d', item.id);
     bodyEl.innerHTML = `
       <div class="dict-entry-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
           <div style="font-size:15px;font-weight:700">${escapeHtml(item.ru || '')}</div>
-          ${badgeText ? `<span class="badge badge-gold">${escapeHtml(badgeText)}</span>` : ''}
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            ${badgeText ? `<span class="badge badge-gold">${escapeHtml(badgeText)}</span>` : ''}
+            <button class="known-toggle-btn${knNow ? ' active' : ''}" type="button" id="dictEntryKnownBtn">${ico('check', 'ico-sm')}<span>${knNow ? 'Знаю' : 'Отметить «Знаю»'}</span></button>
+          </div>
         </div>
         ${item.literal ? `<div style="font-size:12.5px;color:var(--text-muted)">Дословно: ${escapeHtml(item.literal)}</div>` : ''}
         ${item.defKo ? `<div class="dict-def-ko ko">${escapeHtml(item.defKo)}</div>` : ''}
@@ -2392,6 +2469,15 @@
       </div>
     `;
 
+    bodyEl.querySelector('#dictEntryKnownBtn')?.addEventListener('click', (e) => {
+      const now = toggleKnownItem('d', item.id);
+      const btn = e.currentTarget;
+      btn.classList.toggle('active', now);
+      const sp = btn.querySelector('span');
+      if (sp) sp.textContent = now ? 'Знаю' : 'Отметить «Знаю»';
+      renderExtraDict();
+      showToast(now ? 'Отмечено как «Знаю»' : 'Возвращено в изучение');
+    });
     bodyEl.querySelectorAll('[data-dict-tts]').forEach((btn) => {
       btn.addEventListener('click', () => speakKorean(btn.dataset.dictTts, btn));
     });
@@ -2433,8 +2519,19 @@
     const all = (window._geulDicts && Array.isArray(window._geulDicts[activeExtraDict]))
       ? window._geulDicts[activeExtraDict]
       : [];
+    const knTotal = all.filter((x) => isKnownItem('d', x.id)).length;
+    document.querySelectorAll('#dictExtraKnownFilters .pill').forEach((p) => {
+      const fk = p.dataset.dkFilter;
+      p.classList.toggle('active', fk === extraDictKnownFilter);
+      if (fk === 'all') p.textContent = `Все (${all.length})`;
+      if (fk === 'unseen') p.textContent = `Изучаю (${all.length - knTotal})`;
+      if (fk === 'known') p.textContent = `Знаю (${knTotal})`;
+    });
     const q = (document.getElementById('dictExtraSearch')?.value || '').trim().toLowerCase();
-    const list = !q ? all : all.filter((item) => {
+    const list = all.filter((item) => {
+      if (extraDictKnownFilter === 'known' && !isKnownItem('d', item.id)) return false;
+      if (extraDictKnownFilter === 'unseen' && isKnownItem('d', item.id)) return false;
+      if (!q) return true;
       const hay = [
         item.term, item.hanja, item.literal, item.kind, item.type, item.ru, item.defKo,
         ...(item.examples || []).flatMap((ex) => [ex.ko, ex.ru, ex.tag])
@@ -2442,7 +2539,8 @@
       return hay.includes(q);
     });
     if (!list.length) {
-      grid.innerHTML = `<div class="card" style="grid-column:1/-1;color:var(--text-muted);font-size:13.5px">По запросу «${escapeHtml(q)}» ничего не найдено.</div>`;
+      const msg = q ? `По запросу «${escapeHtml(q)}» ничего не найдено.` : (extraDictKnownFilter === 'known' ? 'В этом разделе пока нет отмеченных «Знаю» записей.' : 'Все записи уже отмечены как изученные!');
+      grid.innerHTML = `<div class="card" style="grid-column:1/-1;color:var(--text-muted);font-size:13.5px">${msg}</div>`;
       if (pager) pager.innerHTML = '';
       return;
     }
@@ -2453,11 +2551,15 @@
 
     grid.innerHTML = pageItems.map((item, idx) => {
       const badgeText = item.kind || item.type || (item.hanja ? '사자성어' : '');
+      const kn = isKnownItem('d', item.id);
       return `
-        <button class="card dict-mini-card" type="button" data-dict-idx="${start + idx}">
+        <button class="card dict-mini-card${kn ? ' is-known' : ''}" type="button" data-dict-idx="${start + idx}">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;width:100%">
             <strong class="ko" style="font-size:16.5px;color:var(--accent);line-height:1.25">${escapeHtml(item.term || '')}</strong>
-            ${badgeText ? `<span class="badge badge-gold" style="font-size:10.5px;padding:2px 6px;flex-shrink:0">${escapeHtml(badgeText)}</span>` : ''}
+            <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
+              ${kn ? `<span class="known-chip" title="Знаю">${ico('check', 'ico-sm')}</span>` : ''}
+              ${badgeText ? `<span class="badge badge-gold" style="font-size:10.5px;padding:2px 6px">${escapeHtml(badgeText)}</span>` : ''}
+            </div>
           </div>
           ${item.hanja ? `<div class="hanja" style="font-size:13px;color:var(--gold);line-height:1.2">${escapeHtml(item.hanja)}</div>` : ''}
           <div class="dict-mini-ru">${escapeHtml(item.ru || '')}</div>
@@ -2495,6 +2597,7 @@
     if (!meta) return;
     activeExtraDict = key;
     extraDictPage = 1;
+    extraDictKnownFilter = 'all';
     if (hPanel) hPanel.style.display = 'none';
     if (ePanel) ePanel.style.display = 'block';
     const eyebrow = document.getElementById('dictExtraEyebrow');
@@ -3445,11 +3548,30 @@
         const cloudAi = (cloudDrafts.__ai && typeof cloudDrafts.__ai === 'object') ? cloudDrafts.__ai : null;
         const cloudSrs = (cloudDrafts.__srs && typeof cloudDrafts.__srs === 'object') ? cloudDrafts.__srs : null;
         const cloudTrainer = (cloudDrafts.__trainer && typeof cloudDrafts.__trainer === 'object') ? cloudDrafts.__trainer : null;
+        const cloudKnown = (cloudDrafts.__known && typeof cloudDrafts.__known === 'object') ? cloudDrafts.__known : null;
         delete cloudDrafts.__meta;
         delete cloudDrafts.__deleted;
         delete cloudDrafts.__ai;
         delete cloudDrafts.__srs;
         delete cloudDrafts.__trainer;
+        delete cloudDrafts.__known;
+
+        if (cloudKnown) {
+          try {
+            const localKn = loadKnownState();
+            const localTs = Date.parse(localKn.updatedAt || '') || 0;
+            const cloudTs = Date.parse(cloudKnown.updatedAt || d.updated_at || '') || 0;
+            if (!localTs || cloudTs >= localTs) {
+              localStorage.setItem(KNOWN_KEY, JSON.stringify({
+                g: Array.isArray(cloudKnown.g) ? cloudKnown.g : [],
+                d: Array.isArray(cloudKnown.d) ? cloudKnown.d : [],
+                updatedAt: cloudKnown.updatedAt || d.updated_at || new Date().toISOString()
+              }));
+              if (state.view === 'grammar') renderGrammar();
+              if (state.view === 'hanja' && activeExtraDict) renderExtraDict();
+            }
+          } catch {}
+        }
 
         if (cloudTrainer) {
           try {
@@ -4356,6 +4478,13 @@
       btn.addEventListener('click', () => {
         showDictHub();
         window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+    document.querySelectorAll('#dictExtraKnownFilters .pill').forEach((p) => {
+      p.addEventListener('click', () => {
+        extraDictKnownFilter = p.dataset.dkFilter || 'all';
+        extraDictPage = 1;
+        renderExtraDict();
       });
     });
     document.getElementById('dictExtraSearch')?.addEventListener('input', () => {
