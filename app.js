@@ -727,13 +727,16 @@
         <div class="daily-pane gold" id="dailyHanjaBtn">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
             <span class="badge badge-gold">한자 дня</span>
-            <span class="ko" style="font-size:13px;font-weight:700;color:var(--accent)">${escapeHtml(h.reading)}</span>
           </div>
           <div style="display:flex;align-items:center;gap:14px">
-            <span class="hanja" style="font-size:44px;line-height:1;color:var(--gold)">${escapeHtml(h.hanja)}</span>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0">
+              <span class="hanja" style="font-size:44px;line-height:1;color:var(--gold)">${escapeHtml(h.hanja)}</span>
+              <span class="badge badge-muted ko" style="font-size:11.5px;padding:2px 8px">чтение: ${escapeHtml(h.reading)}</span>
+            </div>
             <div>
               <div style="font-size:14.5px;font-weight:700">${escapeHtml(h.meaning)}</div>
-              ${hWord ? `<div class="ko" style="font-size:12.5px;color:var(--text-muted);margin-top:3px"><strong>${escapeHtml(hWord.word)}</strong> (${escapeHtml(hWord.hanja)}) — ${escapeHtml(hWord.ru)}</div>` : ''}
+              ${hWord ? `<div class="ko" style="font-size:12.5px;color:var(--text-muted);margin-top:4px;line-height:1.45"><strong>${escapeHtml(hWord.word)}</strong> (${escapeHtml(hWord.hanja)}) — ${escapeHtml(hWord.ru)}</div>` : ''}
+              ${h.words?.[1] ? `<div class="ko" style="font-size:12px;color:var(--text-muted);margin-top:2px;line-height:1.4"><strong>${escapeHtml(h.words[1].word)}</strong> (${escapeHtml(h.words[1].hanja)}) — ${escapeHtml(h.words[1].ru)}</div>` : ''}
             </div>
           </div>
           <div class="daily-foot">Открыть карточку корня →</div>
