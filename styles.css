@@ -2554,6 +2554,27 @@ body.no-ambient-anim .ink-glyph { display: none; }
   width: 13px;
   height: 13px;
 }
+.hanja-char-link {
+  display: inline-block;
+  cursor: pointer;
+  padding: 0 2px;
+  border-radius: 5px;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
+}
+.hanja-char-link:hover {
+  background: var(--gold-soft);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+.hanja-word-hit {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
 .ink-glyph {
   position: fixed;
   z-index: 0;
