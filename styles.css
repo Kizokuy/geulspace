@@ -550,11 +550,26 @@ body.dark .btn-primary { color: #0c1719; }
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); }
 
 .btn-gold {
-  background: var(--gold);
-  color: #f7f1e3;
+  background: var(--gold-soft);
+  color: var(--gold);
+  border: 1px solid rgba(140, 106, 56, 0.34);
+  box-shadow: none;
 }
-body.dark .btn-gold { color: #1a1610; }
-.btn-gold:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+body.dark .btn-gold {
+  background: rgba(201, 162, 102, 0.14);
+  color: #e6c68a;
+  border-color: rgba(223, 176, 96, 0.38);
+}
+.btn-gold:hover:not(:disabled) {
+  background: rgba(140, 106, 56, 0.22);
+  border-color: var(--gold);
+  filter: none;
+  transform: translateY(-1px);
+}
+body.dark .btn-gold:hover:not(:disabled) {
+  background: rgba(223, 176, 96, 0.24);
+  border-color: #e6c68a;
+}
 
 .btn-secondary {
   background: var(--surface-alt);
