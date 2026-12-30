@@ -3975,20 +3975,54 @@
       }
       return copy.slice(0, n);
     };
+    const getTrainerCounts = (ts) => {
+      if (ts?.counts && typeof ts.counts === 'object') {
+        return {
+          g: Math.max(0, Math.min(5, Number(ts.counts.g) || 0)),
+          h: Math.max(0, Math.min(3, Number(ts.counts.h) || 0)),
+          r: Math.max(0, Math.min(3, Number(ts.counts.r) || 0)),
+          w: Math.max(0, Math.min(3, Number(ts.counts.w) || 0))
+        };
+      }
+      const inc = ts?.inc || { g: true, h: true, r: true, w: true };
+      return {
+        g: inc.g ? 2 : 0,
+        h: inc.h ? 1 : 0,
+        r: inc.r ? 1 : 0,
+        w: inc.w ? 1 : 0
+      };
+    };
+    const updateTrainerTotalBadge = (counts) => {
+      const el = document.getElementById('trainerTotalBadge');
+      if (!el) return;
+      const sum = (counts.g || 0) + (counts.h || 0) + (counts.r || 0) + (counts.w || 0);
+      el.textContent = `Итого: ${sum}`;
+    };
     const buildTrainerLesson = () => {
       const ts = loadTrainerState();
       const lvl = ts.level || 'all';
-      const inc = ts.inc || { g: true, h: true, r: true, w: true };
+      const cnt = getTrainerCounts(ts);
+      const total = cnt.g + cnt.h + cnt.r + cnt.w;
+      if (total <= 0) {
+        showToast('Выберите хотя бы 1 блок для урока');
+        return null;
+      }
       const gPool = grammarList.filter((g) => lvl === 'all' || g.level === lvl);
       const rPool = readingList.filter((r) => lvl === 'all' || r.level === lvl);
       const tPool = getAllTasks();
+      const hanjaChars = cnt.h && hanjaSeed.length ? pickRandom(hanjaSeed, cnt.h).map((x) => x.hanja) : [];
+      const readingIds = cnt.r && (rPool.length || readingList.length) ? pickRandom(rPool.length ? rPool : readingList, cnt.r).map((x) => x.id) : [];
+      const taskIds = cnt.w && tPool.length ? pickRandom(tPool, cnt.w).map((x) => x.id) : [];
       const lesson = {
         createdAt: new Date().toISOString().slice(0, 10),
         level: lvl,
-        grammarIds: inc.g ? pickRandom(gPool.length ? gPool : grammarList, 2).map((x) => x.id) : [],
-        hanjaChar: inc.h && hanjaSeed.length ? pickRandom(hanjaSeed, 1)[0].hanja : null,
-        readingId: inc.r && (rPool.length || readingList.length) ? pickRandom(rPool.length ? rPool : readingList, 1)[0].id : null,
-        taskId: inc.w && tPool.length ? pickRandom(tPool, 1)[0].id : null,
+        grammarIds: cnt.g ? pickRandom(gPool.length ? gPool : grammarList, cnt.g).map((x) => x.id) : [],
+        hanjaChars,
+        hanjaChar: hanjaChars[0] || null,
+        readingIds,
+        readingId: readingIds[0] || null,
+        taskIds,
+        taskId: taskIds[0] || null,
         doneKeys: []
       };
       ts.lesson = lesson;
@@ -4000,15 +4034,16 @@
       if (!wrap) return;
       const ts = loadTrainerState();
       const lvl = ts.level || 'all';
-      const inc = ts.inc || { g: true, h: true, r: true, w: true };
+      const cnt = getTrainerCounts(ts);
       document.querySelectorAll('#trainerLevelPills .pill').forEach((p) => {
         p.classList.toggle('active', p.dataset.trLvl === lvl);
       });
-      const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
-      setChk('trIncGrammar', inc.g);
-      setChk('trIncHanja', inc.h);
-      setChk('trIncReading', inc.r);
-      setChk('trIncWriting', inc.w);
+      const setSel = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+      setSel('trCntGrammar', cnt.g);
+      setSel('trCntHanja', cnt.h);
+      setSel('trCntReading', cnt.r);
+      setSel('trCntWriting', cnt.w);
+      updateTrainerTotalBadge(cnt);
 
       const lesson = ts.lesson;
       if (!lesson) {
@@ -4060,76 +4095,85 @@
         });
       });
 
-      if (lesson.hanjaChar) {
-        const h = hanjaSeed.find((x) => x.hanja === lesson.hanjaChar);
-        if (h) {
-          const k = `h:${h.hanja}`;
-          steps.push({
-            key: k,
-            html: `
-              <div class="card trainer-step${done.has(k) ? ' done' : ''}">
-                <div class="trainer-step-head">
-                  <span class="badge badge-ok">한자 · корень дня</span>
-                  <label class="trainer-done-check"><input type="checkbox" data-tr-done="${escapeHtml(k)}" ${done.has(k) ? 'checked' : ''} /> Готово</label>
-                </div>
-                <div style="display:flex;align-items:baseline;gap:10px">
-                  <span class="hanja" style="font-size:32px;color:var(--accent);line-height:1">${escapeHtml(h.hanja)}</span>
-                  <span class="ko" style="font-size:16px;font-weight:700">${escapeHtml(h.hangul || '')}</span>
-                </div>
-                <div style="font-size:13.5px;font-weight:600">${escapeHtml(h.meaning || h.hun || '')}</div>
-                ${(h.words || []).slice(0, 3).map((w) => `<div style="font-size:12.5px;color:var(--text-muted)"><strong class="ko" style="color:var(--text)">${escapeHtml(w.ko)}</strong> — ${escapeHtml(w.ru || '')}</div>`).join('')}
-                <div style="margin-top:auto;padding-top:4px">
-                  <button class="btn btn-secondary btn-sm" type="button" data-tr-open-h="${escapeHtml(h.hanja)}">Полная карточка →</button>
-                </div>
-              </div>`
-          });
-        }
-      }
+      const hList = Array.isArray(lesson.hanjaChars) && lesson.hanjaChars.length
+        ? lesson.hanjaChars
+        : (lesson.hanjaChar ? [lesson.hanjaChar] : []);
+      hList.forEach((hChar, idx) => {
+        const h = hanjaSeed.find((x) => x.hanja === hChar);
+        if (!h) return;
+        const k = `h:${h.hanja}`;
+        const label = hList.length > 1 ? `한자 ${idx + 1} · корень` : '한자 · корень дня';
+        steps.push({
+          key: k,
+          html: `
+            <div class="card trainer-step${done.has(k) ? ' done' : ''}">
+              <div class="trainer-step-head">
+                <span class="badge badge-ok">${label}</span>
+                <label class="trainer-done-check"><input type="checkbox" data-tr-done="${escapeHtml(k)}" ${done.has(k) ? 'checked' : ''} /> Готово</label>
+              </div>
+              <div style="display:flex;align-items:baseline;gap:10px">
+                <span class="hanja" style="font-size:32px;color:var(--accent);line-height:1">${escapeHtml(h.hanja)}</span>
+                <span class="ko" style="font-size:16px;font-weight:700">${escapeHtml(h.reading || h.hangul || '')}</span>
+              </div>
+              <div style="font-size:13.5px;font-weight:600">${escapeHtml(h.meaning || h.hun || '')}</div>
+              ${(h.words || []).slice(0, 3).map((w) => `<div style="font-size:12.5px;color:var(--text-muted)"><strong class="ko" style="color:var(--text)">${escapeHtml(w.word || w.ko || '')}</strong> — ${escapeHtml(w.ru || '')}</div>`).join('')}
+              <div style="margin-top:auto;padding-top:4px">
+                <button class="btn btn-secondary btn-sm" type="button" data-tr-open-h="${escapeHtml(h.hanja)}">Полная карточка →</button>
+              </div>
+            </div>`
+        });
+      });
 
-      if (lesson.readingId) {
-        const r = readingList.find((x) => x.id === lesson.readingId);
-        if (r) {
-          const k = `r:${r.id}`;
-          steps.push({
-            key: k,
-            html: `
-              <div class="card trainer-step${done.has(k) ? ' done' : ''}">
-                <div class="trainer-step-head">
-                  <span class="badge badge-accent">읽기 · ${escapeHtml(r.level || '')}</span>
-                  <label class="trainer-done-check"><input type="checkbox" data-tr-done="${escapeHtml(k)}" ${done.has(k) ? 'checked' : ''} /> Готово</label>
-                </div>
-                <div class="ko" style="font-size:16px;font-weight:700">${escapeHtml(r.titleKo)}</div>
-                <div style="font-size:12.5px;color:var(--text-muted)">${escapeHtml(r.titleRu)}</div>
-                <div style="font-size:12.5px;line-height:1.45" class="ko">${escapeHtml((r.text || '').slice(0, 92))}…</div>
-                <div style="margin-top:auto;padding-top:4px">
-                  <button class="btn btn-secondary btn-sm" type="button" data-tr-open-r="${escapeHtml(r.id)}">Читать и пройти тест →</button>
-                </div>
-              </div>`
-          });
-        }
-      }
+      const rList = Array.isArray(lesson.readingIds) && lesson.readingIds.length
+        ? lesson.readingIds
+        : (lesson.readingId ? [lesson.readingId] : []);
+      rList.forEach((rid, idx) => {
+        const r = readingList.find((x) => x.id === rid);
+        if (!r) return;
+        const k = `r:${r.id}`;
+        const label = rList.length > 1 ? `읽기 ${idx + 1} · ${escapeHtml(r.level || '')}` : `읽기 · ${escapeHtml(r.level || '')}`;
+        steps.push({
+          key: k,
+          html: `
+            <div class="card trainer-step${done.has(k) ? ' done' : ''}">
+              <div class="trainer-step-head">
+                <span class="badge badge-accent">${label}</span>
+                <label class="trainer-done-check"><input type="checkbox" data-tr-done="${escapeHtml(k)}" ${done.has(k) ? 'checked' : ''} /> Готово</label>
+              </div>
+              <div class="ko" style="font-size:16px;font-weight:700">${escapeHtml(r.titleKo)}</div>
+              <div style="font-size:12.5px;color:var(--text-muted)">${escapeHtml(r.titleRu)}</div>
+              <div style="font-size:12.5px;line-height:1.45" class="ko">${escapeHtml((r.text || '').slice(0, 92))}…</div>
+              <div style="margin-top:auto;padding-top:4px">
+                <button class="btn btn-secondary btn-sm" type="button" data-tr-open-r="${escapeHtml(r.id)}">Читать и пройти тест →</button>
+              </div>
+            </div>`
+        });
+      });
 
-      if (lesson.taskId) {
-        const t = getAllTasks().find((x) => x.id === lesson.taskId);
-        if (t) {
-          const k = `w:${t.id}`;
-          steps.push({
-            key: k,
-            html: `
-              <div class="card trainer-step${done.has(k) ? ' done' : ''}">
-                <div class="trainer-step-head">
-                  <span class="badge badge-muted">쓰기 · Q${escapeHtml(t.type)}</span>
-                  <label class="trainer-done-check"><input type="checkbox" data-tr-done="${escapeHtml(k)}" ${done.has(k) ? 'checked' : ''} /> Готово</label>
-                </div>
-                <div style="font-size:15.5px;font-weight:700">${escapeHtml(t.title)}</div>
-                <div style="font-size:12.5px;color:var(--text-muted)">${escapeHtml(t.topic || 'Практика TOPIK II')}</div>
-                <div style="margin-top:auto;padding-top:4px">
-                  <button class="btn btn-secondary btn-sm" type="button" data-tr-open-w="${escapeHtml(t.id)}">Перейти к заданию →</button>
-                </div>
-              </div>`
-          });
-        }
-      }
+      const wList = Array.isArray(lesson.taskIds) && lesson.taskIds.length
+        ? lesson.taskIds
+        : (lesson.taskId ? [lesson.taskId] : []);
+      wList.forEach((tid, idx) => {
+        const t = getAllTasks().find((x) => x.id === tid);
+        if (!t) return;
+        const k = `w:${t.id}`;
+        const label = wList.length > 1 ? `쓰기 ${idx + 1} · Q${escapeHtml(t.type)}` : `쓰기 · Q${escapeHtml(t.type)}`;
+        steps.push({
+          key: k,
+          html: `
+            <div class="card trainer-step${done.has(k) ? ' done' : ''}">
+              <div class="trainer-step-head">
+                <span class="badge badge-muted">${label}</span>
+                <label class="trainer-done-check"><input type="checkbox" data-tr-done="${escapeHtml(k)}" ${done.has(k) ? 'checked' : ''} /> Готово</label>
+              </div>
+              <div style="font-size:15.5px;font-weight:700">${escapeHtml(t.title)}</div>
+              <div style="font-size:12.5px;color:var(--text-muted)">${escapeHtml(t.topic || 'Практика TOPIK II')}</div>
+              <div style="margin-top:auto;padding-top:4px">
+                <button class="btn btn-secondary btn-sm" type="button" data-tr-open-w="${escapeHtml(t.id)}">Перейти к заданию →</button>
+              </div>
+            </div>`
+        });
+      });
 
       steps.push({
         key: 'listen-soon',
@@ -4179,20 +4223,21 @@
         renderTrainerView();
       });
     });
-    ['trIncGrammar', 'trIncHanja', 'trIncReading', 'trIncWriting'].forEach((id) => {
+    ['trCntGrammar', 'trCntHanja', 'trCntReading', 'trCntWriting'].forEach((id) => {
       document.getElementById(id)?.addEventListener('change', () => {
         const ts = loadTrainerState();
-        ts.inc = {
-          g: Boolean(document.getElementById('trIncGrammar')?.checked),
-          h: Boolean(document.getElementById('trIncHanja')?.checked),
-          r: Boolean(document.getElementById('trIncReading')?.checked),
-          w: Boolean(document.getElementById('trIncWriting')?.checked),
+        ts.counts = {
+          g: Number(document.getElementById('trCntGrammar')?.value || 0),
+          h: Number(document.getElementById('trCntHanja')?.value || 0),
+          r: Number(document.getElementById('trCntReading')?.value || 0),
+          w: Number(document.getElementById('trCntWriting')?.value || 0),
         };
+        updateTrainerTotalBadge(ts.counts);
         saveTrainerState(ts);
       });
     });
     document.getElementById('trainerBuildBtn')?.addEventListener('click', () => {
-      buildTrainerLesson();
+      if (!buildTrainerLesson()) return;
       renderTrainerView();
       showToast('Собран новый урок');
     });
@@ -4219,10 +4264,10 @@
         d: `${nowD.getFullYear()}-${pad2(nowD.getMonth() + 1)}-${pad2(nowD.getDate())}`,
         t: `${pad2(nowD.getHours())}:${pad2(nowD.getMinutes())}`,
         l: cur.level || 'all',
-        g: (cur.grammarIds || []).slice(0, 4),
-        h: cur.hanjaChar || null,
-        r: cur.readingId || null,
-        w: cur.taskId || null
+        g: (cur.grammarIds || []).slice(0, 5),
+        h: Array.isArray(cur.hanjaChars) ? cur.hanjaChars.slice(0, 3) : (cur.hanjaChar ? [cur.hanjaChar] : []),
+        r: Array.isArray(cur.readingIds) ? cur.readingIds.slice(0, 3) : (cur.readingId ? [cur.readingId] : []),
+        w: Array.isArray(cur.taskIds) ? cur.taskIds.slice(0, 3) : (cur.taskId ? [cur.taskId] : [])
       });
       if (ts.history.length > 20) ts.history = ts.history.slice(0, 20);
       ts.completedCount = (ts.completedCount || 0) + 1;
@@ -4264,11 +4309,18 @@
           const g = grammarList.find((x) => x.id === id);
           return g ? `<button class="pill" type="button" data-ph-g="${escapeHtml(g.id)}">${escapeHtml(g.pattern)}</button>` : '';
         }).join('');
-        const hChip = entry.h ? `<button class="pill" type="button" data-ph-h="${escapeHtml(entry.h)}"><span class="hanja">${escapeHtml(entry.h)}</span></button>` : '';
-        const rItem = entry.r ? readingList.find((x) => x.id === entry.r) : null;
-        const rChip = rItem ? `<button class="pill" type="button" data-ph-r="${escapeHtml(rItem.id)}">읽기</button>` : '';
-        const wItem = entry.w ? getAllTasks().find((x) => x.id === entry.w) : null;
-        const wChip = wItem ? `<button class="pill" type="button" data-ph-w="${escapeHtml(wItem.id)}">Q${escapeHtml(wItem.type)}</button>` : '';
+        const hArr = Array.isArray(entry.h) ? entry.h : (entry.h ? [entry.h] : []);
+        const hChip = hArr.map((hc) => `<button class="pill" type="button" data-ph-h="${escapeHtml(hc)}"><span class="hanja">${escapeHtml(hc)}</span></button>`).join('');
+        const rArr = Array.isArray(entry.r) ? entry.r : (entry.r ? [entry.r] : []);
+        const rChip = rArr.map((rid) => {
+          const rItem = readingList.find((x) => x.id === rid);
+          return rItem ? `<button class="pill" type="button" data-ph-r="${escapeHtml(rItem.id)}">읽기</button>` : '';
+        }).join('');
+        const wArr = Array.isArray(entry.w) ? entry.w : (entry.w ? [entry.w] : []);
+        const wChip = wArr.map((wid) => {
+          const wItem = getAllTasks().find((x) => x.id === wid);
+          return wItem ? `<button class="pill" type="button" data-ph-w="${escapeHtml(wItem.id)}">Q${escapeHtml(wItem.type)}</button>` : '';
+        }).join('');
         return `
           <div class="prof-lesson-row">
             <span class="prof-lesson-meta"><strong>${escapeHtml(metaTxt)}</strong> · <span class="badge badge-accent" style="padding:2px 6px;font-size:10.5px">${escapeHtml(lvlTxt)}</span></span>
