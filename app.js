@@ -246,6 +246,12 @@
     ],
     items: [
       {
+        key: 'trainer-v1',
+        updatedAt: '2026-12-30',
+        selectors: ['.nav-btn[data-view="trainer"]', '.tab-btn[data-view="trainer"]'],
+        dismissViews: ['trainer']
+      },
+      {
         key: 'reading-18',
         updatedAt: '2026-12-30',
         selectors: ['.nav-btn[data-view="topik"]', '.tab-btn[data-view="topik"]', '[data-goto="reading"]'],
@@ -381,6 +387,7 @@
     }
 
     if (viewName === 'home') updateHomeStats();
+    if (viewName === 'trainer') renderTrainerView();
     if (viewName === 'profile') renderProfileView();
     if (viewName === 'practice') {
       renderTaskList();
@@ -3590,6 +3597,239 @@
     homeSearchClear?.addEventListener('click', () => {
       if (homeSearch) { homeSearch.value = ''; homeSearch.focus(); }
       renderHomeSearch();
+    });
+
+    // Smart offline Daily Lesson Trainer (Тренер)
+    const TRAINER_KEY = 'geulspace_trainer_v1';
+    const loadTrainerState = () => {
+      try {
+        return JSON.parse(localStorage.getItem(TRAINER_KEY) || '{}') || {};
+      } catch {
+        return {};
+      }
+    };
+    const saveTrainerState = (ts) => {
+      try { localStorage.setItem(TRAINER_KEY, JSON.stringify(ts)); } catch {}
+    };
+    const pickRandom = (arr, n = 1) => {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, n);
+    };
+    const buildTrainerLesson = () => {
+      const ts = loadTrainerState();
+      const lvl = ts.level || 'all';
+      const inc = ts.inc || { g: true, h: true, r: true, w: true };
+      const gPool = grammarList.filter((g) => lvl === 'all' || g.level === lvl);
+      const rPool = readingList.filter((r) => lvl === 'all' || r.level === lvl);
+      const tPool = getAllTasks();
+      const lesson = {
+        createdAt: new Date().toISOString().slice(0, 10),
+        level: lvl,
+        grammarIds: inc.g ? pickRandom(gPool.length ? gPool : grammarList, 2).map((x) => x.id) : [],
+        hanjaChar: inc.h && hanjaSeed.length ? pickRandom(hanjaSeed, 1)[0].hanja : null,
+        readingId: inc.r && (rPool.length || readingList.length) ? pickRandom(rPool.length ? rPool : readingList, 1)[0].id : null,
+        taskId: inc.w && tPool.length ? pickRandom(tPool, 1)[0].id : null,
+        doneKeys: []
+      };
+      ts.lesson = lesson;
+      saveTrainerState(ts);
+      return lesson;
+    };
+    function renderTrainerView() {
+      const wrap = document.getElementById('trainerLessonWrap');
+      if (!wrap) return;
+      const ts = loadTrainerState();
+      const lvl = ts.level || 'all';
+      const inc = ts.inc || { g: true, h: true, r: true, w: true };
+      document.querySelectorAll('#trainerLevelPills .pill').forEach((p) => {
+        p.classList.toggle('active', p.dataset.trLvl === lvl);
+      });
+      const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+      setChk('trIncGrammar', inc.g);
+      setChk('trIncHanja', inc.h);
+      setChk('trIncReading', inc.r);
+      setChk('trIncWriting', inc.w);
+
+      const lesson = ts.lesson || buildTrainerLesson();
+      const done = new Set(lesson.doneKeys || []);
+      const steps = [];
+
+      (lesson.grammarIds || []).forEach((gid, idx) => {
+        const g = grammarList.find((x) => x.id === gid);
+        if (!g) return;
+        const k = `g:${g.id}`;
+        steps.push({
+          key: k,
+          html: `
+            <div class="card trainer-step${done.has(k) ? ' done' : ''}">
+              <div class="trainer-step-head">
+                <span class="badge badge-gold">문법 ${idx + 1} · ${escapeHtml(g.level || '')}</span>
+                <label class="trainer-done-check"><input type="checkbox" data-tr-done="${escapeHtml(k)}" ${done.has(k) ? 'checked' : ''} /> Готово</label>
+              </div>
+              <div class="ko" style="font-size:18px;font-weight:700;color:var(--accent)">${escapeHtml(g.pattern)}</div>
+              <div style="font-size:13.5px;font-weight:600">${escapeHtml(g.meaningRu)}</div>
+              <div class="card-subtle" style="padding:10px 12px;font-size:12.5px">
+                <div class="ko" style="font-weight:500">${escapeHtml(g.exampleKo || '')}</div>
+                <div style="color:var(--text-muted);margin-top:3px">${escapeHtml(g.exampleRu || '')}</div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:auto;padding-top:4px;align-items:center">
+                <button class="btn btn-secondary btn-sm" type="button" data-tr-open-g="${escapeHtml(g.id)}">Открыть разбор →</button>
+                <button class="tts-btn" type="button" data-tr-tts="${escapeHtml(g.exampleKo || g.pattern)}" aria-label="Озвучить">${ico('volume', 'ico-sm')}</button>
+              </div>
+            </div>`
+        });
+      });
+
+      if (lesson.hanjaChar) {
+        const h = hanjaSeed.find((x) => x.hanja === lesson.hanjaChar);
+        if (h) {
+          const k = `h:${h.hanja}`;
+          steps.push({
+            key: k,
+            html: `
+              <div class="card trainer-step${done.has(k) ? ' done' : ''}">
+                <div class="trainer-step-head">
+                  <span class="badge badge-ok">한자 · корень дня</span>
+                  <label class="trainer-done-check"><input type="checkbox" data-tr-done="${escapeHtml(k)}" ${done.has(k) ? 'checked' : ''} /> Готово</label>
+                </div>
+                <div style="display:flex;align-items:baseline;gap:10px">
+                  <span class="hanja" style="font-size:32px;color:var(--accent);line-height:1">${escapeHtml(h.hanja)}</span>
+                  <span class="ko" style="font-size:16px;font-weight:700">${escapeHtml(h.hangul || '')}</span>
+                </div>
+                <div style="font-size:13.5px;font-weight:600">${escapeHtml(h.meaning || h.hun || '')}</div>
+                ${(h.words || []).slice(0, 3).map((w) => `<div style="font-size:12.5px;color:var(--text-muted)"><strong class="ko" style="color:var(--text)">${escapeHtml(w.ko)}</strong> — ${escapeHtml(w.ru || '')}</div>`).join('')}
+                <div style="margin-top:auto;padding-top:4px">
+                  <button class="btn btn-secondary btn-sm" type="button" data-tr-open-h="${escapeHtml(h.hanja)}">Полная карточка →</button>
+                </div>
+              </div>`
+          });
+        }
+      }
+
+      if (lesson.readingId) {
+        const r = readingList.find((x) => x.id === lesson.readingId);
+        if (r) {
+          const k = `r:${r.id}`;
+          steps.push({
+            key: k,
+            html: `
+              <div class="card trainer-step${done.has(k) ? ' done' : ''}">
+                <div class="trainer-step-head">
+                  <span class="badge badge-accent">읽기 · ${escapeHtml(r.level || '')}</span>
+                  <label class="trainer-done-check"><input type="checkbox" data-tr-done="${escapeHtml(k)}" ${done.has(k) ? 'checked' : ''} /> Готово</label>
+                </div>
+                <div class="ko" style="font-size:16px;font-weight:700">${escapeHtml(r.titleKo)}</div>
+                <div style="font-size:12.5px;color:var(--text-muted)">${escapeHtml(r.titleRu)}</div>
+                <div style="font-size:12.5px;line-height:1.45" class="ko">${escapeHtml((r.text || '').slice(0, 92))}…</div>
+                <div style="margin-top:auto;padding-top:4px">
+                  <button class="btn btn-secondary btn-sm" type="button" data-tr-open-r="${escapeHtml(r.id)}">Читать и пройти тест →</button>
+                </div>
+              </div>`
+          });
+        }
+      }
+
+      if (lesson.taskId) {
+        const t = getAllTasks().find((x) => x.id === lesson.taskId);
+        if (t) {
+          const k = `w:${t.id}`;
+          steps.push({
+            key: k,
+            html: `
+              <div class="card trainer-step${done.has(k) ? ' done' : ''}">
+                <div class="trainer-step-head">
+                  <span class="badge badge-muted">쓰기 · Q${escapeHtml(t.type)}</span>
+                  <label class="trainer-done-check"><input type="checkbox" data-tr-done="${escapeHtml(k)}" ${done.has(k) ? 'checked' : ''} /> Готово</label>
+                </div>
+                <div style="font-size:15.5px;font-weight:700">${escapeHtml(t.title)}</div>
+                <div style="font-size:12.5px;color:var(--text-muted)">${escapeHtml(t.topic || 'Практика TOPIK II')}</div>
+                <div style="margin-top:auto;padding-top:4px">
+                  <button class="btn btn-secondary btn-sm" type="button" data-tr-open-w="${escapeHtml(t.id)}">Перейти к заданию →</button>
+                </div>
+              </div>`
+          });
+        }
+      }
+
+      steps.push({
+        key: 'listen-soon',
+        skipCount: true,
+        html: `
+          <div class="card trainer-step" style="opacity:0.78">
+            <div class="trainer-step-head">
+              <span class="badge badge-muted">듣기 · Аудирование</span>
+              <span class="badge badge-muted">Скоро</span>
+            </div>
+            <div style="font-size:13px;color:var(--text-muted);line-height:1.45">Когда добавим раздел 듣기, сюда автоматически будут подставляться короткие аудиозадания под выбранный уровень.</div>
+          </div>`
+      });
+
+      wrap.innerHTML = steps.map((s) => s.html).join('');
+      const trackable = steps.filter((s) => !s.skipCount);
+      const doneCount = trackable.filter((s) => done.has(s.key)).length;
+      const fill = document.getElementById('trainerProgressFill');
+      const pText = document.getElementById('trainerProgressText');
+      const sBadge = document.getElementById('trainerStatsBadge');
+      if (fill) fill.style.width = `${trackable.length ? Math.round((doneCount / trackable.length) * 100) : 0}%`;
+      if (pText) pText.textContent = `${doneCount} из ${trackable.length}`;
+      if (sBadge) sBadge.textContent = `Уроков завершено: ${ts.completedCount || 0}`;
+
+      wrap.querySelectorAll('[data-tr-done]').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          const st = loadTrainerState();
+          const arr = new Set(st.lesson?.doneKeys || []);
+          if (cb.checked) arr.add(cb.dataset.trDone);
+          else arr.delete(cb.dataset.trDone);
+          if (st.lesson) st.lesson.doneKeys = Array.from(arr);
+          saveTrainerState(st);
+          renderTrainerView();
+        });
+      });
+      wrap.querySelectorAll('[data-tr-open-g]').forEach((b) => b.addEventListener('click', () => { setView('grammar'); openGrammarDetail(b.dataset.trOpenG); }));
+      wrap.querySelectorAll('[data-tr-open-h]').forEach((b) => b.addEventListener('click', () => openHanjaModal(b.dataset.trOpenH)));
+      wrap.querySelectorAll('[data-tr-open-r]').forEach((b) => b.addEventListener('click', () => { setView('reading'); openReadingDetail(b.dataset.trOpenR); }));
+      wrap.querySelectorAll('[data-tr-open-w]').forEach((b) => b.addEventListener('click', () => { state.activeTaskId = b.dataset.trOpenW; setView('practice'); }));
+      wrap.querySelectorAll('[data-tr-tts]').forEach((b) => b.addEventListener('click', () => speakKorean(b.dataset.trTts, b)));
+    }
+    document.querySelectorAll('#trainerLevelPills .pill').forEach((p) => {
+      p.addEventListener('click', () => {
+        const ts = loadTrainerState();
+        ts.level = p.dataset.trLvl;
+        saveTrainerState(ts);
+        buildTrainerLesson();
+        renderTrainerView();
+      });
+    });
+    ['trIncGrammar', 'trIncHanja', 'trIncReading', 'trIncWriting'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('change', () => {
+        const ts = loadTrainerState();
+        ts.inc = {
+          g: Boolean(document.getElementById('trIncGrammar')?.checked),
+          h: Boolean(document.getElementById('trIncHanja')?.checked),
+          r: Boolean(document.getElementById('trIncReading')?.checked),
+          w: Boolean(document.getElementById('trIncWriting')?.checked),
+        };
+        saveTrainerState(ts);
+        buildTrainerLesson();
+        renderTrainerView();
+      });
+    });
+    document.getElementById('trainerBuildBtn')?.addEventListener('click', () => {
+      buildTrainerLesson();
+      renderTrainerView();
+      showToast('Собран новый урок');
+    });
+    document.getElementById('trainerCompleteBtn')?.addEventListener('click', () => {
+      const ts = loadTrainerState();
+      ts.completedCount = (ts.completedCount || 0) + 1;
+      saveTrainerState(ts);
+      buildTrainerLesson();
+      renderTrainerView();
+      showToast('Отлично! Урок засчитан — готов новый');
     });
 
     document.getElementById('hanjaSearch').addEventListener('input', () => {
