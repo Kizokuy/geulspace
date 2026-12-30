@@ -1366,6 +1366,9 @@ body.modal-open {
   display: flex;
   animation: backdropFade 0.16s ease;
 }
+#hanjaModal.modal-backdrop {
+  z-index: 180;
+}
 .modal {
   width: min(560px, 100%);
   max-height: 88dvh;
@@ -2333,6 +2336,9 @@ body.no-ambient-anim .ink-glyph { display: none; }
   border-radius: 8px;
   line-height: 1.45;
   font-weight: 500;
+}
+body.dark .dict-def-ko {
+  color: #cfe6e1;
 }
 .dict-ex-list {
   display: flex;
