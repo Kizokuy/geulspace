@@ -2181,10 +2181,10 @@
           ${et.ru ? `<div style="font-size:14px;margin-bottom:4px"><strong>Значение:</strong> ${escapeHtml(et.ru)}</div>` : ''}
           ${et.def ? `<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px"><strong>EN:</strong> ${escapeHtml(et.def)}</div>` : ''}
           <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;margin-bottom:${hintLine ? '6px' : '0'}">
-            ${et.radical ? `<span class="badge badge-muted">Ключ: <span class="hanja" style="color:var(--gold)">${escapeHtml(et.radical)}</span></span>` : ''}
-            ${dec.parts ? `<span class="badge badge-muted">Части${dec.layout ? ` (${dec.layout})` : ''}: <span class="hanja">${escapeHtml(dec.parts)}</span></span>` : ''}
-            ${et.semantic ? `<span class="badge badge-muted">Смысл: <span class="hanja" style="color:var(--accent)">${escapeHtml(et.semantic)}</span></span>` : ''}
-            ${et.phonetic ? `<span class="badge badge-muted">Звук: <span class="hanja" style="color:var(--gold)">${escapeHtml(et.phonetic)}</span></span>` : ''}
+            ${et.radical ? `<span class="badge badge-muted">Ключ: <span class="hanja" style="color:var(--gold)">${linkifyHanja(et.radical)}</span></span>` : ''}
+            ${dec.parts ? `<span class="badge badge-muted">Части${dec.layout ? ` (${dec.layout})` : ''}: <span class="hanja">${linkifyHanja(dec.parts)}</span></span>` : ''}
+            ${et.semantic ? `<span class="badge badge-muted">Смысл: <span class="hanja" style="color:var(--accent)">${linkifyHanja(et.semantic)}</span></span>` : ''}
+            ${et.phonetic ? `<span class="badge badge-muted">Звук: <span class="hanja" style="color:var(--gold)">${linkifyHanja(et.phonetic)}</span></span>` : ''}
           </div>
           ${hintLine ? `<div style="font-size:12.5px;color:var(--text-muted);font-style:italic">${escapeHtml(hintLine)}</div>` : ''}
         </div>`);
@@ -2193,15 +2193,18 @@
         parts.push(`<div class="card-subtle" style="margin-bottom:10px">
           <div style="font-size:12px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">Частые слова TOPIK / NIKL (${meta.words.length})</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:7px">
-            ${meta.words.map((w) => `
+            ${meta.words.map((w) => {
+              const cleanH = String(w[1] || '').replace(/-+$/, '');
+              return `
               <div style="padding:7px 9px;border-radius:9px;background:var(--wongoji-bg);border:1px solid var(--border)">
                 <div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px">
                   <strong class="ko" style="color:var(--accent);font-size:13.5px">${escapeHtml(w[0])}</strong>
-                  <span class="hanja" style="color:var(--gold);font-size:12px">${escapeHtml(w[1])}</span>
+                  <span class="hanja" style="color:var(--gold);font-size:12.5px">${linkifyHanja(cleanH)}</span>
                 </div>
                 ${w[5] ? `<div style="font-size:12px;color:var(--text);font-weight:600;margin-top:2px">${escapeHtml(w[5])}</div>${w[4] ? `<div style="font-size:11px;color:var(--text-muted)">${escapeHtml(w[4])}</div>` : ''}` : (w[4] ? `<div style="font-size:12px;color:var(--text);font-weight:500;margin-top:2px">${escapeHtml(w[4])}</div>` : '')}
                 ${w[2] || w[3] ? `<div class="ko" style="font-size:11px;color:var(--text-muted);margin-top:2px">${escapeHtml(w[2] || '')}${w[3] ? ` <span class="badge badge-muted" style="font-size:10px;padding:1px 5px">${escapeHtml(w[3])}</span>` : ''}</div>` : ''}
-              </div>`).join('')}
+              </div>`;
+            }).join('')}
           </div>
         </div>`);
       }
