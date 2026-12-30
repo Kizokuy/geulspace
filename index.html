@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — Студия корейского языка & TOPIK II</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.46.0" />
-  <link rel="icon" href="./favicon-32.png?v=0.46.0" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.46.0" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.46.0" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.46.0" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.47.0" />
+  <link rel="icon" href="./favicon-32.png?v=0.47.0" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.47.0" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.47.0" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.47.0" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.46.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.47.0" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -74,6 +74,7 @@
 
       <nav class="desktop-nav" aria-label="Основная навигация">
         <button class="nav-btn active" data-view="home">Обзор</button>
+        <button class="nav-btn" data-view="trainer">Тренер</button>
         <button class="nav-btn" data-view="topik">Практика</button>
         <button class="nav-btn" data-view="handbook">Правила</button>
         <button class="nav-btn" data-view="hanja">한자 Словарь</button>
@@ -104,9 +105,9 @@
           Единое пространство для изучения корейского: практика <strong>TOPIK II (쓰기 · 읽기)</strong>, <strong>330 конструкций 문법</strong> с живыми и экзаменационными примерами, словарь <strong>한자</strong> и ИИ-разбор.
         </p>
         <div class="hero-actions">
-          <button class="btn btn-primary" data-goto="topik">Открыть практику</button>
-          <button class="btn btn-gold" data-goto="grammar">Грамматика 문법</button>
-          <button class="btn btn-secondary" id="startMockFromHome"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg> Пробный экзамен (50 мин)</button>
+          <button class="btn btn-primary" data-goto="trainer">Собрать урок</button>
+          <button class="btn btn-gold" data-goto="topik">Практика TOPIK</button>
+          <button class="btn btn-secondary" data-goto="grammar">Грамматика 문법</button>
           <button class="btn btn-secondary" id="openSrsHome"><svg class="ico" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> Карточки SRS</button>
         </div>
       </div>
@@ -164,6 +165,51 @@
     </section>
 
     <!-- TOPIK PRACTICE HUB (official exam order: 듣기 → 쓰기 → 읽기) -->
+    <!-- TRAINER (Daily smart lesson builder, 100% offline) -->
+    <section class="view" id="view-trainer">
+      <div class="card hero-card">
+        <span class="eyebrow">Тренер · 오늘의 학습</span>
+        <h2 class="section-title" style="margin:6px 0 6px;font-size:clamp(22px,3vw,28px)">Урок дня без ИИ-токенов</h2>
+        <p class="section-sub" style="margin:0">Выберите уровень и нужные модули — тренер соберёт готовый мини-урок из грамматики, корней 한자, чтения и письма.</p>
+      </div>
+
+      <div class="card mt-16">
+        <div class="trainer-controls">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:6px">Уровень</div>
+            <div class="filter-pills" id="trainerLevelPills" style="margin:0">
+              <button class="pill active" type="button" data-tr-lvl="all">Любой</button>
+              <button class="pill" type="button" data-tr-lvl="3–4급">3–4급</button>
+              <button class="pill" type="button" data-tr-lvl="4–5급">4–5급</button>
+              <button class="pill" type="button" data-tr-lvl="5–6급">5–6급</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:6px">Что включить в урок</div>
+            <div class="trainer-checks">
+              <label><input type="checkbox" id="trIncGrammar" checked /> 문법 (2 правила)</label>
+              <label><input type="checkbox" id="trIncHanja" checked /> 한자 (корень + слова)</label>
+              <label><input type="checkbox" id="trIncReading" checked /> 읽기 (1 текст)</label>
+              <label><input type="checkbox" id="trIncWriting" checked /> 쓰기 (1 задание)</label>
+            </div>
+          </div>
+        </div>
+        <div class="trainer-action-bar mt-14">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-primary btn-sm" id="trainerBuildBtn" type="button">Собрать новый урок</button>
+            <button class="btn btn-secondary btn-sm" id="trainerCompleteBtn" type="button">Отметить урок завершённым</button>
+          </div>
+          <span id="trainerStatsBadge" class="badge badge-gold">Уроков завершено: 0</span>
+        </div>
+        <div class="trainer-progress mt-12">
+          <div class="trainer-progress-bar"><span id="trainerProgressFill"></span></div>
+          <span id="trainerProgressText" style="font-size:12px;color:var(--text-muted);font-weight:600">0 из 0</span>
+        </div>
+      </div>
+
+      <div id="trainerLessonWrap" class="trainer-lesson-grid mt-16"></div>
+    </section>
+
     <section class="view" id="view-topik">
       <div class="card hero-card">
         <span class="eyebrow">TOPIK II · Официальная структура экзамена</span>
@@ -701,7 +747,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
             <div>
               <h3 class="card-title" style="margin:0 0 2px">Обновление приложения</h3>
-              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.46.0</span>
+              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.47.0</span>
             </div>
             <button class="btn btn-secondary btn-sm" id="checkUpdateBtn"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Проверить обновление</button>
           </div>
@@ -776,6 +822,7 @@
   <!-- Mobile Bottom Tabbar -->
   <nav class="mobile-tabbar" aria-label="Мобильная навигация">
     <button class="tab-btn active" data-view="home"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg></span>Обзор</button>
+    <button class="tab-btn" data-view="trainer"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>Тренер</button>
     <button class="tab-btn" data-view="topik"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Практика</button>
     <button class="tab-btn" data-view="handbook"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Правила</button>
     <button class="tab-btn" data-view="hanja"><span class="tab-ico">漢</span>한자</button>
@@ -927,20 +974,20 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.46.0"></script>
-  <script src="./data/templates.js?v=0.46.0"></script>
-  <script src="./data/grammar.js?v=0.46.0"></script>
-  <script src="./data/reading.js?v=0.46.0"></script>
-  <script src="./data/hanja_preview.js?v=0.46.0"></script>
-  <script src="./data/hanja_ext.js?v=0.46.0"></script>
-  <script src="./data/quotes.js?v=0.46.0"></script>
-  <script src="./data/changelog.js?v=0.46.0"></script>
-  <script src="./dict-db.js?v=0.46.0"></script>
-  <script src="./wongoji.js?v=0.46.0"></script>
-  <script src="./ai-service.js?v=0.46.0"></script>
-  <script src="./generator.js?v=0.46.0"></script>
-  <script src="./srs.js?v=0.46.0"></script>
-  <script src="./auth-sync.js?v=0.46.0"></script>
-  <script src="./app.js?v=0.46.0"></script>
+  <script src="./data/tasks.js?v=0.47.0"></script>
+  <script src="./data/templates.js?v=0.47.0"></script>
+  <script src="./data/grammar.js?v=0.47.0"></script>
+  <script src="./data/reading.js?v=0.47.0"></script>
+  <script src="./data/hanja_preview.js?v=0.47.0"></script>
+  <script src="./data/hanja_ext.js?v=0.47.0"></script>
+  <script src="./data/quotes.js?v=0.47.0"></script>
+  <script src="./data/changelog.js?v=0.47.0"></script>
+  <script src="./dict-db.js?v=0.47.0"></script>
+  <script src="./wongoji.js?v=0.47.0"></script>
+  <script src="./ai-service.js?v=0.47.0"></script>
+  <script src="./generator.js?v=0.47.0"></script>
+  <script src="./srs.js?v=0.47.0"></script>
+  <script src="./auth-sync.js?v=0.47.0"></script>
+  <script src="./app.js?v=0.47.0"></script>
 </body>
 </html>
