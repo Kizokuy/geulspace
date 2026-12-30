@@ -935,36 +935,56 @@
       }).join('')}</div>`;
     }
 
-    // 3. Recent AI Evaluations List (primary focus in Profile)
+    // 3. Recent AI Evaluations List (primary focus in Profile, compact + per-item delete)
     const recBox = document.getElementById('profileRecentList');
     const recCount = document.getElementById('profRecentCount');
     const latest = [...evals].reverse().slice(0, 8);
-    if (recCount) recCount.textContent = String(latest.length);
+    if (recCount) recCount.textContent = String(evals.length);
     if (recBox) {
       if (!latest.length) {
         recBox.innerHTML = `<div class="profile-empty">История проверок ИИ пока пуста.</div>`;
       } else {
-        recBox.innerHTML = `<div class="recent-eval-list">${latest.map((e, i) => {
-          const dt = e.at ? new Date(e.at).toLocaleDateString('ru-RU') : '';
+        recBox.innerHTML = latest.map((e) => {
+          const dt = e.at ? new Date(e.at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
           const badgeCls = e.pct >= 75 ? 'badge-ok' : (e.pct >= 50 ? 'badge-gold' : 'badge-muted');
-          return `<button class="recent-eval-item" style="animation-delay:${i * 0.03}s" data-open-task="${escapeHtml(e.taskId)}">
-            <div>
-              <div style="font-size:13.5px;font-weight:600">${escapeHtml(e.title)}</div>
-              <div style="font-size:12px;color:var(--text-muted)">Q${escapeHtml(e.type)}${dt ? ` · ${escapeHtml(dt)}` : ''}</div>
-            </div>
-            <span class="badge ${badgeCls}">${e.score} / ${e.max} (${e.pct}%)</span>
-          </button>`;
-        }).join('')}</div>`;
+          return `<div class="prof-row">
+            <button class="prof-row-main" type="button" data-open-task="${escapeHtml(e.taskId)}">
+              <div style="min-width:0">
+                <div style="font-size:13px;font-weight:600;overflow-wrap:break-word">${escapeHtml(e.title)}</div>
+                <div style="font-size:11.5px;color:var(--text-muted)">Q${escapeHtml(e.type)}${dt ? ` · ${escapeHtml(dt)}` : ''}</div>
+              </div>
+              <span class="badge ${badgeCls}">${e.score}/${e.max} (${e.pct}%)</span>
+            </button>
+            <button class="btn btn-ghost btn-sm prof-row-del" type="button" data-del-eval-task="${escapeHtml(e.taskId)}" data-del-eval-at="${escapeHtml(e.at || '')}" title="Удалить проверку" aria-label="Удалить проверку">${ico('x', 'ico-sm')}</button>
+          </div>`;
+        }).join('');
         recBox.querySelectorAll('[data-open-task]').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.activeTaskId = btn.dataset.openTask;
             setView('practice');
           });
         });
+        recBox.querySelectorAll('[data-del-eval-task]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!window.confirm('Удалить эту проверку ИИ?')) return;
+            const tid = btn.dataset.delEvalTask;
+            const at = btn.dataset.delEvalAt;
+            const arr = state.history[tid];
+            if (Array.isArray(arr)) {
+              const idx = arr.findIndex((x) => (x.at || '') === at);
+              if (idx >= 0) arr.splice(idx, 1);
+              if (!arr.length) delete state.history[tid];
+              saveJson(STORAGE.history, state.history);
+              pushCloudNow();
+              renderProfileView();
+              showToast('Проверка удалена');
+            }
+          });
+        });
       }
     }
 
-    // 4. Active Drafts List (quick 1-tap resume)
+    // 4. Active Drafts List (compact + per-item delete)
     const draftBox = document.getElementById('profileDraftsList');
     const draftCnt = document.getElementById('profDraftsCount');
     const activeDrafts = all
@@ -982,26 +1002,42 @@
           : ((state.drafts[t.id].a || '').trim().length + (state.drafts[t.id].b || '').trim().length)
       }))
       .sort((a, b) => (b.at || '').localeCompare(a.at || ''))
-      .slice(0, 6);
+      .slice(0, 8);
     if (draftCnt) draftCnt.textContent = String(activeDrafts.length);
     if (draftBox) {
       if (!activeDrafts.length) {
         draftBox.innerHTML = `<div class="profile-empty">Пока нет черновиков в работе.</div>`;
       } else {
-        draftBox.innerHTML = `<div class="recent-eval-list">${activeDrafts.map((item, i) => {
-          const dt = item.at ? new Date(item.at).toLocaleDateString('ru-RU') : '';
-          return `<button class="recent-eval-item" style="animation-delay:${i * 0.03}s" data-resume-task="${escapeHtml(item.task.id)}">
-            <div>
-              <div style="font-size:13.5px;font-weight:600">${escapeHtml(item.task.title)}</div>
-              <div style="font-size:12px;color:var(--text-muted)">Q${escapeHtml(item.task.type)}${dt ? ` · ${escapeHtml(dt)}` : ''}</div>
-            </div>
-            <span class="badge badge-muted">${item.len} зн. →</span>
-          </button>`;
-        }).join('')}</div>`;
+        draftBox.innerHTML = activeDrafts.map((item) => {
+          const dt = item.at ? new Date(item.at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+          return `<div class="prof-row">
+            <button class="prof-row-main" type="button" data-resume-task="${escapeHtml(item.task.id)}">
+              <div style="min-width:0">
+                <div style="font-size:13px;font-weight:600;overflow-wrap:break-word">${escapeHtml(item.task.title)}</div>
+                <div style="font-size:11.5px;color:var(--text-muted)">Q${escapeHtml(item.task.type)}${dt ? ` · ${escapeHtml(dt)}` : ''}</div>
+              </div>
+              <span class="badge badge-muted">${item.len} зн. →</span>
+            </button>
+            <button class="btn btn-ghost btn-sm prof-row-del" type="button" data-del-draft="${escapeHtml(item.task.id)}" title="Удалить черновик" aria-label="Удалить черновик">${ico('x', 'ico-sm')}</button>
+          </div>`;
+        }).join('');
         draftBox.querySelectorAll('[data-resume-task]').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.activeTaskId = btn.dataset.resumeTask;
             setView('practice');
+          });
+        });
+        draftBox.querySelectorAll('[data-del-draft]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!window.confirm('Удалить этот черновик?')) return;
+            const tid = btn.dataset.delDraft;
+            delete state.drafts[tid];
+            delete state.draftMeta[tid];
+            saveJson(STORAGE.drafts, state.drafts);
+            saveJson(STORAGE.draftMeta, state.draftMeta);
+            pushCloudNow();
+            renderProfileView();
+            showToast('Черновик удалён');
           });
         });
       }
@@ -2386,10 +2422,24 @@
   }
 
   // AI Modal
+  function syncAiModelSelectUI(val) {
+    const sel = document.getElementById('aiModelSelect');
+    const inp = document.getElementById('aiModel');
+    if (!sel || !inp) return;
+    const presetVals = Array.from(sel.options).map((o) => o.value).filter((v) => v !== '__custom__');
+    if (presetVals.includes(val)) {
+      sel.value = val;
+      inp.style.display = 'none';
+    } else {
+      sel.value = '__custom__';
+      inp.style.display = '';
+    }
+    inp.value = val || '';
+  }
   function openAiModal() {
     const s = window.GeulAI.getSettings();
     document.getElementById('aiProvider').value = s.provider;
-    document.getElementById('aiModel').value = s.model;
+    syncAiModelSelectUI(s.model);
     document.getElementById('aiEndpoint').value = s.endpoint;
     document.getElementById('aiApiKey').value = s.apiKey;
     const syncBox = document.getElementById('aiSyncToggle');
@@ -2726,19 +2776,34 @@
     document.getElementById('cancelAiModal').addEventListener('click', closeAiModal);
     document.getElementById('aiModal').addEventListener('click', (e) => { if (e.target.id === 'aiModal') closeAiModal(); });
 
+    document.getElementById('aiModelSelect')?.addEventListener('change', (e) => {
+      const inp = document.getElementById('aiModel');
+      if (!inp) return;
+      if (e.target.value === '__custom__') {
+        inp.style.display = '';
+        inp.focus();
+      } else {
+        inp.style.display = 'none';
+        inp.value = e.target.value;
+      }
+    });
     document.getElementById('aiProvider').addEventListener('change', (e) => {
       const p = e.target.value;
       document.getElementById('aiEndpointField').style.display = p === 'openai' ? '' : 'none';
       const modelInp = document.getElementById('aiModel');
-      if (p === 'openai' && modelInp.value.startsWith('gemini')) modelInp.value = 'gpt-4o-mini';
-      if (p === 'gemini' && !modelInp.value.startsWith('gemini')) modelInp.value = 'gemini-helium';
+      if (p === 'openai' && modelInp.value.startsWith('gemini')) syncAiModelSelectUI('gpt-4o-mini');
+      if (p === 'gemini' && !modelInp.value.startsWith('gemini')) syncAiModelSelectUI('gemini-helium');
     });
 
     document.getElementById('saveAiModal').addEventListener('click', () => {
       const syncEnabled = document.getElementById('aiSyncToggle')?.checked !== false;
+      const selVal = document.getElementById('aiModelSelect')?.value;
+      const finalModel = (selVal && selVal !== '__custom__')
+        ? selVal
+        : document.getElementById('aiModel').value.trim();
       window.GeulAI.saveSettings({
         provider: document.getElementById('aiProvider').value,
-        model: document.getElementById('aiModel').value.trim(),
+        model: finalModel,
         endpoint: document.getElementById('aiEndpoint').value.trim(),
         apiKey: document.getElementById('aiApiKey').value.trim(),
         syncEnabled
@@ -3890,8 +3955,11 @@
       }
       const cur = ts.lesson;
       ts.history = Array.isArray(ts.history) ? ts.history : [];
+      const nowD = new Date();
+      const pad2 = (n) => String(n).padStart(2, '0');
       ts.history.unshift({
-        d: new Date().toISOString().slice(0, 10),
+        d: `${nowD.getFullYear()}-${pad2(nowD.getMonth() + 1)}-${pad2(nowD.getDate())}`,
+        t: `${pad2(nowD.getHours())}:${pad2(nowD.getMinutes())}`,
         l: cur.level || 'all',
         g: (cur.grammarIds || []).slice(0, 4),
         h: cur.hanjaChar || null,
@@ -3907,40 +3975,66 @@
       showToast('Урок сохранён в историю профиля!');
     });
 
+    document.getElementById('clearTrainerHistBtn')?.addEventListener('click', () => {
+      const ts = loadTrainerState();
+      if (!(ts.history || []).length && !ts.completedCount) return;
+      if (!window.confirm('Очистить всю историю уроков?')) return;
+      ts.history = [];
+      ts.completedCount = 0;
+      saveTrainerState(ts);
+      renderTrainerView();
+      renderProfileTrainerHistory();
+      showToast('История уроков очищена');
+    });
+
     function renderProfileTrainerHistory() {
       const box = document.getElementById('profileTrainerHistory');
       const cnt = document.getElementById('profileTrainerCount');
       if (!box) return;
       const ts = loadTrainerState();
       const hist = Array.isArray(ts.history) ? ts.history : [];
-      if (cnt) cnt.textContent = String(ts.completedCount || hist.length);
+      if (cnt) cnt.textContent = String(hist.length);
       if (!hist.length) {
-        box.innerHTML = `<div style="font-size:13px;color:var(--text-muted)">Завершённых уроков пока нет. Соберите урок во вкладке «Тренер» и нажмите «Завершить урок».</div>`;
+        box.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted)">Завершённых уроков пока нет.</div>`;
         return;
       }
-      box.innerHTML = hist.map((entry) => {
+      box.innerHTML = hist.map((entry, idx) => {
+        const dtShort = entry.d ? entry.d.slice(5).split('-').reverse().join('.') : '';
+        const metaTxt = `${dtShort}${entry.t ? ` · ${entry.t}` : ''}`;
+        const lvlTxt = entry.l === 'all' ? 'все' : entry.l;
         const gChips = (entry.g || []).map((id) => {
           const g = grammarList.find((x) => x.id === id);
           return g ? `<button class="pill" type="button" data-ph-g="${escapeHtml(g.id)}">${escapeHtml(g.pattern)}</button>` : '';
         }).join('');
         const hChip = entry.h ? `<button class="pill" type="button" data-ph-h="${escapeHtml(entry.h)}"><span class="hanja">${escapeHtml(entry.h)}</span></button>` : '';
         const rItem = entry.r ? readingList.find((x) => x.id === entry.r) : null;
-        const rChip = rItem ? `<button class="pill" type="button" data-ph-r="${escapeHtml(rItem.id)}">읽기: ${escapeHtml(rItem.titleKo)}</button>` : '';
+        const rChip = rItem ? `<button class="pill" type="button" data-ph-r="${escapeHtml(rItem.id)}">읽기</button>` : '';
         const wItem = entry.w ? getAllTasks().find((x) => x.id === entry.w) : null;
         const wChip = wItem ? `<button class="pill" type="button" data-ph-w="${escapeHtml(wItem.id)}">Q${escapeHtml(wItem.type)}</button>` : '';
         return `
-          <div class="check-item info" style="flex-direction:column;align-items:flex-start;gap:6px;padding:10px 12px;margin-bottom:8px">
-            <div style="display:flex;justify-content:space-between;width:100%;align-items:center;gap:8px;flex-wrap:wrap">
-              <strong style="font-size:12.5px">${escapeHtml(entry.d || '')}</strong>
-              <span class="badge badge-accent">${escapeHtml(entry.l === 'all' ? 'Любой уровень' : entry.l)}</span>
-            </div>
-            <div style="display:flex;gap:5px;flex-wrap:wrap">${gChips}${hChip}${rChip}${wChip}</div>
+          <div class="prof-lesson-row">
+            <span class="prof-lesson-meta"><strong>${escapeHtml(metaTxt)}</strong> · <span class="badge badge-accent" style="padding:2px 6px;font-size:10.5px">${escapeHtml(lvlTxt)}</span></span>
+            <div class="prof-lesson-chips">${gChips}${hChip}${rChip}${wChip}</div>
+            <button class="btn btn-ghost btn-sm prof-row-del" type="button" data-del-lesson="${idx}" title="Удалить урок" aria-label="Удалить урок">${ico('x', 'ico-sm')}</button>
           </div>`;
       }).join('');
       box.querySelectorAll('[data-ph-g]').forEach((b) => b.addEventListener('click', () => { setView('grammar'); openGrammarDetail(b.dataset.phG); }));
       box.querySelectorAll('[data-ph-h]').forEach((b) => b.addEventListener('click', () => openHanjaModal(b.dataset.phH)));
       box.querySelectorAll('[data-ph-r]').forEach((b) => b.addEventListener('click', () => { setView('reading'); openReadingDetail(b.dataset.phR); }));
       box.querySelectorAll('[data-ph-w]').forEach((b) => b.addEventListener('click', () => { state.activeTaskId = b.dataset.phW; setView('practice'); }));
+      box.querySelectorAll('[data-del-lesson]').forEach((b) => b.addEventListener('click', () => {
+        if (!window.confirm('Удалить этот урок из истории?')) return;
+        const st = loadTrainerState();
+        const i = Number(b.dataset.delLesson);
+        if (Array.isArray(st.history) && i >= 0 && i < st.history.length) {
+          st.history.splice(i, 1);
+          st.completedCount = Math.max(0, (st.completedCount || 1) - 1);
+          saveTrainerState(st);
+          renderTrainerView();
+          renderProfileTrainerHistory();
+          showToast('Урок удалён');
+        }
+      }));
     }
 
     _renderTrainerView = renderTrainerView;
