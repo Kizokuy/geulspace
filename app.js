@@ -1282,11 +1282,11 @@
 
       ${editorHtml}
 
-      <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:14px">
+      <div class="practice-action-bar${isEssay ? '' : ' no-model'}">
         <button class="btn btn-primary" id="offlineCheckBtn">Быстрая проверка (офлайн)</button>
         <button class="btn btn-gold" id="aiGradeBtn">${ico('sparkles')} Проверить с ИИ (развёрнуто)</button>
-        <button class="btn btn-secondary" id="copyPromptBtn">${ico('copy')} Скопировать промпт для чата</button>
-        ${isEssay ? '<button class="btn btn-ghost btn-sm" id="insertModelBtn">Вставить эталон</button>' : ''}
+        <button class="btn btn-secondary" id="copyPromptBtn">${ico('copy')} Скопировать промпт</button>
+        ${isEssay ? '<button class="btn btn-secondary" id="insertModelBtn">Вставить эталон</button>' : ''}
       </div>
 
       <details class="box">
