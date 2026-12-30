@@ -1963,6 +1963,7 @@
       btn.classList.toggle('active', now);
       const sp = btn.querySelector('span');
       if (sp) sp.textContent = now ? 'Знаю' : 'Отметить «Знаю»';
+      btn.blur();
       showToast(now ? 'Отмечено как «Знаю»' : 'Возвращено в изучение');
     });
     document.getElementById('grammarCopyPatternBtn')?.addEventListener('click', async () => {
@@ -2055,7 +2056,8 @@
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const now = toggleKnownItem('g', btn.dataset.quickKnownG);
-        renderGrammar();
+        btn.blur();
+        renderGrammar({ preserveScroll: true });
         showToast(now ? 'Отмечено как «Знаю»' : 'Возвращено в изучение');
       });
     });
@@ -2515,6 +2517,7 @@
       btn.classList.toggle('active', now);
       const sp = btn.querySelector('span');
       if (sp) sp.textContent = now ? 'Знаю' : 'Отметить «Знаю»';
+      btn.blur();
       renderExtraDict();
       showToast(now ? 'Отмечено как «Знаю»' : 'Возвращено в изучение');
     });
@@ -2611,6 +2614,7 @@
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const now = toggleKnownItem('d', btn.dataset.quickKnownD);
+        btn.blur();
         renderExtraDict();
         showToast(now ? 'Отмечено как «Знаю»' : 'Возвращено в изучение');
       });
