@@ -160,6 +160,19 @@
     if (window.GeulSRS) {
       payload.__srs = window.GeulSRS.loadMap();
     }
+    try {
+      const rawTr = JSON.parse(localStorage.getItem('geulspace_trainer_v1') || 'null');
+      if (rawTr && typeof rawTr === 'object') {
+        payload.__trainer = {
+          level: rawTr.level || 'all',
+          inc: rawTr.inc || { g: true, h: true, r: true, w: true },
+          lesson: rawTr.lesson || null,
+          completedCount: rawTr.completedCount || 0,
+          history: Array.isArray(rawTr.history) ? rawTr.history.slice(0, 20) : [],
+          updatedAt: rawTr.updatedAt || new Date().toISOString()
+        };
+      }
+    } catch {}
     if (window.GeulAI) {
       const ai = window.GeulAI.getSettings();
       if (ai.syncEnabled !== false) {
@@ -387,7 +400,7 @@
     }
 
     if (viewName === 'home') updateHomeStats();
-    if (viewName === 'trainer') renderTrainerView();
+    if (viewName === 'trainer') _renderTrainerView();
     if (viewName === 'profile') renderProfileView();
     if (viewName === 'practice') {
       renderTaskList();
@@ -794,8 +807,11 @@
     }
   }
 
+  let _renderTrainerView = () => {};
+  let _renderProfileTrainerHistory = () => {};
   function renderProfileView() {
     updateHomeStats();
+    _renderProfileTrainerHistory();
     const all = getAllTasks();
     const totalDone = all.filter((t) => {
       const d = state.drafts[t.id];
@@ -3106,10 +3122,25 @@
         const cloudDeleted = Array.isArray(cloudDrafts.__deleted) ? cloudDrafts.__deleted : [];
         const cloudAi = (cloudDrafts.__ai && typeof cloudDrafts.__ai === 'object') ? cloudDrafts.__ai : null;
         const cloudSrs = (cloudDrafts.__srs && typeof cloudDrafts.__srs === 'object') ? cloudDrafts.__srs : null;
+        const cloudTrainer = (cloudDrafts.__trainer && typeof cloudDrafts.__trainer === 'object') ? cloudDrafts.__trainer : null;
         delete cloudDrafts.__meta;
         delete cloudDrafts.__deleted;
         delete cloudDrafts.__ai;
         delete cloudDrafts.__srs;
+        delete cloudDrafts.__trainer;
+
+        if (cloudTrainer) {
+          try {
+            const localTr = JSON.parse(localStorage.getItem('geulspace_trainer_v1') || 'null') || {};
+            const localTs = Date.parse(localTr.updatedAt || '') || 0;
+            const cloudTs = Date.parse(cloudTrainer.updatedAt || d.updated_at || '') || 0;
+            if (!localTs || cloudTs >= localTs) {
+              localStorage.setItem('geulspace_trainer_v1', JSON.stringify(cloudTrainer));
+              if (state.view === 'trainer') _renderTrainerView();
+              if (state.view === 'profile') _renderProfileTrainerHistory();
+            }
+          } catch {}
+        }
 
         if (cloudSrs && window.GeulSRS) {
           window.GeulSRS.mergeCloudMap(cloudSrs);
@@ -3608,8 +3639,10 @@
         return {};
       }
     };
-    const saveTrainerState = (ts) => {
+    const saveTrainerState = (ts, syncCloud = true) => {
+      ts.updatedAt = new Date().toISOString();
       try { localStorage.setItem(TRAINER_KEY, JSON.stringify(ts)); } catch {}
+      if (syncCloud) pushCloudNow();
     };
     const pickRandom = (arr, n = 1) => {
       const copy = arr.slice();
@@ -3654,7 +3687,27 @@
       setChk('trIncReading', inc.r);
       setChk('trIncWriting', inc.w);
 
-      const lesson = ts.lesson || buildTrainerLesson();
+      const lesson = ts.lesson;
+      if (!lesson) {
+        wrap.innerHTML = `
+          <div class="card-subtle" style="grid-column:1 / -1;text-align:center;padding:24px 16px">
+            <div style="font-size:15px;font-weight:700;margin-bottom:4px">Сейчас активного урока нет</div>
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Настройте уровень и модули выше и нажмите «Собрать новый урок». Он сохранится и синхронизируется между устройствами, пока вы сами его не очистите или не замените.</div>
+            <button class="btn btn-primary btn-sm" type="button" id="trainerEmptyBuildBtn">Собрать новый урок</button>
+          </div>`;
+        const fill = document.getElementById('trainerProgressFill');
+        const pText = document.getElementById('trainerProgressText');
+        const sBadge = document.getElementById('trainerStatsBadge');
+        if (fill) fill.style.width = '0%';
+        if (pText) pText.textContent = '0 из 0';
+        if (sBadge) sBadge.textContent = `Уроков завершено: ${ts.completedCount || 0}`;
+        wrap.querySelector('#trainerEmptyBuildBtn')?.addEventListener('click', () => {
+          buildTrainerLesson();
+          renderTrainerView();
+          showToast('Собран новый урок');
+        });
+        return;
+      }
       const done = new Set(lesson.doneKeys || []);
       const steps = [];
 
@@ -3800,7 +3853,6 @@
         const ts = loadTrainerState();
         ts.level = p.dataset.trLvl;
         saveTrainerState(ts);
-        buildTrainerLesson();
         renderTrainerView();
       });
     });
@@ -3814,8 +3866,6 @@
           w: Boolean(document.getElementById('trIncWriting')?.checked),
         };
         saveTrainerState(ts);
-        buildTrainerLesson();
-        renderTrainerView();
       });
     });
     document.getElementById('trainerBuildBtn')?.addEventListener('click', () => {
@@ -3823,15 +3873,78 @@
       renderTrainerView();
       showToast('Собран новый урок');
     });
+    document.getElementById('trainerClearBtn')?.addEventListener('click', () => {
+      const ts = loadTrainerState();
+      if (!ts.lesson) return;
+      if (!window.confirm('Очистить текущий урок?')) return;
+      ts.lesson = null;
+      saveTrainerState(ts);
+      renderTrainerView();
+      showToast('Текущий урок очищен');
+    });
     document.getElementById('trainerCompleteBtn')?.addEventListener('click', () => {
       const ts = loadTrainerState();
+      if (!ts.lesson) {
+        showToast('Сначала соберите урок');
+        return;
+      }
+      const cur = ts.lesson;
+      ts.history = Array.isArray(ts.history) ? ts.history : [];
+      ts.history.unshift({
+        d: new Date().toISOString().slice(0, 10),
+        l: cur.level || 'all',
+        g: (cur.grammarIds || []).slice(0, 4),
+        h: cur.hanjaChar || null,
+        r: cur.readingId || null,
+        w: cur.taskId || null
+      });
+      if (ts.history.length > 20) ts.history = ts.history.slice(0, 20);
       ts.completedCount = (ts.completedCount || 0) + 1;
+      ts.lesson = null;
       saveTrainerState(ts);
-      buildTrainerLesson();
       renderTrainerView();
-      showToast('Отлично! Урок засчитан — готов новый');
+      renderProfileTrainerHistory();
+      showToast('Урок сохранён в историю профиля!');
     });
 
+    function renderProfileTrainerHistory() {
+      const box = document.getElementById('profileTrainerHistory');
+      const cnt = document.getElementById('profileTrainerCount');
+      if (!box) return;
+      const ts = loadTrainerState();
+      const hist = Array.isArray(ts.history) ? ts.history : [];
+      if (cnt) cnt.textContent = String(ts.completedCount || hist.length);
+      if (!hist.length) {
+        box.innerHTML = `<div style="font-size:13px;color:var(--text-muted)">Завершённых уроков пока нет. Соберите урок во вкладке «Тренер» и нажмите «Завершить урок».</div>`;
+        return;
+      }
+      box.innerHTML = hist.map((entry) => {
+        const gChips = (entry.g || []).map((id) => {
+          const g = grammarList.find((x) => x.id === id);
+          return g ? `<button class="pill" type="button" data-ph-g="${escapeHtml(g.id)}">${escapeHtml(g.pattern)}</button>` : '';
+        }).join('');
+        const hChip = entry.h ? `<button class="pill" type="button" data-ph-h="${escapeHtml(entry.h)}"><span class="hanja">${escapeHtml(entry.h)}</span></button>` : '';
+        const rItem = entry.r ? readingList.find((x) => x.id === entry.r) : null;
+        const rChip = rItem ? `<button class="pill" type="button" data-ph-r="${escapeHtml(rItem.id)}">읽기: ${escapeHtml(rItem.titleKo)}</button>` : '';
+        const wItem = entry.w ? getAllTasks().find((x) => x.id === entry.w) : null;
+        const wChip = wItem ? `<button class="pill" type="button" data-ph-w="${escapeHtml(wItem.id)}">Q${escapeHtml(wItem.type)}</button>` : '';
+        return `
+          <div class="check-item info" style="flex-direction:column;align-items:flex-start;gap:6px;padding:10px 12px;margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;width:100%;align-items:center;gap:8px;flex-wrap:wrap">
+              <strong style="font-size:12.5px">${escapeHtml(entry.d || '')}</strong>
+              <span class="badge badge-accent">${escapeHtml(entry.l === 'all' ? 'Любой уровень' : entry.l)}</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">${gChips}${hChip}${rChip}${wChip}</div>
+          </div>`;
+      }).join('');
+      box.querySelectorAll('[data-ph-g]').forEach((b) => b.addEventListener('click', () => { setView('grammar'); openGrammarDetail(b.dataset.phG); }));
+      box.querySelectorAll('[data-ph-h]').forEach((b) => b.addEventListener('click', () => openHanjaModal(b.dataset.phH)));
+      box.querySelectorAll('[data-ph-r]').forEach((b) => b.addEventListener('click', () => { setView('reading'); openReadingDetail(b.dataset.phR); }));
+      box.querySelectorAll('[data-ph-w]').forEach((b) => b.addEventListener('click', () => { state.activeTaskId = b.dataset.phW; setView('practice'); }));
+    }
+
+    _renderTrainerView = renderTrainerView;
+    _renderProfileTrainerHistory = renderProfileTrainerHistory;
     document.getElementById('hanjaSearch').addEventListener('input', () => {
       clearTimeout(hanjaDebounce);
       hanjaDebounce = setTimeout(renderHanja, 120);
