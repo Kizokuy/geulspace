@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — Студия корейского языка & TOPIK II</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.49.0" />
-  <link rel="icon" href="./favicon-32.png?v=0.49.0" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.49.0" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.49.0" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.49.0" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.50.0" />
+  <link rel="icon" href="./favicon-32.png?v=0.50.0" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.50.0" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.50.0" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.50.0" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.49.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.50.0" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -77,7 +77,7 @@
         <button class="nav-btn" data-view="trainer">Тренер</button>
         <button class="nav-btn" data-view="topik">Практика</button>
         <button class="nav-btn" data-view="handbook">Правила</button>
-        <button class="nav-btn" data-view="hanja">한자 Словарь</button>
+        <button class="nav-btn" data-view="hanja">Словарь</button>
       </nav>
 
       <div class="header-actions">
@@ -149,9 +149,9 @@
           <div class="stat-meta">Грамматика, схемы Q53/Q54, 읽기</div>
         </div>
         <div class="stat-tile" data-goto="hanja">
-          <div class="stat-label">한자 Словарь</div>
-          <div class="stat-value" style="font-size:21px">9 031 <span style="font-size:12.5px;color:var(--text-muted);font-weight:500">знаков</span></div>
-          <div class="stat-meta">Чтения, этимология и TOPIK</div>
+          <div class="stat-label">Словарь</div>
+          <div class="stat-value" style="font-size:21px">한자 · <span style="font-size:15px;color:var(--text-muted)">идиомы</span></div>
+          <div class="stat-meta">9 031 한자, 관용어, 사자성어, 의성·의태어</div>
         </div>
       </div>
 
@@ -560,40 +560,110 @@
       </div>
     </section>
 
-    <!-- HANJA DICTIONARY -->
+    <!-- UNIFIED DICTIONARY HUB (한자 · 관용어/속담 · 사자성어 · 의성어/의태어) -->
     <section class="view" id="view-hanja">
-      <div class="card hero-card">
-        <span class="eyebrow">Словарь · 한자 (9 031 иероглиф · 4 721 слово TOPIK)</span>
-        <h2 class="hero-title" style="font-size:26px">Поиск и разбор слов через 한자</h2>
-        <p class="hero-sub">
-          Введите любое корейское слово (например, <strong>환경보호</strong> или <strong>경제발전</strong>) для разбора по слогам, либо выберите уровень <strong>한국어문회</strong> (<code>8급 → 특급</code>) ниже.
-        </p>
-        <div class="mt-16">
-          <input class="korean-input" id="hanjaSearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Поиск или разбор слова по слогам (환경보호, 증, 增, экономика)…" />
+      <div id="dictHubWrap">
+        <div class="card hero-card">
+          <span class="eyebrow">Словарь корейского языка</span>
+          <h2 class="section-title" style="margin:6px 0 6px;font-size:clamp(22px,3vw,28px)">Словари и выражения</h2>
+          <p class="section-sub" style="margin:0">Выберите нужный словарь: корни 한자, идиомы и пословицы, иероглифические 사자성어 или звукоподражания 의성어 · 의태어.</p>
         </div>
-        <div class="filter-pills mt-12" id="hanjaGradeFilters" style="margin-bottom:0">
-          <button class="pill active" data-hgrade="curated">Ядро (60)</button>
-          <button class="pill" data-hgrade="all">Все (9 031)</button>
-          <button class="pill" data-hgrade="8급">8급</button>
-          <button class="pill" data-hgrade="7급">7급</button>
-          <button class="pill" data-hgrade="6급">6급</button>
-          <button class="pill" data-hgrade="5급">5급</button>
-          <button class="pill" data-hgrade="4급">4급</button>
-          <button class="pill" data-hgrade="3급">3급</button>
-          <button class="pill" data-hgrade="2급">2급</button>
-          <button class="pill" data-hgrade="1급">1급</button>
-          <button class="pill" data-hgrade="특급">특급</button>
-        </div>
-        <div class="mt-12" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button class="btn btn-gold btn-sm" id="openSrsHanja"><svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> Повторять 한자-слова в SRS</button>
-          <span class="badge badge-muted" id="dictDbBadge">IndexedDB: 0 импорт. записей</span>
+
+        <div class="grid-2 mt-16">
+          <button class="card topik-hub-card" data-open-dict="hanja" type="button" style="text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:8px;border-color:rgba(39,94,102,0.35)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%">
+              <span class="badge badge-gold">9 031 знак</span>
+              <span class="badge badge-ok">Доступно</span>
+            </div>
+            <div class="hanja" style="font-size:26px;font-weight:700;color:var(--accent)">한자</div>
+            <div style="font-size:15px;font-weight:700">Словарь иероглифов</div>
+            <div style="font-size:13px;color:var(--text-muted);line-height:1.45">Разбор слов по слогам, уровни 한국어문회 (8급 → 특급), этимология и 2 894 слова TOPIK.</div>
+            <div style="margin-top:auto;padding-top:6px;font-size:12.5px;color:var(--accent);font-weight:700">Открыть словарь 한자 →</div>
+          </button>
+
+          <button class="card topik-hub-card" data-open-dict="idioms" type="button" style="text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:8px;border-color:rgba(39,94,102,0.35)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%">
+              <span class="badge badge-gold">15 · 45 прим.</span>
+              <span class="badge badge-ok">Новое</span>
+            </div>
+            <div class="ko" style="font-size:23px;font-weight:700;color:var(--accent)">관용어 · 속담</div>
+            <div style="font-size:15px;font-weight:700">Идиомы и пословицы</div>
+            <div style="font-size:13px;color:var(--text-muted);line-height:1.45">Корейские идиомы и пословицы с корейским толкованием, русским смыслом и 3 примерами с озвучкой.</div>
+            <div style="margin-top:auto;padding-top:6px;font-size:12.5px;color:var(--accent);font-weight:700">Открыть идиомы →</div>
+          </button>
+
+          <button class="card topik-hub-card" data-open-dict="sajaseong" type="button" style="text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:8px;border-color:rgba(39,94,102,0.35)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%">
+              <span class="badge badge-gold">15 · 45 прим.</span>
+              <span class="badge badge-ok">Новое</span>
+            </div>
+            <div class="hanja" style="font-size:24px;font-weight:700;color:var(--accent)">사자성어</div>
+            <div style="font-size:15px;font-weight:700">Иероглифические идиомы</div>
+            <div style="font-size:13px;color:var(--text-muted);line-height:1.45">Четырёхсложные выражения (一石二鳥, 逆地思之 и др.) с 한자, дословным смыслом, толкованием на корейском и 3 примерами.</div>
+            <div style="margin-top:auto;padding-top:6px;font-size:12.5px;color:var(--accent);font-weight:700">Открыть 사자성어 →</div>
+          </button>
+
+          <button class="card topik-hub-card" data-open-dict="mimetics" type="button" style="text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:8px;border-color:rgba(39,94,102,0.35)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%">
+              <span class="badge badge-gold">20 · 60 прим.</span>
+              <span class="badge badge-ok">Новое</span>
+            </div>
+            <div class="ko" style="font-size:23px;font-weight:700;color:var(--accent)">의성어 · 의태어</div>
+            <div style="font-size:15px;font-weight:700">Звукоподражания и образы</div>
+            <div style="font-size:13px;color:var(--text-muted);line-height:1.45">Живые слова-образы (반짝반짝, 두근두근, 꼼꼼히 и др.) с корейским толкованием и 3 примерами с озвучкой.</div>
+            <div style="margin-top:auto;padding-top:6px;font-size:12.5px;color:var(--accent);font-weight:700">Открыть 의성어 · 의태어 →</div>
+          </button>
         </div>
       </div>
 
-      <div id="hanjaDecomposeBox" class="mt-20"></div>
-      <div id="hanjaDbResultsBox" class="mt-16"></div>
-      <div class="grid-4 mt-20" id="hanjaGrid"></div>
-      <div id="hanjaPager" class="mt-16"></div>
+      <div id="dictHanjaPanel" style="display:none">
+        <div class="card hero-card">
+          <button class="btn btn-ghost btn-sm" data-dict-back="1" type="button" style="margin-bottom:8px;padding-left:0">← К словарям</button>
+          <span class="eyebrow">Словарь · 한자 (9 031 иероглиф · 4 721 слово TOPIK)</span>
+          <h2 class="hero-title" style="font-size:26px">Поиск и разбор слов через 한자</h2>
+          <p class="hero-sub">
+            Введите любое корейское слово (например, <strong>환경보호</strong> или <strong>경제발전</strong>) для разбора по слогам, либо выберите уровень <strong>한국어문회</strong> (<code>8급 → 특급</code>) ниже.
+          </p>
+          <div class="mt-16">
+            <input class="korean-input" id="hanjaSearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Поиск или разбор слова по слогам (환경보호, 증, 增, экономика)…" />
+          </div>
+          <div class="filter-pills mt-12" id="hanjaGradeFilters" style="margin-bottom:0">
+            <button class="pill active" data-hgrade="curated">Ядро (60)</button>
+            <button class="pill" data-hgrade="all">Все (9 031)</button>
+            <button class="pill" data-hgrade="8급">8급</button>
+            <button class="pill" data-hgrade="7급">7급</button>
+            <button class="pill" data-hgrade="6급">6급</button>
+            <button class="pill" data-hgrade="5급">5급</button>
+            <button class="pill" data-hgrade="4급">4급</button>
+            <button class="pill" data-hgrade="3급">3급</button>
+            <button class="pill" data-hgrade="2급">2급</button>
+            <button class="pill" data-hgrade="1급">1급</button>
+            <button class="pill" data-hgrade="특급">특급</button>
+          </div>
+          <div class="mt-12" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-gold btn-sm" id="openSrsHanja"><svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> Повторять 한자-слова в SRS</button>
+            <span class="badge badge-muted" id="dictDbBadge">IndexedDB: 0 импорт. записей</span>
+          </div>
+        </div>
+
+        <div id="hanjaDecomposeBox" class="mt-20"></div>
+        <div id="hanjaDbResultsBox" class="mt-16"></div>
+        <div class="grid-4 mt-20" id="hanjaGrid"></div>
+        <div id="hanjaPager" class="mt-16"></div>
+      </div>
+
+      <div id="dictExtraPanel" style="display:none">
+        <div class="card hero-card">
+          <button class="btn btn-ghost btn-sm" data-dict-back="1" type="button" style="margin-bottom:8px;padding-left:0">← К словарям</button>
+          <span class="eyebrow" id="dictExtraEyebrow">Словарь</span>
+          <h2 class="section-title" id="dictExtraTitle" style="margin:6px 0 4px;font-size:24px">Словарь</h2>
+          <p class="section-sub" id="dictExtraSub" style="margin:0"></p>
+          <div class="mt-14">
+            <input class="korean-input" id="dictExtraSearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Поиск по корейскому слову, толкованию или переводу…" />
+          </div>
+        </div>
+        <div id="dictExtraGrid" class="grid-2 mt-16"></div>
+      </div>
     </section>
 
     <!-- READING VIEW (Compact TOPIK II 읽기) -->
@@ -762,7 +832,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
             <div>
               <h3 class="card-title" style="margin:0 0 2px">Обновление приложения</h3>
-              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.49.0</span>
+              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.50.0</span>
             </div>
             <button class="btn btn-secondary btn-sm" id="checkUpdateBtn"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Проверить обновление</button>
           </div>
@@ -837,7 +907,7 @@
     <button class="tab-btn" data-view="trainer"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>Тренер</button>
     <button class="tab-btn" data-view="topik"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Практика</button>
     <button class="tab-btn" data-view="handbook"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Правила</button>
-    <button class="tab-btn" data-view="hanja"><span class="tab-ico">漢</span>한자</button>
+    <button class="tab-btn" data-view="hanja"><span class="tab-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="13" y2="12"/></svg></span>Словарь</button>
   </nav>
 
   <!-- AI Settings Modal -->
@@ -987,20 +1057,20 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.49.0"></script>
-  <script src="./data/templates.js?v=0.49.0"></script>
-  <script src="./data/grammar.js?v=0.49.0"></script>
-  <script src="./data/reading.js?v=0.49.0"></script>
-  <script src="./data/hanja_preview.js?v=0.49.0"></script>
-  <script src="./data/hanja_ext.js?v=0.49.0"></script>
-  <script src="./data/quotes.js?v=0.49.0"></script>
-  <script src="./data/changelog.js?v=0.49.0"></script>
-  <script src="./dict-db.js?v=0.49.0"></script>
-  <script src="./wongoji.js?v=0.49.0"></script>
-  <script src="./ai-service.js?v=0.49.0"></script>
-  <script src="./generator.js?v=0.49.0"></script>
-  <script src="./srs.js?v=0.49.0"></script>
-  <script src="./auth-sync.js?v=0.49.0"></script>
-  <script src="./app.js?v=0.49.0"></script>
+  <script src="./data/tasks.js?v=0.50.0"></script>
+  <script src="./data/templates.js?v=0.50.0"></script>
+  <script src="./data/grammar.js?v=0.50.0"></script>
+  <script src="./data/reading.js?v=0.50.0"></script>
+  <script src="./data/hanja_preview.js?v=0.50.0"></script>
+  <script src="./data/hanja_ext.js?v=0.50.0"></script>
+  <script src="./data/quotes.js?v=0.50.0"></script>
+  <script src="./data/changelog.js?v=0.50.0"></script>
+  <script src="./dict-db.js?v=0.50.0"></script>
+  <script src="./wongoji.js?v=0.50.0"></script>
+  <script src="./ai-service.js?v=0.50.0"></script>
+  <script src="./generator.js?v=0.50.0"></script>
+  <script src="./srs.js?v=0.50.0"></script>
+  <script src="./auth-sync.js?v=0.50.0"></script>
+  <script src="./app.js?v=0.50.0"></script>
 </body>
 </html>
