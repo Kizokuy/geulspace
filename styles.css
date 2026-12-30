@@ -362,9 +362,28 @@ body::after {
   cursor: pointer;
   display: flex;
   align-items: center;
+  gap: 7px;
   transition: all 0.16s ease;
 }
 .ai-pill-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.profile-btn-ico-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.profile-btn-ico-wrap .ai-status-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 7px;
+  height: 7px;
+  margin: 0;
+  border: 1.5px solid var(--header-bg);
+}
 
 /* Main layout */
 main.app-main {
@@ -1657,6 +1676,7 @@ body.auth-entering main.app-main {
   .wongoji-meta { min-width: 440px; }
   .wongoji-cell { font-size: 13px; }
   .ai-pill-label { display: none; }
+  .ai-pill-btn { width: 34px; height: 34px; padding: 0; justify-content: center; }
   .btn { white-space: normal; text-align: center; }
   .ai-markdown table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
   input, select, textarea { font-size: 16px !important; }
