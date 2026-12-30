@@ -2309,17 +2309,17 @@
     idioms: {
       eyebrow: 'Словарь · 관용어 · 속담',
       title: 'Идиомы и пословицы',
-      sub: '15 устойчивых выражений и пословиц с корейским толкованием, русским смыслом и 3 примерами с озвучкой.'
+      sub: '30 устойчивых выражений и пословиц с корейским толкованием, русским смыслом и озвученными примерами.'
     },
     sajaseong: {
       eyebrow: 'Словарь · 사자성어',
       title: 'Иероглифические идиомы',
-      sub: '15 четырёхсложных выражений с 한자, дословным смыслом, толкованием на корейском и 3 примерами.'
+      sub: '30 четырёхсложных выражений с 한자, дословным смыслом, толкованием на корейском и примерами.'
     },
     mimetics: {
       eyebrow: 'Словарь · 의성어 · 의태어',
       title: 'Звукоподражания и образы',
-      sub: '20 живых 의성어 · 의태어 с корейским толкованием, переводом и 3 примерами с озвучкой.'
+      sub: '35 живых 의성어 · 의태어 с корейским толкованием, переводом и озвученными примерами.'
     }
   };
   let activeExtraDict = null;
@@ -2338,7 +2338,7 @@
 
   async function loadExtraDicts() {
     if (window._geulDicts) return window._geulDicts;
-    const res = await fetch('./data/dictionaries.json?v=0.51.0');
+    const res = await fetch('./data/dictionaries.json?v=0.52.0');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     window._geulDicts = data;
@@ -2450,7 +2450,6 @@
 
     grid.innerHTML = pageItems.map((item, idx) => {
       const badgeText = item.kind || item.type || (item.hanja ? '사자성어' : '');
-      const exCount = (item.examples || []).length;
       return `
         <button class="card dict-mini-card" type="button" data-dict-idx="${start + idx}">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;width:100%">
@@ -2459,8 +2458,7 @@
           </div>
           ${item.hanja ? `<div class="hanja" style="font-size:13px;color:var(--gold);line-height:1.2">${escapeHtml(item.hanja)}</div>` : ''}
           <div class="dict-mini-ru">${escapeHtml(item.ru || '')}</div>
-          <div class="dict-mini-foot">
-            <span>${exCount} прим.</span>
+          <div class="dict-mini-foot" style="justify-content:flex-end">
             <span>Открыть →</span>
           </div>
         </button>
