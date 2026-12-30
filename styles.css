@@ -2493,6 +2493,37 @@ body.no-ambient-anim .ink-glyph { display: none; }
   background: rgba(46, 125, 86, 0.14);
   color: var(--ok);
 }
+.known-dot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  opacity: 0.52;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.known-dot-btn:hover {
+  opacity: 1;
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.known-dot-btn.active {
+  opacity: 0.95;
+  background: rgba(46, 125, 86, 0.15);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.known-dot-btn .ico {
+  width: 13px;
+  height: 13px;
+}
 .ink-glyph {
   position: fixed;
   z-index: 0;
