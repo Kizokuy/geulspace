@@ -4597,7 +4597,10 @@
     if (closeDictEntryBtn) closeDictEntryBtn.addEventListener('click', () => dictEntryModal?.classList.remove('open'));
     if (dictEntryModal) dictEntryModal.addEventListener('click', (e) => { if (e.target.id === 'dictEntryModal') dictEntryModal.classList.remove('open'); });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && dictEntryModal?.classList.contains('open')) dictEntryModal.classList.remove('open');
+      if (e.key !== 'Escape') return;
+      const hm = document.getElementById('hanjaModal');
+      if (hm?.classList.contains('open')) { hm.classList.remove('open'); return; }
+      if (dictEntryModal?.classList.contains('open')) dictEntryModal.classList.remove('open');
     });
     document.addEventListener('click', (e) => {
       const chEl = e.target?.closest?.('[data-hchar]');
