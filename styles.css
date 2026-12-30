@@ -2499,9 +2499,11 @@ body.dark .dict-def-ko {
   cursor: pointer;
   transition: all 0.16s ease;
 }
-.known-toggle-btn:hover {
-  border-color: var(--ok);
-  color: var(--ok);
+@media (hover: hover) and (pointer: fine) {
+  .known-toggle-btn:hover {
+    border-color: var(--ok);
+    color: var(--ok);
+  }
 }
 .known-toggle-btn.active {
   background: rgba(46, 125, 86, 0.14);
@@ -2538,10 +2540,12 @@ body.dark .dict-def-ko {
   flex-shrink: 0;
   transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
-.known-dot-btn:hover {
-  opacity: 1;
-  border-color: var(--ok);
-  color: var(--ok);
+@media (hover: hover) and (pointer: fine) {
+  .known-dot-btn:hover {
+    opacity: 1;
+    border-color: var(--ok);
+    color: var(--ok);
+  }
 }
 .known-dot-btn.active {
   opacity: 0.95;
