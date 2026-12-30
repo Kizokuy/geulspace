@@ -1,6 +1,18 @@
 /* Auto-generated from CHANGELOG.md */
 window.GEUL_CHANGELOG = [
   {
+    "version": "0.63.2",
+    "date": "2026-12-31",
+    "sections": [
+      {
+        "title": "Исправлено",
+        "items": [
+          "**Исправлены пустые верхние блоки при первом открытии вкладок на телефоне (iOS Safari):** убран вложенный запуск анимации `fadeUp` на `.view` и её детях на мобильных экранах (`<= 720px`), отключён тяжёлый `backdrop-filter` на обычных карточках `.card` на телефоне (стеклянный эффект сохранён в шапке и модалках), переключён `background-attachment: scroll`, заменено `overflow-x: hidden` на `overflow-x: clip` для `main.app-main` и остановлена бесконечная анимация `heroGlow` внутри `.hero-card::before` на мобильных и при выключенной анимации фона."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.63.1",
     "date": "2026-12-31",
     "sections": [
