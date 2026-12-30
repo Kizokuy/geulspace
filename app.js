@@ -2209,13 +2209,41 @@
     });
   }
 
+  const HANJA_RE = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/g;
+  function linkifyHanja(str) {
+    if (!str) return '';
+    return escapeHtml(String(str)).replace(HANJA_RE, (ch) => `<span class="hanja-char-link" data-hchar="${ch}" title="Открыть ${ch}">${ch}</span>`);
+  }
+  async function openAnyHanja(hanjaChar) {
+    const ch = String(hanjaChar || '').trim();
+    if (!ch) return;
+    const curated = hanjaSeed.find((h) => h.hanja === ch);
+    if (curated) {
+      openHanjaModal(curated.hanja);
+      return;
+    }
+    if (window.GeulDictDB?.lookupByHanja) {
+      try {
+        const entry = await window.GeulDictDB.lookupByHanja(ch);
+        if (entry) {
+          openDbEntryModal(entry);
+          return;
+        }
+      } catch {}
+    }
+    showToast(`Иероглиф «${ch}» не найден в локальной базе`);
+  }
+
   function openHanjaModal(hanjaChar) {
     const modal = document.getElementById('hanjaModal');
     const body = document.getElementById('hanjaModalBody');
     const title = document.getElementById('hanjaModalTitle');
     if (!modal || !body) return;
     const active = hanjaSeed.find((h) => h.hanja === hanjaChar);
-    if (!active) return;
+    if (!active) {
+      openAnyHanja(hanjaChar);
+      return;
+    }
     state.selectedHanja = active.hanja;
     title.innerHTML = `<span class="hanja" style="font-size:22px;color:var(--gold)">${escapeHtml(active.hanja)}</span> · <span class="ko">${escapeHtml(active.reading)}</span>`;
     body.innerHTML = `
@@ -2226,7 +2254,7 @@
           <div class="card-subtle">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
               <strong class="ko" style="font-size:16px;color:var(--accent)">${escapeHtml(w.word)}</strong>
-              <span class="hanja" style="font-size:13.5px;color:var(--gold)">${escapeHtml(w.hanja)}</span>
+              <span class="hanja" style="font-size:13.5px;color:var(--gold)">${linkifyHanja(w.hanja)}</span>
             </div>
             <div style="font-size:13px;margin:4px 0">${escapeHtml(w.ru)}</div>
             <div class="ko" style="font-size:12.5px;color:var(--text-muted);font-style:italic">${escapeHtml(w.example)}</div>
@@ -2257,7 +2285,7 @@
       openHanjaModal(curated.hanja);
       return;
     }
-    title.innerHTML = `<span class="hanja" style="font-size:24px;color:var(--gold)">${escapeHtml(entry.hanja)}</span> · <span class="ko">${escapeHtml(entry.hangul || '')}</span>`;
+    title.innerHTML = `<span class="hanja" style="font-size:24px;color:var(--gold)">${entry.hanja && entry.hanja.length > 1 ? linkifyHanja(entry.hanja) : escapeHtml(entry.hanja)}</span> · <span class="ko">${escapeHtml(entry.hangul || '')}</span>`;
     const HANJA_NOTES_CACHE_KEY = 'geulspace_hanja_notes_v1';
     const readHanjaCache = () => { try { return JSON.parse(localStorage.getItem(HANJA_NOTES_CACHE_KEY) || '{}') || {}; } catch { return {}; } };
     const writeHanjaCache = (m) => { try { localStorage.setItem(HANJA_NOTES_CACHE_KEY, JSON.stringify(m)); } catch {} };
@@ -2437,7 +2465,7 @@
     if (!modal || !bodyEl || !item) return;
     const badgeText = item.kind || item.type || (item.hanja ? '사자성어' : '');
     if (titleEl) {
-      titleEl.innerHTML = `<span class="ko">${escapeHtml(item.term || '')}</span>${item.hanja ? ` <span class="hanja" style="color:var(--gold);font-size:15px">${escapeHtml(item.hanja)}</span>` : ''}`;
+      titleEl.innerHTML = `<span class="ko">${escapeHtml(item.term || '')}</span>${item.hanja ? ` <span class="hanja" style="color:var(--gold);font-size:16px">${linkifyHanja(item.hanja)}</span>` : ''}`;
     }
     const examples = item.examples || [];
     const exHtml = examples.map((ex, idx) => `
@@ -2698,16 +2726,48 @@
       }
     }
 
-    // 2. Imported IndexedDB search with page-based pagination (up to 180 results)
+    // 2. Imported IndexedDB search + Word search across all TOPIK words (with clickable Hanja)
     const dbBox = document.getElementById('hanjaDbResultsBox');
     if (dbBox && window.GeulDictDB) {
       if (q.length >= 1) {
         if (queryChanged || !state.hanjaDbHits.length) {
           const seq = ++hanjaSearchSeq;
-          window.GeulDictDB.searchImported(q, 180).then((rawHits) => {
+          Promise.all([
+            window.GeulDictDB.searchImported(q, 180),
+            window.GeulDictDB.searchWords ? window.GeulDictDB.searchWords(q, 24) : Promise.resolve([])
+          ]).then(([rawHits, wordHits]) => {
             if (seq !== hanjaSearchSeq) return;
             state.hanjaDbHits = rawHits;
             renderHanjaDbPage();
+            let wBox = document.getElementById('hanjaWordHitsBox');
+            if (wordHits && wordHits.length) {
+              if (!wBox) {
+                wBox = document.createElement('div');
+                wBox.id = 'hanjaWordHitsBox';
+                wBox.className = 'card mt-12';
+                dbBox.parentNode?.insertBefore(wBox, dbBox);
+              }
+              wBox.style.display = 'block';
+              wBox.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+                  <strong style="font-size:14.5px">Слова с 한자 (${wordHits.length})</strong>
+                  <span style="font-size:11.5px;color:var(--text-muted)">Нажмите на любой иероглиф</span>
+                </div>
+                <div class="grid-2" style="gap:8px">
+                  ${wordHits.map((w) => `
+                    <div class="hanja-word-hit">
+                      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap">
+                        <strong class="ko" style="font-size:15px;color:var(--accent)">${escapeHtml(w.word)}</strong>
+                        ${w.hanja ? `<span class="hanja" style="font-size:14px;color:var(--gold)">${linkifyHanja(w.hanja)}</span>` : ''}
+                      </div>
+                      <div style="font-size:12.5px;color:var(--text-muted)">${escapeHtml(w.ru || w.en || '')}</div>
+                    </div>`).join('')}
+                </div>
+              `;
+            } else if (wBox) {
+              wBox.style.display = 'none';
+              wBox.innerHTML = '';
+            }
           });
         } else {
           renderHanjaDbPage();
@@ -2715,6 +2775,8 @@
       } else {
         state.hanjaDbHits = [];
         dbBox.innerHTML = '';
+        const wBox = document.getElementById('hanjaWordHitsBox');
+        if (wBox) { wBox.style.display = 'none'; wBox.innerHTML = ''; }
       }
     }
 
@@ -4536,6 +4598,12 @@
     if (dictEntryModal) dictEntryModal.addEventListener('click', (e) => { if (e.target.id === 'dictEntryModal') dictEntryModal.classList.remove('open'); });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && dictEntryModal?.classList.contains('open')) dictEntryModal.classList.remove('open');
+    });
+    document.addEventListener('click', (e) => {
+      const chEl = e.target?.closest?.('[data-hchar]');
+      if (!chEl) return;
+      e.stopPropagation();
+      openAnyHanja(chEl.dataset.hchar);
     });
     document.getElementById('hanjaSearch').addEventListener('input', () => {
       clearTimeout(hanjaDebounce);
