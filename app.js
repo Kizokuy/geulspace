@@ -2043,13 +2043,22 @@
           <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px">${escapeHtml(g.exampleRu)}</div>
         </div>
         <div class="grammar-card-foot">
-          <span style="color:var(--text-muted);font-weight:500">${(g.examples || []).length || 1} прим. · ${(g.nuances || []).length} нюанс. · схема</span>
+          <button class="known-dot-btn${kn ? ' active' : ''}" type="button" data-quick-known-g="${escapeHtml(g.id)}" title="${kn ? 'Убрать «Знаю»' : 'Отметить «Знаю»'}" aria-label="${kn ? 'Убрать «Знаю»' : 'Отметить «Знаю»'}">${ico('check', 'ico-sm')}</button>
+          <span style="color:var(--text-muted);font-weight:500;margin-right:auto;margin-left:6px">${(g.examples || []).length || 1} прим. · схема</span>
           <span>Открыть разбор →</span>
         </div>
       </div>
     `;
     }).join('') || `<div class="card-subtle">Ничего не найдено по запросу «${escapeHtml(q)}».</div>`;
 
+    grid.querySelectorAll('[data-quick-known-g]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const now = toggleKnownItem('g', btn.dataset.quickKnownG);
+        renderGrammar();
+        showToast(now ? 'Отмечено как «Знаю»' : 'Возвращено в изучение');
+      });
+    });
     grid.querySelectorAll('[data-open-grammar]').forEach((card) => {
       card.addEventListener('click', () => openGrammarDetail(card.dataset.openGrammar));
     });
@@ -2553,24 +2562,36 @@
       const badgeText = item.kind || item.type || (item.hanja ? '사자성어' : '');
       const kn = isKnownItem('d', item.id);
       return `
-        <button class="card dict-mini-card${kn ? ' is-known' : ''}" type="button" data-dict-idx="${start + idx}">
+        <div class="card dict-mini-card${kn ? ' is-known' : ''}" role="button" tabindex="0" data-dict-idx="${start + idx}">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;width:100%">
             <strong class="ko" style="font-size:16.5px;color:var(--accent);line-height:1.25">${escapeHtml(item.term || '')}</strong>
-            <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
-              ${kn ? `<span class="known-chip" title="Знаю">${ico('check', 'ico-sm')}</span>` : ''}
-              ${badgeText ? `<span class="badge badge-gold" style="font-size:10.5px;padding:2px 6px">${escapeHtml(badgeText)}</span>` : ''}
-            </div>
+            ${badgeText ? `<span class="badge badge-gold" style="font-size:10.5px;padding:2px 6px;flex-shrink:0">${escapeHtml(badgeText)}</span>` : ''}
           </div>
           ${item.hanja ? `<div class="hanja" style="font-size:13px;color:var(--gold);line-height:1.2">${escapeHtml(item.hanja)}</div>` : ''}
           <div class="dict-mini-ru">${escapeHtml(item.ru || '')}</div>
-          <div class="dict-mini-foot" style="justify-content:flex-end">
+          <div class="dict-mini-foot">
+            <button class="known-dot-btn${kn ? ' active' : ''}" type="button" data-quick-known-d="${escapeHtml(item.id)}" title="${kn ? 'Убрать «Знаю»' : 'Отметить «Знаю»'}" aria-label="${kn ? 'Убрать «Знаю»' : 'Отметить «Знаю»'}">${ico('check', 'ico-sm')}</button>
             <span>Открыть →</span>
           </div>
-        </button>
+        </div>
       `;
     }).join('');
-    grid.querySelectorAll('[data-dict-idx]').forEach((btn) => {
-      btn.addEventListener('click', () => openDictEntryModal(list[Number(btn.dataset.dictIdx)]));
+    grid.querySelectorAll('[data-quick-known-d]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const now = toggleKnownItem('d', btn.dataset.quickKnownD);
+        renderExtraDict();
+        showToast(now ? 'Отмечено как «Знаю»' : 'Возвращено в изучение');
+      });
+    });
+    grid.querySelectorAll('[data-dict-idx]').forEach((card) => {
+      card.addEventListener('click', () => openDictEntryModal(list[Number(card.dataset.dictIdx)]));
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openDictEntryModal(list[Number(card.dataset.dictIdx)]);
+        }
+      });
     });
     renderPagination('dictExtraPager', extraDictPage, totalPages, (pg) => {
       extraDictPage = pg;
