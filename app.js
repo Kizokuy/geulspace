@@ -664,16 +664,50 @@
     }
   }
 
-  let dailySeedOffset = 0;
-  function renderDailySpotlight() {
+  const DAILY_SPOTLIGHT_KEY = 'geulspace_daily_spotlight_v1';
+  function dailyMixHash(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+  function getTodayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function getOrCreateDailySpotlight(forceShuffle = false) {
+    const dayKey = getTodayKey();
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(DAILY_SPOTLIGHT_KEY) || 'null'); } catch {}
+    const gLen = grammarList.length;
+    const hLen = hanjaSeed.length;
+    const valid = saved
+      && saved.dayKey === dayKey
+      && Number.isInteger(saved.gIdx) && saved.gIdx >= 0 && saved.gIdx < gLen
+      && Number.isInteger(saved.hIdx) && saved.hIdx >= 0 && saved.hIdx < hLen;
+    if (valid && !forceShuffle) return saved;
+    let gIdx, hIdx;
+    if (forceShuffle && valid) {
+      gIdx = gLen > 1 ? Math.floor(Math.random() * (gLen - 1)) : 0;
+      if (gLen > 1 && gIdx >= saved.gIdx) gIdx++;
+      hIdx = hLen > 1 ? Math.floor(Math.random() * (hLen - 1)) : 0;
+      if (hLen > 1 && hIdx >= saved.hIdx) hIdx++;
+    } else {
+      gIdx = gLen ? dailyMixHash(`g:${dayKey}:geulspace`) % gLen : 0;
+      hIdx = hLen ? dailyMixHash(`h:${dayKey}:hanja`) % hLen : 0;
+    }
+    const next = { dayKey, gIdx, hIdx };
+    try { localStorage.setItem(DAILY_SPOTLIGHT_KEY, JSON.stringify(next)); } catch {}
+    return next;
+  }
+  function renderDailySpotlight(forceShuffle = false) {
     const body = document.getElementById('homeDailyBody');
     if (!body) return;
-    const d = new Date();
-    const daySeed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-    const gIdx = grammarList.length ? (daySeed + dailySeedOffset * 7) % grammarList.length : 0;
-    const hIdx = hanjaSeed.length ? (daySeed + dailySeedOffset * 11) % hanjaSeed.length : 0;
-    const g = grammarList[gIdx];
-    const h = hanjaSeed[hIdx];
+    const pick = getOrCreateDailySpotlight(forceShuffle);
+    const g = grammarList[pick.gIdx];
+    const h = hanjaSeed[pick.hIdx];
     if (!g && !h) return;
     const hWord = h?.words?.[0];
 
@@ -2289,6 +2323,8 @@
     }
   };
   let activeExtraDict = null;
+  let extraDictPage = 1;
+  const EXTRA_DICT_PAGE_SIZE = 12;
 
   function showDictHub() {
     const hub = document.getElementById('dictHubWrap');
@@ -2302,15 +2338,94 @@
 
   async function loadExtraDicts() {
     if (window._geulDicts) return window._geulDicts;
-    const res = await fetch('./data/dictionaries.json?v=0.50.0');
+    const res = await fetch('./data/dictionaries.json?v=0.51.0');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     window._geulDicts = data;
     return data;
   }
 
+  function openDictEntryModal(item) {
+    const modal = document.getElementById('dictEntryModal');
+    const titleEl = document.getElementById('dictEntryModalTitle');
+    const bodyEl = document.getElementById('dictEntryModalBody');
+    if (!modal || !bodyEl || !item) return;
+    const badgeText = item.kind || item.type || (item.hanja ? '사자성어' : '');
+    if (titleEl) {
+      titleEl.innerHTML = `<span class="ko">${escapeHtml(item.term || '')}</span>${item.hanja ? ` <span class="hanja" style="color:var(--gold);font-size:15px">${escapeHtml(item.hanja)}</span>` : ''}`;
+    }
+    const examples = item.examples || [];
+    const exHtml = examples.map((ex, idx) => `
+      <div class="dict-ex-item">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+          <div class="ko" style="font-weight:600;line-height:1.55">${idx + 1}. ${escapeHtml(ex.ko || '')}</div>
+          <button class="tts-btn" type="button" data-dict-tts="${escapeHtml(ex.ko || '')}" title="Озвучить пример" aria-label="Озвучить пример">${ico('volume', 'ico-sm')}</button>
+        </div>
+        <div class="dict-tr-wrap">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <button class="dict-tr-toggle" type="button" data-dict-tr-btn="${idx}">Показать перевод</button>
+            ${ex.tag ? `<span class="badge badge-muted">${escapeHtml(ex.tag)}</span>` : ''}
+          </div>
+          <div class="dict-tr-text" data-dict-tr-box="${idx}" style="display:none">${escapeHtml(ex.ru || '')}</div>
+        </div>
+      </div>
+    `).join('');
+
+    bodyEl.innerHTML = `
+      <div class="dict-entry-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <div style="font-size:15px;font-weight:700">${escapeHtml(item.ru || '')}</div>
+          ${badgeText ? `<span class="badge badge-gold">${escapeHtml(badgeText)}</span>` : ''}
+        </div>
+        ${item.literal ? `<div style="font-size:12.5px;color:var(--text-muted)">Дословно: ${escapeHtml(item.literal)}</div>` : ''}
+        ${item.defKo ? `<div class="dict-def-ko ko">${escapeHtml(item.defKo)}</div>` : ''}
+        ${examples.length ? `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap">
+            <span style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted)">Примеры (${examples.length})</span>
+            <button class="dict-tr-toggle" type="button" id="dictToggleAllTr">Показать все переводы</button>
+          </div>
+          <div class="dict-ex-list">${exHtml}</div>
+        ` : ''}
+      </div>
+    `;
+
+    bodyEl.querySelectorAll('[data-dict-tts]').forEach((btn) => {
+      btn.addEventListener('click', () => speakKorean(btn.dataset.dictTts, btn));
+    });
+    const syncAllLabel = () => {
+      const allBtn = bodyEl.querySelector('#dictToggleAllTr');
+      if (!allBtn) return;
+      const boxes = [...bodyEl.querySelectorAll('[data-dict-tr-box]')];
+      const allOpen = boxes.length > 0 && boxes.every((b) => b.style.display !== 'none');
+      allBtn.textContent = allOpen ? 'Скрыть все переводы' : 'Показать все переводы';
+    };
+    bodyEl.querySelectorAll('[data-dict-tr-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const box = bodyEl.querySelector(`[data-dict-tr-box="${btn.dataset.dictTrBtn}"]`);
+        if (!box) return;
+        const hidden = box.style.display === 'none';
+        box.style.display = hidden ? 'block' : 'none';
+        btn.textContent = hidden ? 'Скрыть перевод' : 'Показать перевод';
+        syncAllLabel();
+      });
+    });
+    bodyEl.querySelector('#dictToggleAllTr')?.addEventListener('click', () => {
+      const boxes = [...bodyEl.querySelectorAll('[data-dict-tr-box]')];
+      const openAll = boxes.some((b) => b.style.display === 'none');
+      boxes.forEach((b) => {
+        b.style.display = openAll ? 'block' : 'none';
+        const tBtn = bodyEl.querySelector(`[data-dict-tr-btn="${b.dataset.dictTrBox}"]`);
+        if (tBtn) tBtn.textContent = openAll ? 'Скрыть перевод' : 'Показать перевод';
+      });
+      syncAllLabel();
+    });
+
+    modal.classList.add('open');
+  }
+
   function renderExtraDict() {
     const grid = document.getElementById('dictExtraGrid');
+    const pager = document.getElementById('dictExtraPager');
     if (!grid || !activeExtraDict) return;
     const all = (window._geulDicts && Array.isArray(window._geulDicts[activeExtraDict]))
       ? window._geulDicts[activeExtraDict]
@@ -2325,40 +2440,39 @@
     });
     if (!list.length) {
       grid.innerHTML = `<div class="card" style="grid-column:1/-1;color:var(--text-muted);font-size:13.5px">По запросу «${escapeHtml(q)}» ничего не найдено.</div>`;
+      if (pager) pager.innerHTML = '';
       return;
     }
-    grid.innerHTML = list.map((item) => {
+    const totalPages = Math.max(1, Math.ceil(list.length / EXTRA_DICT_PAGE_SIZE));
+    if (extraDictPage > totalPages) extraDictPage = totalPages;
+    const start = (extraDictPage - 1) * EXTRA_DICT_PAGE_SIZE;
+    const pageItems = list.slice(start, start + EXTRA_DICT_PAGE_SIZE);
+
+    grid.innerHTML = pageItems.map((item, idx) => {
       const badgeText = item.kind || item.type || (item.hanja ? '사자성어' : '');
-      const exHtml = (item.examples || []).map((ex) => `
-        <div class="dict-ex-item">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-            <div class="ko" style="font-weight:600;line-height:1.5">${escapeHtml(ex.ko || '')}</div>
-            <button class="tts-btn" type="button" data-dict-tts="${escapeHtml(ex.ko || '')}" title="Озвучить пример" aria-label="Озвучить пример">${ico('volume', 'ico-sm')}</button>
-          </div>
-          <div style="color:var(--text-muted);font-size:12px;margin-top:3px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-            <span>${escapeHtml(ex.ru || '')}</span>
-            ${ex.tag ? `<span class="badge badge-muted">${escapeHtml(ex.tag)}</span>` : ''}
-          </div>
-        </div>
-      `).join('');
+      const exCount = (item.examples || []).length;
       return `
-        <article class="card dict-entry-card">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
-            <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
-              <strong class="ko" style="font-size:19px;color:var(--accent)">${escapeHtml(item.term || '')}</strong>
-              ${item.hanja ? `<span class="hanja" style="font-size:15px;color:var(--gold)">${escapeHtml(item.hanja)}</span>` : ''}
-            </div>
-            ${badgeText ? `<span class="badge badge-gold">${escapeHtml(badgeText)}</span>` : ''}
+        <button class="card dict-mini-card" type="button" data-dict-idx="${start + idx}">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;width:100%">
+            <strong class="ko" style="font-size:16.5px;color:var(--accent);line-height:1.25">${escapeHtml(item.term || '')}</strong>
+            ${badgeText ? `<span class="badge badge-gold" style="font-size:10.5px;padding:2px 6px;flex-shrink:0">${escapeHtml(badgeText)}</span>` : ''}
           </div>
-          ${item.literal ? `<div style="font-size:12px;color:var(--text-muted)">Дословно: ${escapeHtml(item.literal)}</div>` : ''}
-          <div style="font-size:14px;font-weight:600">${escapeHtml(item.ru || '')}</div>
-          ${item.defKo ? `<div class="dict-def-ko ko">${escapeHtml(item.defKo)}</div>` : ''}
-          <div class="dict-ex-list">${exHtml}</div>
-        </article>
+          ${item.hanja ? `<div class="hanja" style="font-size:13px;color:var(--gold);line-height:1.2">${escapeHtml(item.hanja)}</div>` : ''}
+          <div class="dict-mini-ru">${escapeHtml(item.ru || '')}</div>
+          <div class="dict-mini-foot">
+            <span>${exCount} прим.</span>
+            <span>Открыть →</span>
+          </div>
+        </button>
       `;
     }).join('');
-    grid.querySelectorAll('[data-dict-tts]').forEach((btn) => {
-      btn.addEventListener('click', () => speakKorean(btn.dataset.dictTts, btn));
+    grid.querySelectorAll('[data-dict-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => openDictEntryModal(list[Number(btn.dataset.dictIdx)]));
+    });
+    renderPagination('dictExtraPager', extraDictPage, totalPages, (pg) => {
+      extraDictPage = pg;
+      renderExtraDict();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 
@@ -2379,6 +2493,7 @@
     const meta = EXTRA_DICT_META[key];
     if (!meta) return;
     activeExtraDict = key;
+    extraDictPage = 1;
     if (hPanel) hPanel.style.display = 'none';
     if (ePanel) ePanel.style.display = 'block';
     const eyebrow = document.getElementById('dictExtraEyebrow');
@@ -2386,11 +2501,13 @@
     const sub = document.getElementById('dictExtraSub');
     const searchEl = document.getElementById('dictExtraSearch');
     const grid = document.getElementById('dictExtraGrid');
+    const pager = document.getElementById('dictExtraPager');
     if (eyebrow) eyebrow.textContent = meta.eyebrow;
     if (title) title.textContent = meta.title;
     if (sub) sub.textContent = meta.sub;
     if (searchEl) searchEl.value = '';
     if (grid) grid.innerHTML = '<div class="card" style="grid-column:1/-1;color:var(--text-muted);font-size:13.5px">Загружаю словарь…</div>';
+    if (pager) pager.innerHTML = '';
     window.scrollTo({ top: 0, behavior: 'smooth' });
     try {
       await loadExtraDicts();
@@ -2766,8 +2883,7 @@
       speakKorean(ko, e.currentTarget);
     });
     document.getElementById('shuffleDailyBtn')?.addEventListener('click', () => {
-      dailySeedOffset++;
-      renderDailySpotlight();
+      renderDailySpotlight(true);
     });
 
     document.getElementById('themeToggle').addEventListener('click', toggleTheme);
@@ -4189,7 +4305,17 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
-    document.getElementById('dictExtraSearch')?.addEventListener('input', () => renderExtraDict());
+    document.getElementById('dictExtraSearch')?.addEventListener('input', () => {
+      extraDictPage = 1;
+      renderExtraDict();
+    });
+    const dictEntryModal = document.getElementById('dictEntryModal');
+    const closeDictEntryBtn = document.getElementById('closeDictEntryModal');
+    if (closeDictEntryBtn) closeDictEntryBtn.addEventListener('click', () => dictEntryModal?.classList.remove('open'));
+    if (dictEntryModal) dictEntryModal.addEventListener('click', (e) => { if (e.target.id === 'dictEntryModal') dictEntryModal.classList.remove('open'); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && dictEntryModal?.classList.contains('open')) dictEntryModal.classList.remove('open');
+    });
     document.getElementById('hanjaSearch').addEventListener('input', () => {
       clearTimeout(hanjaDebounce);
       hanjaDebounce = setTimeout(renderHanja, 120);
