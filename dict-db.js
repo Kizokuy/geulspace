@@ -367,10 +367,78 @@ window.GeulDictDB = (function () {
     return allRows;
   }
 
+  async function lookupByHanja(hanjaChar) {
+    const ch = String(hanjaChar || '').trim();
+    if (!ch) return null;
+    try {
+      const db = await openDB();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(STORE, 'readonly');
+        const idx = tx.objectStore(STORE).index('hanja');
+        const req = idx.openCursor(IDBKeyRange.only(ch));
+        req.onsuccess = (e) => {
+          const cursor = e.target.result;
+          resolve(cursor ? cursor.value : null);
+        };
+        req.onerror = () => resolve(null);
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  let wordIndexCache = null;
+  async function searchWords(query, limit = 30) {
+    const rawQ = String(query || '').trim();
+    if (!rawQ) return [];
+    const q = rawQ.toLowerCase();
+    if (!metaCache) await getCharMeta('中');
+    if (!wordIndexCache) {
+      const seen = new Set();
+      const list = [];
+      const addWord = (word, hanja, ru, en, src) => {
+        if (!word) return;
+        const key = `${word}|${hanja || ''}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        list.push({
+          word: String(word).trim(),
+          hanja: String(hanja || '').trim(),
+          ru: String(ru || '').trim(),
+          en: String(en || '').trim(),
+          src: src || '',
+          _hay: `${word} ${hanja || ''} ${ru || ''} ${en || ''}`.toLowerCase()
+        });
+      };
+      getCuratedRoots().forEach((r) => {
+        (r.words || []).forEach((w) => addWord(w.word || w.ko, w.hanja, w.ru, '', 'core'));
+      });
+      if (metaCache && typeof metaCache === 'object') {
+        Object.entries(metaCache).forEach(([ch, arr]) => {
+          const words = Array.isArray(arr) && Array.isArray(arr[3]) ? arr[3] : [];
+          words.forEach((w) => {
+            if (Array.isArray(w)) addWord(w[0], w[1], w[2] || '', w[3] || '', ch);
+          });
+        });
+      }
+      wordIndexCache = list;
+    }
+    const hits = [];
+    for (const item of wordIndexCache) {
+      if (item._hay.includes(q)) {
+        hits.push(item);
+        if (hits.length >= limit) break;
+      }
+    }
+    return hits;
+  }
+
   return {
     getCuratedRoots,
     decomposeWord,
     lookupSyllableInDB,
+    lookupByHanja,
+    searchWords,
     ensureBundledLoaded,
     browseCatalog,
     getEtymology,
