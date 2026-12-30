@@ -2454,6 +2454,45 @@ body.no-ambient-anim .ink-glyph { display: none; }
   padding: 3px 6px;
   cursor: pointer;
 }
+.known-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.known-toggle-btn:hover {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.known-toggle-btn.active {
+  background: rgba(46, 125, 86, 0.14);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.is-known {
+  border-color: rgba(46, 125, 86, 0.36) !important;
+}
+.known-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(46, 125, 86, 0.14);
+  color: var(--ok);
+}
 .ink-glyph {
   position: fixed;
   z-index: 0;
