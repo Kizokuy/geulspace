@@ -5,7 +5,7 @@ window.GeulDictDB = (function () {
   const DB_VERSION = 1;
   const STORE = 'entries';
   const BUNDLED_FLAG = 'geulspace_dict_bundled_ver';
-  const BUNDLED_VER = '0.48.2';
+  const BUNDLED_VER = '0.62.2';
   let dbPromise = null;
   let bundledPromise = null;
 
@@ -417,7 +417,7 @@ window.GeulDictDB = (function () {
         Object.entries(metaCache).forEach(([ch, arr]) => {
           const words = Array.isArray(arr) && Array.isArray(arr[3]) ? arr[3] : [];
           words.forEach((w) => {
-            if (Array.isArray(w)) addWord(w[0], w[1], w[2] || '', w[3] || '', ch);
+            if (Array.isArray(w)) addWord(w[0], String(w[1] || '').replace(/-+$/, ''), w[5] || '', w[4] || '', ch);
           });
         });
       }
