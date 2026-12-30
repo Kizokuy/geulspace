@@ -285,6 +285,12 @@
         updatedAt: '2026-12-30',
         selectors: ['#openAuthModal'],
         dismissViews: ['profile']
+      },
+      {
+        key: 'dictionaries-50',
+        updatedAt: '2026-12-30',
+        selectors: ['.nav-btn[data-view="hanja"]', '.tab-btn[data-view="hanja"]', '[data-open-dict="idioms"]', '[data-open-dict="sajaseong"]', '[data-open-dict="mimetics"]'],
+        dismissViews: []
       }
     ]
   };
@@ -420,8 +426,7 @@
       renderReadingList();
     }
     if (viewName === 'hanja') {
-      ensureServerDict();
-      renderHanja();
+      showDictHub();
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
     renderFooterQuote(false);
@@ -1159,6 +1164,7 @@
         state.selectedHanja = btn.dataset.openHanja;
         document.getElementById('hanjaSearch').value = '';
         setView('hanja');
+        openDictSection('hanja');
         openHanjaModal(btn.dataset.openHanja);
       });
     });
@@ -2262,6 +2268,136 @@
       state.hanjaDbPage = pg;
       renderHanjaDbPage();
     });
+  }
+
+  // Unified Dictionary hub (한자 · 관용어/속담 · 사자성어 · 의성어/의태어)
+  const EXTRA_DICT_META = {
+    idioms: {
+      eyebrow: 'Словарь · 관용어 · 속담',
+      title: 'Идиомы и пословицы',
+      sub: '15 устойчивых выражений и пословиц с корейским толкованием, русским смыслом и 3 примерами с озвучкой.'
+    },
+    sajaseong: {
+      eyebrow: 'Словарь · 사자성어',
+      title: 'Иероглифические идиомы',
+      sub: '15 четырёхсложных выражений с 한자, дословным смыслом, толкованием на корейском и 3 примерами.'
+    },
+    mimetics: {
+      eyebrow: 'Словарь · 의성어 · 의태어',
+      title: 'Звукоподражания и образы',
+      sub: '20 живых 의성어 · 의태어 с корейским толкованием, переводом и 3 примерами с озвучкой.'
+    }
+  };
+  let activeExtraDict = null;
+
+  function showDictHub() {
+    const hub = document.getElementById('dictHubWrap');
+    const hPanel = document.getElementById('dictHanjaPanel');
+    const ePanel = document.getElementById('dictExtraPanel');
+    if (hub) hub.style.display = 'block';
+    if (hPanel) hPanel.style.display = 'none';
+    if (ePanel) ePanel.style.display = 'none';
+    activeExtraDict = null;
+  }
+
+  async function loadExtraDicts() {
+    if (window._geulDicts) return window._geulDicts;
+    const res = await fetch('./data/dictionaries.json?v=0.50.0');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    window._geulDicts = data;
+    return data;
+  }
+
+  function renderExtraDict() {
+    const grid = document.getElementById('dictExtraGrid');
+    if (!grid || !activeExtraDict) return;
+    const all = (window._geulDicts && Array.isArray(window._geulDicts[activeExtraDict]))
+      ? window._geulDicts[activeExtraDict]
+      : [];
+    const q = (document.getElementById('dictExtraSearch')?.value || '').trim().toLowerCase();
+    const list = !q ? all : all.filter((item) => {
+      const hay = [
+        item.term, item.hanja, item.literal, item.kind, item.type, item.ru, item.defKo,
+        ...(item.examples || []).flatMap((ex) => [ex.ko, ex.ru, ex.tag])
+      ].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+    if (!list.length) {
+      grid.innerHTML = `<div class="card" style="grid-column:1/-1;color:var(--text-muted);font-size:13.5px">По запросу «${escapeHtml(q)}» ничего не найдено.</div>`;
+      return;
+    }
+    grid.innerHTML = list.map((item) => {
+      const badgeText = item.kind || item.type || (item.hanja ? '사자성어' : '');
+      const exHtml = (item.examples || []).map((ex) => `
+        <div class="dict-ex-item">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+            <div class="ko" style="font-weight:600;line-height:1.5">${escapeHtml(ex.ko || '')}</div>
+            <button class="tts-btn" type="button" data-dict-tts="${escapeHtml(ex.ko || '')}" title="Озвучить пример" aria-label="Озвучить пример">${ico('volume', 'ico-sm')}</button>
+          </div>
+          <div style="color:var(--text-muted);font-size:12px;margin-top:3px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+            <span>${escapeHtml(ex.ru || '')}</span>
+            ${ex.tag ? `<span class="badge badge-muted">${escapeHtml(ex.tag)}</span>` : ''}
+          </div>
+        </div>
+      `).join('');
+      return `
+        <article class="card dict-entry-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+            <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
+              <strong class="ko" style="font-size:19px;color:var(--accent)">${escapeHtml(item.term || '')}</strong>
+              ${item.hanja ? `<span class="hanja" style="font-size:15px;color:var(--gold)">${escapeHtml(item.hanja)}</span>` : ''}
+            </div>
+            ${badgeText ? `<span class="badge badge-gold">${escapeHtml(badgeText)}</span>` : ''}
+          </div>
+          ${item.literal ? `<div style="font-size:12px;color:var(--text-muted)">Дословно: ${escapeHtml(item.literal)}</div>` : ''}
+          <div style="font-size:14px;font-weight:600">${escapeHtml(item.ru || '')}</div>
+          ${item.defKo ? `<div class="dict-def-ko ko">${escapeHtml(item.defKo)}</div>` : ''}
+          <div class="dict-ex-list">${exHtml}</div>
+        </article>
+      `;
+    }).join('');
+    grid.querySelectorAll('[data-dict-tts]').forEach((btn) => {
+      btn.addEventListener('click', () => speakKorean(btn.dataset.dictTts, btn));
+    });
+  }
+
+  async function openDictSection(key) {
+    const hub = document.getElementById('dictHubWrap');
+    const hPanel = document.getElementById('dictHanjaPanel');
+    const ePanel = document.getElementById('dictExtraPanel');
+    if (hub) hub.style.display = 'none';
+    if (key === 'hanja') {
+      activeExtraDict = null;
+      if (ePanel) ePanel.style.display = 'none';
+      if (hPanel) hPanel.style.display = 'block';
+      ensureServerDict();
+      renderHanja();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const meta = EXTRA_DICT_META[key];
+    if (!meta) return;
+    activeExtraDict = key;
+    if (hPanel) hPanel.style.display = 'none';
+    if (ePanel) ePanel.style.display = 'block';
+    const eyebrow = document.getElementById('dictExtraEyebrow');
+    const title = document.getElementById('dictExtraTitle');
+    const sub = document.getElementById('dictExtraSub');
+    const searchEl = document.getElementById('dictExtraSearch');
+    const grid = document.getElementById('dictExtraGrid');
+    if (eyebrow) eyebrow.textContent = meta.eyebrow;
+    if (title) title.textContent = meta.title;
+    if (sub) sub.textContent = meta.sub;
+    if (searchEl) searchEl.value = '';
+    if (grid) grid.innerHTML = '<div class="card" style="grid-column:1/-1;color:var(--text-muted);font-size:13.5px">Загружаю словарь…</div>';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    try {
+      await loadExtraDicts();
+      if (activeExtraDict === key) renderExtraDict();
+    } catch (err) {
+      if (grid) grid.innerHTML = `<div class="card" style="grid-column:1/-1;color:var(--danger);font-size:13.5px">Не удалось загрузить словарь: ${escapeHtml(err.message)}</div>`;
+    }
   }
 
   function renderHanja() {
@@ -3687,6 +3823,7 @@
         const hs = document.getElementById('hanjaSearch');
         if (hs) hs.value = raw;
         setView('hanja');
+        openDictSection('hanja');
         if (hs) hs.dispatchEvent(new Event('input'));
       });
     };
@@ -4043,6 +4180,16 @@
 
     _renderTrainerView = renderTrainerView;
     _renderProfileTrainerHistory = renderProfileTrainerHistory;
+    document.querySelectorAll('[data-open-dict]').forEach((btn) => {
+      btn.addEventListener('click', () => openDictSection(btn.dataset.openDict));
+    });
+    document.querySelectorAll('[data-dict-back]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        showDictHub();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+    document.getElementById('dictExtraSearch')?.addEventListener('input', () => renderExtraDict());
     document.getElementById('hanjaSearch').addEventListener('input', () => {
       clearTimeout(hanjaDebounce);
       hanjaDebounce = setTimeout(renderHanja, 120);
