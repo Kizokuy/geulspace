@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — Студия корейского языка & TOPIK II</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.51.0" />
-  <link rel="icon" href="./favicon-32.png?v=0.51.0" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.51.0" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.51.0" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.51.0" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.52.0" />
+  <link rel="icon" href="./favicon-32.png?v=0.52.0" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.52.0" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.52.0" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.52.0" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.51.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.52.0" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -294,7 +294,7 @@
     <section class="view" id="view-grammar">
       <div id="grammarListView">
         <div class="card hero-card">
-          <button class="btn btn-ghost btn-sm" data-goto="handbook" type="button" style="margin-bottom:8px;padding-left:0">← К правилам</button>
+          <button class="back-pill-btn" data-goto="handbook" type="button"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg><span>К правилам</span></button>
           <span class="eyebrow">TOPIK II · 문법 (380 конструкций · 9 категорий)</span>
           <h2 class="hero-title" style="font-size:26px">Грамматика для письма и чтения</h2>
           <p class="hero-sub">
@@ -420,7 +420,7 @@
 
       <div class="rules-tab-panel" id="rulesPanel-writing">
       <div class="card">
-        <button class="btn btn-ghost btn-sm" data-rules-back="1" type="button" style="margin-bottom:8px;padding-left:0">← К правилам</button>
+        <button class="back-pill-btn" data-rules-back="1" type="button"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg><span>К правилам</span></button>
         <div class="section-head">
           <h2>Структура TOPIK II 쓰기 и критерии NIIED</h2>
           <span class="badge badge-gold">Всего 100 баллов</span>
@@ -531,7 +531,7 @@
 
       <div class="rules-tab-panel" id="rulesPanel-reading">
         <div class="card">
-          <button class="btn btn-ghost btn-sm" data-rules-back="1" type="button" style="margin-bottom:8px;padding-left:0">← К правилам</button>
+          <button class="back-pill-btn" data-rules-back="1" type="button"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg><span>К правилам</span></button>
           <div class="section-head">
             <h2>Стратегии TOPIK II 읽기 (Q1–Q50)</h2>
             <span class="badge badge-accent">2교시 · 70 мин · 100 б.</span>
@@ -550,7 +550,7 @@
 
       <div class="rules-tab-panel" id="rulesPanel-listening">
         <div class="card">
-          <button class="btn btn-ghost btn-sm" data-rules-back="1" type="button" style="margin-bottom:8px;padding-left:0">← К правилам</button>
+          <button class="back-pill-btn" data-rules-back="1" type="button"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg><span>К правилам</span></button>
           <div class="section-head">
             <h2>Правила TOPIK II 듣기 (Q1–Q50)</h2>
             <span class="badge badge-muted">1교시 · Скоро</span>
@@ -583,29 +583,29 @@
 
           <button class="card topik-hub-card" data-open-dict="idioms" type="button" style="text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:8px;border-color:rgba(39,94,102,0.35)">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%">
-              <span class="badge badge-gold">15 · 45 прим.</span>
+              <span class="badge badge-gold">30 выражений</span>
               <span class="badge badge-ok">Новое</span>
             </div>
             <div class="ko" style="font-size:23px;font-weight:700;color:var(--accent)">관용어 · 속담</div>
             <div style="font-size:15px;font-weight:700">Идиомы и пословицы</div>
-            <div style="font-size:13px;color:var(--text-muted);line-height:1.45">Корейские идиомы и пословицы с корейским толкованием, русским смыслом и 3 примерами с озвучкой.</div>
+            <div style="font-size:13px;color:var(--text-muted);line-height:1.45">Корейские идиомы и пословицы с корейским толкованием, русским смыслом и примерами с озвучкой.</div>
             <div style="margin-top:auto;padding-top:6px;font-size:12.5px;color:var(--accent);font-weight:700">Открыть идиомы →</div>
           </button>
 
           <button class="card topik-hub-card" data-open-dict="sajaseong" type="button" style="text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:8px;border-color:rgba(39,94,102,0.35)">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%">
-              <span class="badge badge-gold">15 · 45 прим.</span>
+              <span class="badge badge-gold">30 идиом</span>
               <span class="badge badge-ok">Новое</span>
             </div>
             <div class="hanja" style="font-size:24px;font-weight:700;color:var(--accent)">사자성어</div>
             <div style="font-size:15px;font-weight:700">Иероглифические идиомы</div>
-            <div style="font-size:13px;color:var(--text-muted);line-height:1.45">Четырёхсложные выражения (一石二鳥, 逆地思之 и др.) с 한자, дословным смыслом, толкованием на корейском и 3 примерами.</div>
+            <div style="font-size:13px;color:var(--text-muted);line-height:1.45">Четырёхсложные выражения (一石二鳥, 逆地思之 и др.) с 한자, дословным смыслом, толкованием на корейском и примерами.</div>
             <div style="margin-top:auto;padding-top:6px;font-size:12.5px;color:var(--accent);font-weight:700">Открыть 사자성어 →</div>
           </button>
 
           <button class="card topik-hub-card" data-open-dict="mimetics" type="button" style="text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:8px;border-color:rgba(39,94,102,0.35)">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%">
-              <span class="badge badge-gold">20 · 60 прим.</span>
+              <span class="badge badge-gold">35 слов</span>
               <span class="badge badge-ok">Новое</span>
             </div>
             <div class="ko" style="font-size:23px;font-weight:700;color:var(--accent)">의성어 · 의태어</div>
@@ -618,7 +618,7 @@
 
       <div id="dictHanjaPanel" style="display:none">
         <div class="card hero-card">
-          <button class="btn btn-ghost btn-sm" data-dict-back="1" type="button" style="margin-bottom:8px;padding-left:0">← К словарям</button>
+          <button class="back-pill-btn" data-dict-back="1" type="button"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg><span>К словарям</span></button>
           <span class="eyebrow">Словарь · 한자 (9 031 иероглиф · 4 721 слово TOPIK)</span>
           <h2 class="hero-title" style="font-size:26px">Поиск и разбор слов через 한자</h2>
           <p class="hero-sub">
@@ -654,7 +654,7 @@
 
       <div id="dictExtraPanel" style="display:none">
         <div class="card hero-card">
-          <button class="btn btn-ghost btn-sm" data-dict-back="1" type="button" style="margin-bottom:8px;padding-left:0">← К словарям</button>
+          <button class="back-pill-btn" data-dict-back="1" type="button"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg><span>К словарям</span></button>
           <span class="eyebrow" id="dictExtraEyebrow">Словарь</span>
           <h2 class="section-title" id="dictExtraTitle" style="margin:6px 0 4px;font-size:24px">Словарь</h2>
           <p class="section-sub" id="dictExtraSub" style="margin:0"></p>
@@ -671,7 +671,7 @@
     <section class="view" id="view-reading">
       <div id="readingListWrap">
         <div class="card">
-          <button class="btn btn-ghost btn-sm" data-goto="topik" type="button" style="margin-bottom:8px;padding-left:0">← К разделам TOPIK</button>
+          <button class="back-pill-btn" data-goto="topik" type="button"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg><span>К разделам TOPIK</span></button>
           <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
             <div>
               <span class="eyebrow">TOPIK II 읽기 · 3–6급</span>
@@ -833,7 +833,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
             <div>
               <h3 class="card-title" style="margin:0 0 2px">Обновление приложения</h3>
-              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.51.0</span>
+              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.52.0</span>
             </div>
             <button class="btn btn-secondary btn-sm" id="checkUpdateBtn"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Проверить обновление</button>
           </div>
@@ -1069,20 +1069,20 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.51.0"></script>
-  <script src="./data/templates.js?v=0.51.0"></script>
-  <script src="./data/grammar.js?v=0.51.0"></script>
-  <script src="./data/reading.js?v=0.51.0"></script>
-  <script src="./data/hanja_preview.js?v=0.51.0"></script>
-  <script src="./data/hanja_ext.js?v=0.51.0"></script>
-  <script src="./data/quotes.js?v=0.51.0"></script>
-  <script src="./data/changelog.js?v=0.51.0"></script>
-  <script src="./dict-db.js?v=0.51.0"></script>
-  <script src="./wongoji.js?v=0.51.0"></script>
-  <script src="./ai-service.js?v=0.51.0"></script>
-  <script src="./generator.js?v=0.51.0"></script>
-  <script src="./srs.js?v=0.51.0"></script>
-  <script src="./auth-sync.js?v=0.51.0"></script>
-  <script src="./app.js?v=0.51.0"></script>
+  <script src="./data/tasks.js?v=0.52.0"></script>
+  <script src="./data/templates.js?v=0.52.0"></script>
+  <script src="./data/grammar.js?v=0.52.0"></script>
+  <script src="./data/reading.js?v=0.52.0"></script>
+  <script src="./data/hanja_preview.js?v=0.52.0"></script>
+  <script src="./data/hanja_ext.js?v=0.52.0"></script>
+  <script src="./data/quotes.js?v=0.52.0"></script>
+  <script src="./data/changelog.js?v=0.52.0"></script>
+  <script src="./dict-db.js?v=0.52.0"></script>
+  <script src="./wongoji.js?v=0.52.0"></script>
+  <script src="./ai-service.js?v=0.52.0"></script>
+  <script src="./generator.js?v=0.52.0"></script>
+  <script src="./srs.js?v=0.52.0"></script>
+  <script src="./auth-sync.js?v=0.52.0"></script>
+  <script src="./app.js?v=0.52.0"></script>
 </body>
 </html>
