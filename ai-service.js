@@ -79,25 +79,65 @@ window.GeulAI = (function () {
     if (task.type === '51' || task.type === '52') {
       const a = (answer.a || '').trim();
       const b = (answer.b || '').trim();
+      let estScore = 0;
+      const maxPoints = task.points || 10;
       if (!a || !b) {
         checks.push({ level: 'warn', text: 'Заполните оба пропуска (㉠ и ㉡), чтобы получить полный разбор.' });
       } else {
+        estScore += 3;
         checks.push({ level: 'ok', text: 'Оба пропуска заполнены. Сравните свой стиль с эталоном ниже.' });
       }
       if (task.type === '51') {
         if (/(다\.|ㄴ다|는다)/.test(a + ' ' + b)) {
           checks.push({ level: 'err', text: 'В Q51 обычно используется вежливый/официальный стиль (-습니다 / -십시오 / -을까요?), а не -다.' });
         } else {
+          estScore += 2;
           checks.push({ level: 'ok', text: 'Грубых нарушений книжного стиля в Q51 не обнаружено.' });
         }
       } else {
         if (/(요\?|요\.|습니다|ㅂ니다)/.test(a + ' ' + b)) {
           checks.push({ level: 'err', text: 'В Q52 требуется письменный нейтральный стиль (-ㄴ다/는다/이다), избегайте -아요/어요 и -습니다.' });
         } else {
+          estScore += 2;
           checks.push({ level: 'ok', text: 'Стиль окончания соответствует формату Q52 (-다).' });
         }
       }
-      return { checks, stats: { chars: text.length, paragraphs: 1, connectors: 0, styleViolations: 0 } };
+      if (/\s+[.,?!]/.test(a + ' ' + b)) {
+        checks.push({ level: 'warn', text: 'Перед знаками препинания (.,?!) в корейском письме пробел не ставится.' });
+      }
+      // Lexical overlap with model answer
+      const modelStr = typeof task.modelAnswer === 'string'
+        ? task.modelAnswer
+        : `${task.modelAnswer?.a || ''} ${task.modelAnswer?.b || ''}`;
+      const stopTok = new Set(['있다', '없다', '하다', '되다', '이다', '수', '것', '및', '등', '때', '위해', '대한']);
+      const modelToks = Array.from(new Set((modelStr.match(/[가-힣]{2,}/g) || []).filter((w) => !stopTok.has(w))));
+      const userToks = a + ' ' + b;
+      const matched = modelToks.filter((w) => userToks.includes(w.slice(0, Math.min(2, w.length))));
+      const overlapPct = modelToks.length ? Math.round((matched.length / modelToks.length) * 100) : 0;
+      if (a && b && modelToks.length) {
+        if (overlapPct >= 50) {
+          estScore += 4;
+          checks.push({ level: 'ok', text: `Совпадение по ключевым словам с эталоном: ${overlapPct}% (${matched.length} из ${modelToks.length}).` });
+        } else if (overlapPct >= 25) {
+          estScore += 2;
+          checks.push({ level: 'info', text: `Частичное совпадение с эталоном: ${overlapPct}%. Откройте блок «Эталонный ответ», чтобы сравнить формулировку.` });
+        } else {
+          estScore += 1;
+          checks.push({ level: 'warn', text: `Совпадение с ключевыми корнями эталона низкое (${overlapPct}%). Проверьте, передали ли нужный смысл и связку.` });
+        }
+      }
+      return {
+        checks,
+        stats: {
+          chars: text.length,
+          paragraphs: 1,
+          connectors: 0,
+          styleViolations: 0,
+          overlapPct,
+          estScore: Math.min(maxPoints, estScore),
+          maxPoints
+        }
+      };
     }
 
     // Q53 & Q54 checks
@@ -222,9 +262,79 @@ window.GeulAI = (function () {
       }
     }
 
+    // Punctuation spacing check (원고지 rule)
+    const badPunctSpaces = (text.match(/\s+[.,?!]/g) || []).length;
+    if (badPunctSpaces > 0) {
+      checks.push({ level: 'warn', text: `Обнаружено ${badPunctSpaces} лишн. пробел(ов) перед точкой/запятой — в 원고지 это считается ошибкой.` });
+    }
+
+    // Sentence count & run-on sentence check
+    const sentences = text.split(/[.?!]+/).map((s) => s.trim()).filter((s) => s.length >= 4);
+    const longSentences = sentences.filter((s) => s.length > 90);
+    if (sentences.length > 0) {
+      if (longSentences.length > 0) {
+        checks.push({ level: 'warn', text: `Предложений: ${sentences.length}. Найдено слишком длинных (>90 зн.): ${longSentences.length} — разбейте на более чёткие фразы.` });
+      } else {
+        checks.push({ level: 'info', text: `Предложений: ${sentences.length}, средняя длина ~${Math.round(chars / Math.max(1, sentences.length))} знаков.` });
+      }
+    }
+
+    // Q53 prompt numbers/years coverage check
+    let cueHitPct = null;
+    if (task.type === '53') {
+      const cueText = `${task.promptPlain || ''} ${(task.cues || []).map((c) => c.text || '').join(' ')}`;
+      const nums = Array.from(new Set(cueText.match(/\d{2,4}(?:년|%|만|명|억|배)?/g) || [])).slice(0, 8);
+      if (nums.length >= 2) {
+        const usedNums = nums.filter((n) => text.includes(n.replace(/[년%만명억배]/g, '')));
+        cueHitPct = Math.round((usedNums.length / nums.length) * 100);
+        if (usedNums.length >= Math.min(3, nums.length)) {
+          checks.push({ level: 'ok', text: `Цифры и годы из графика учтены: ${usedNums.slice(0, 6).join(', ')} (${cueHitPct}%).` });
+        } else {
+          checks.push({ level: 'warn', text: `В тексте мало цифр из условия (${usedNums.length} из ${nums.length}). Обязательно укажите ключевые годы и значения.` });
+        }
+      }
+    }
+
+    // Model vocabulary overlap %
+    const modelStr = typeof task.modelAnswer === 'string' ? task.modelAnswer : '';
+    const modelToks = Array.from(new Set((modelStr.match(/[가-힣]{2,}/g) || []).filter((w) => !stopWords.has(w))));
+    const matchedToks = modelToks.filter((w) => text.includes(w.slice(0, 2)));
+    const overlapPct = modelToks.length ? Math.round((matchedToks.length / modelToks.length) * 100) : 0;
+
+    // Heuristic offline rubric estimate (clearly labeled as estimate, not official AI grading)
+    const maxPoints = task.points || (task.type === '54' ? 50 : 30);
+    let scoreRatio = 0;
+    if (chars >= min && chars <= max) scoreRatio += 0.30;
+    else if (chars >= min * 0.75 && chars <= max * 1.15) scoreRatio += 0.18;
+    else if (chars >= min * 0.5) scoreRatio += 0.08;
+    if (matches.length === 0) scoreRatio += 0.22;
+    else if (matches.length <= 2) scoreRatio += 0.08;
+    scoreRatio += Math.min(0.18, usedConnectors.length * 0.035);
+    if (task.type === '54') {
+      if (paragraphs.length >= 3 && paragraphs.length <= 4) scoreRatio += 0.12;
+      else if (paragraphs.length >= 2) scoreRatio += 0.06;
+    } else {
+      scoreRatio += 0.06;
+      if (cueHitPct !== null) scoreRatio += (cueHitPct / 100) * 0.06;
+    }
+    scoreRatio += Math.min(0.12, (overlapPct / 100) * 0.18);
+    if (spokenHits.length > 0) scoreRatio -= Math.min(0.08, spokenHits.length * 0.02);
+    if (badPunctSpaces > 0) scoreRatio -= 0.04;
+    if (repeats.length > 0) scoreRatio -= Math.min(0.05, repeats.length * 0.015);
+    const estScore = Math.max(0, Math.min(maxPoints, Math.round(scoreRatio * maxPoints)));
+
     return {
       checks,
-      stats: { chars, paragraphs: paragraphs.length, connectors: usedConnectors.length, styleViolations: matches.length }
+      stats: {
+        chars,
+        paragraphs: paragraphs.length,
+        sentences: sentences.length,
+        connectors: usedConnectors.length,
+        styleViolations: matches.length,
+        overlapPct,
+        estScore,
+        maxPoints
+      }
     };
   }
 
