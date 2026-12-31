@@ -639,7 +639,7 @@ window.GEUL_GRAMMAR = [
   },
   {
     "id": "g-geon",
-    "pattern": "-기 때문에 / -는 탓에 → -는 까닭은",
+    "pattern": "-는 까닭은 (~기 때문이다)",
     "category": "cause",
     "categoryLabel": "Причина",
     "level": "4–5급",
@@ -1439,7 +1439,7 @@ window.GEUL_GRAMMAR = [
   },
   {
     "id": "g-geoniwa",
-    "pattern": "-(으)ㄹ 뿐만 아니라 → -는 한편",
+    "pattern": "-(으)ㄴ/는 한편",
     "category": "contrast",
     "categoryLabel": "Контраст",
     "level": "4–5급",
@@ -2545,7 +2545,7 @@ window.GEUL_GRAMMAR = [
   },
   {
     "id": "g-man-haedo",
-    "pattern": "-(으)ㄹ 뿐만 아니라 → -(으)면 -(으)ㄹ수록",
+    "pattern": "-(으)면 -(으)ㄹ수록",
     "category": "goal",
     "categoryLabel": "Вывод / Цель",
     "level": "3–4급",
@@ -17941,7 +17941,7 @@ window.GEUL_GRAMMAR = [
   },
   {
     "id": "g-neun-gok-deok",
-    "pattern": "-기 때문에 (разговорный vs -기에)",
+    "pattern": "-기에 (книжн. причина)",
     "category": "cause",
     "categoryLabel": "Причина / Следствие",
     "level": "4–5급",
@@ -20089,7 +20089,7 @@ window.GEUL_GRAMMAR = [
   },
   {
     "id": "g-janh-ayo-var",
-    "pattern": "-잖아요 (подтверждение) / -잖아",
+    "pattern": "-잖아요 / -잖아",
     "category": "attitude",
     "categoryLabel": "Оценка / Вывод",
     "level": "3–4급",
@@ -23092,7 +23092,7 @@ window.GEUL_GRAMMAR = [
   },
   {
     "id": "g-e-deol-g",
-    "pattern": "-기 마련이다 (непреложность) / -을 수밖에 없다",
+    "pattern": "-기 마련이다 / -(으)ㄹ 수밖에 없다",
     "category": "attitude",
     "categoryLabel": "Оценка / Вывод",
     "level": "4–5급",
@@ -23847,7 +23847,7 @@ window.GEUL_GRAMMAR = [
   },
   {
     "id": "g-e-balpy",
-    "pattern": "-에 불과하지 않다 (강조) / -에 그치지 않고",
+    "pattern": "-에 그치지 않고",
     "category": "add",
     "categoryLabel": "Усиление / Добавление",
     "level": "5–6급",
