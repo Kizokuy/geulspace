@@ -425,12 +425,19 @@ window.GeulDictDB = (function () {
     }
     const hits = [];
     for (const item of wordIndexCache) {
-      if (item._hay.includes(q)) {
-        hits.push(item);
-        if (hits.length >= limit) break;
-      }
+      if (!item._hay.includes(q)) continue;
+      const wl = item.word.toLowerCase();
+      const hl = item.hanja.toLowerCase();
+      let sc = 10;
+      if (wl === q || (hl && hl === q)) sc = 100;
+      else if (wl.startsWith(q) || (hl && hl.startsWith(q))) sc = 80;
+      else if (wl.includes(q) || (hl && hl.includes(q))) sc = 60;
+      else if (item.ru.toLowerCase().startsWith(q)) sc = 45;
+      else if (item.ru.toLowerCase().includes(q)) sc = 35;
+      hits.push({ item, sc });
     }
-    return hits;
+    hits.sort((a, b) => b.sc - a.sc);
+    return hits.slice(0, limit).map((x) => x.item);
   }
 
   return {
