@@ -1232,6 +1232,51 @@
 
     const chartHtml = task.svgChart ? `<div class="chart-wrap">${task.svgChart}</div>` : '';
 
+    let q53SheetHtml = '';
+    if (task.type === '53' && task.svgChart) {
+      const cues = task.cues || [];
+      const metaCues = cues.filter((c) => /기관|대상|출처/.test(c.label || ''));
+      const causeCues = cues.filter((c) => /원인|이유|배경/.test(c.label || ''));
+      const outlookCues = cues.filter((c) => /전망|계획|예상|결과|변화|특징/.test(c.label || ''));
+      const otherCues = cues.filter((c) => !metaCues.includes(c) && !causeCues.includes(c) && !outlookCues.includes(c));
+      const splitBullets = (txt) => String(txt || '')
+        .split(/\s*(?:,|·|;|\n|및)\s*/)
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 2);
+      const causeBullets = causeCues.flatMap((c) => splitBullets(c.text));
+      const outlookItems = outlookCues.concat(otherCues);
+      q53SheetHtml = `
+        <div class="topik-q53-sheet">
+          <div class="q53-sheet-head">
+            <span class="q53-head-tag">자료 요약 · TOPIK II 53번</span>
+            ${metaCues.length ? `<div class="q53-head-meta ko">${metaCues.map((c) => `<span><strong>${escapeHtml(c.label)}:</strong> ${escapeHtml(c.text)}</span>`).join(' · ')}</div>` : ''}
+          </div>
+          <div class="q53-sheet-grid">
+            <div class="q53-sheet-chart">${task.svgChart}</div>
+            <div class="q53-sheet-side">
+              ${causeBullets.length ? `
+                <div class="q53-info-box">
+                  <div class="q53-info-title">변화 원인</div>
+                  <ul class="q53-info-list ko">
+                    ${causeBullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}
+                  </ul>
+                </div>` : ''}
+              ${outlookItems.length ? `
+                <div class="q53-info-box muted">
+                  <div class="q53-info-title">${outlookCues.length ? '핵심 내용 · 전망' : '참고 내용'}</div>
+                  <ul class="q53-info-list ko">
+                    ${outlookItems.map((c) => `<li><strong>${escapeHtml(c.label)}:</strong> ${escapeHtml(c.text)}</li>`).join('')}
+                  </ul>
+                </div>` : ''}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    const quickConnectors = task.type === '53'
+      ? ['~에 따르면 ', '증가하는 추세를 보였다. ', '감소하는 추세를 보였다. ', '반면 ', '원인은 ~ 때문이다. ', '~을/를 들 수 있다. ', '전망된다. ']
+      : ['먼저 ', '첫째, ', '둘째, ', '반면에 ', '그러나 ', '따라서 ', '~을/를 통해 ', '~기 위해서는 ', '결론적으로 '];
+
     const editorHtml = isEssay ? `
       <div class="editor-toolbar">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1239,6 +1284,10 @@
           <button class="btn btn-ghost btn-sm" id="toggleWongojiBtn">${state.showWongoji ? 'Скрыть 원고지' : 'Показать 원고지'}</button>
         </div>
         <button class="timer-badge ${state.timerId ? 'running' : ''}" id="timerBtn">${ico('clock', 'ico-sm')} ${formatTimer(state.timerSec)}</button>
+      </div>
+      <div class="quick-connector-bar" id="quickConnectorBar" aria-label="Быстрые связки">
+        <span class="qc-label">Связки:</span>
+        ${quickConnectors.map((c) => `<button class="qc-chip ko" type="button" data-insert-conn="${escapeHtml(c)}">${escapeHtml(c.trim())}</button>`).join('')}
       </div>
       <textarea class="korean-editor ko" id="essayInput" rows="${task.type === '54' ? 11 : 6}" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="${task.type === '53' ? 'Начните описание графика в стиле -ㄴ다/는다 (без заголовка)…' : 'Напишите эссе из 4 абзацев (서론 · 본론 1 · 본론 2 · 결론) в стиле -ㄴ다/는다…'}">${escapeHtml(draft)}</textarea>
       <div id="wongojiContainer" style="${state.showWongoji ? '' : 'display:none'}"></div>
@@ -1253,6 +1302,56 @@
       </div>
     `;
 
+    const SELFCHECK_KEY = 'geulspace_selfcheck_v1';
+    const selfCheckItems = {
+      '51': [
+        'Соблюдён вежливый/официальный стиль (-습니다 / -(으)십시오 / -(으)ㄹ까요?)',
+        'Учтены смысл и логика всего объявления / письма',
+        'Проверены частицы (을/를, 이/가, 에/에서) и пробелы',
+        'Окончание согласовано со знаком в бланке (? или .)'
+      ],
+      '52': [
+        'Строго письменный нейтральный стиль (-ㄴ다/는다/이다)',
+        'Нет разговорных окончаний (-아요/어요, -습니다)',
+        'Продолжена логическая связка (причина / контраст / вывод)',
+        'Использована уместная лексика уровня 4–5급'
+      ],
+      '53': [
+        'Описаны все ключевые годы, цифры и единицы (%, 만, 명)',
+        'Указаны тренд, причина и прогноз (추세를 보였다 / 원인 / 전망)',
+        'Объём попадает в 200–300자 без заголовка',
+        'Только стиль -ㄴ다/는다/이다, нет пробелов перед точкой/запятой',
+        'Текст уложен в 1 цельный абзац'
+      ],
+      '54': [
+        'Раскрыты все 3 вопроса задания (без копирования условия)',
+        'Чёткая структура: 3–4 абзаца (서론 · 본론 1 · 본론 2 · 결론)',
+        'Объём попадает в 600–700자',
+        'Только стиль -ㄴ다/는다/이다, нет разговорной лексики (그래서/진짜)',
+        'Использованы связки уровня 5–6급 и разные примеры'
+      ]
+    }[task.type] || [];
+    let scAll = {};
+    try { scAll = JSON.parse(localStorage.getItem(SELFCHECK_KEY) || '{}') || {}; } catch {}
+    const scDone = new Set(Array.isArray(scAll[task.id]) ? scAll[task.id] : []);
+    const selfCheckHtml = selfCheckItems.length ? `
+      <details class="box">
+        <summary>Чек-лист самопроверки NIIED (<span id="selfCheckCount">${scDone.size}</span> / ${selfCheckItems.length})</summary>
+        <div class="box-body">
+          <div class="selfcheck-list">
+            ${selfCheckItems.map((txt, idx) => `
+              <label class="selfcheck-row">
+                <input type="checkbox" data-sc-idx="${idx}" ${scDone.has(idx) ? 'checked' : ''} />
+                <span>${escapeHtml(txt)}</span>
+              </label>`).join('')}
+          </div>
+          <p style="margin:8px 0 0;font-size:12px;color:var(--text-muted)">Сохраняется локально для каждого задания — удобно проверять себя без ИИ.</p>
+        </div>
+      </details>` : '';
+
+    const modelPlain = typeof task.modelAnswer === 'string'
+      ? task.modelAnswer
+      : `${task.modelAnswer.a} ${task.modelAnswer.b}`;
     const modelHtml = typeof task.modelAnswer === 'string'
       ? `<p class="prompt-ko ko" style="margin:0">${escapeHtml(task.modelAnswer)}</p>`
       : `<p class="ko" style="margin:0"><strong>㉠:</strong> ${escapeHtml(task.modelAnswer.a)}<br><strong>㉡:</strong> ${escapeHtml(task.modelAnswer.b)}</p>`;
@@ -1276,8 +1375,7 @@
 
       <div class="prompt-box">
         <div class="prompt-ko ko">${task.promptHtml || escapeHtml(task.promptPlain)}</div>
-        ${chartHtml}
-        ${cuesHtml}
+        ${q53SheetHtml || (chartHtml + cuesHtml)}
       </div>
 
       ${editorHtml}
@@ -1298,10 +1396,17 @@
         </div>
       </details>
 
+      ${selfCheckHtml}
+
       <details class="box">
         <summary>Эталонный ответ и разбор</summary>
         <div class="box-body">
+          <div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" id="speakModelBtn" type="button">${ico('volume', 'ico-sm')} Озвучить эталон</button>
+            <button class="btn btn-ghost btn-sm" id="compareModelBtn" type="button">Сравнить с моим текстом</button>
+          </div>
           ${modelHtml}
+          <div id="modelCompareBox" style="display:none;margin-top:10px"></div>
           <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:13.5px;color:var(--text-muted);white-space:pre-line">${escapeHtml(task.explanation)}</div>
         </div>
       </details>
@@ -1375,6 +1480,22 @@
 
       document.getElementById('timerBtn').addEventListener('click', toggleTimer);
 
+      wrap.querySelectorAll('[data-insert-conn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const snippet = btn.dataset.insertConn || '';
+          const s = textarea.selectionStart ?? textarea.value.length;
+          const e = textarea.selectionEnd ?? textarea.value.length;
+          const before = textarea.value.slice(0, s);
+          const after = textarea.value.slice(e);
+          const needSp = before.length > 0 && !/[\s\n]$/.test(before) && !snippet.startsWith(' ');
+          textarea.value = before + (needSp ? ' ' : '') + snippet + after;
+          const pos = (before + (needSp ? ' ' : '') + snippet).length;
+          textarea.focus();
+          textarea.setSelectionRange(pos, pos);
+          updateLive(true);
+        });
+      });
+
       const insertBtn = document.getElementById('insertModelBtn');
       if (insertBtn) {
         insertBtn.addEventListener('click', () => {
@@ -1393,6 +1514,42 @@
         });
       });
     }
+
+    wrap.querySelectorAll('[data-sc-idx]').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        const idx = Number(cb.dataset.scIdx);
+        if (cb.checked) scDone.add(idx);
+        else scDone.delete(idx);
+        scAll[task.id] = Array.from(scDone);
+        try { localStorage.setItem(SELFCHECK_KEY, JSON.stringify(scAll)); } catch {}
+        const cntEl = document.getElementById('selfCheckCount');
+        if (cntEl) cntEl.textContent = String(scDone.size);
+      });
+    });
+
+    document.getElementById('speakModelBtn')?.addEventListener('click', (e) => {
+      speakKorean(modelPlain, e.currentTarget);
+    });
+
+    document.getElementById('compareModelBtn')?.addEventListener('click', () => {
+      const box = document.getElementById('modelCompareBox');
+      if (!box) return;
+      if (box.style.display === 'block') { box.style.display = 'none'; return; }
+      const d = getDraftFor(task);
+      const userTxt = typeof d === 'string' ? d : `${d.a || ''} ${d.b || ''}`;
+      const stop = new Set(['있다', '없다', '하다', '되다', '이다', '것이다', '수있는', '대한', '통해', '위해', '따르면', '그리고', '그러나', '따라서', '때문이다', '때문에']);
+      const toks = Array.from(new Set((modelPlain.match(/[가-힣]{2,}/g) || []).filter((w) => !stop.has(w)))).slice(0, 24);
+      const used = toks.filter((w) => userTxt.includes(w.slice(0, 2)));
+      const missed = toks.filter((w) => !used.includes(w));
+      const pct = toks.length ? Math.round((used.length / toks.length) * 100) : 0;
+      box.innerHTML = `
+        <div class="card-subtle" style="padding:10px 12px">
+          <div style="font-size:12.5px;font-weight:700;margin-bottom:6px">Совпадение ключевых слов с эталоном: <span style="color:var(--accent)">${pct}%</span> (${used.length} / ${toks.length})</div>
+          ${used.length ? `<div class="model-overlap-chips">${used.map((w) => `<span class="ov-chip ok ko">${escapeHtml(w)}</span>`).join('')}</div>` : ''}
+          ${missed.length ? `<div style="font-size:11.5px;color:var(--text-muted);margin:8px 0 4px">Можно усилить словами из эталона:</div><div class="model-overlap-chips">${missed.slice(0, 14).map((w) => `<span class="ov-chip miss ko">${escapeHtml(w)}</span>`).join('')}</div>` : ''}
+        </div>`;
+      box.style.display = 'block';
+    });
 
     document.getElementById('offlineCheckBtn').addEventListener('click', () => {
       const res = window.GeulAI.analyzeOffline(task, getDraftFor(task));
@@ -1472,7 +1629,16 @@
 
     let html = '<div class="feedback-panel">';
     if (off) {
-      html += `<h3 style="margin:0 0 6px;font-size:15px">Офлайн-диагностика</h3>`;
+      const est = typeof off.stats?.estScore === 'number' && off.stats?.maxPoints
+        ? `<span class="badge badge-accent">Ориентир: ${off.stats.estScore} / ${off.stats.maxPoints}</span>`
+        : '';
+      const ov = typeof off.stats?.overlapPct === 'number' && off.stats.overlapPct > 0
+        ? `<span class="badge badge-muted">С эталоном: ${off.stats.overlapPct}%</span>`
+        : '';
+      html += `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <h3 style="margin:0;font-size:15px">Офлайн-диагностика</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${est}${ov}</div>
+      </div>`;
       html += `<div class="check-list">${off.checks.map((c) => {
         const icoHtml = c.level === 'ok' ? ico('checkCircle') : c.level === 'err' ? ico('xCircle') : c.level === 'warn' ? ico('alert') : ico('info');
         return `<div class="check-item ${c.level}">${icoHtml}<span>${escapeHtml(c.text)}</span></div>`;
