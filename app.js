@@ -1756,6 +1756,50 @@
     return nowKnown;
   }
 
+  // Shared search normalization & relevance helpers
+  function normSearchText(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/\(으\)/g, '으')
+      .replace(/[()[\]{}~·•]/g, ' ')
+      .replace(/[-_–—/]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function normCompact(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/\(.*?\)/g, '')
+      .replace(/[\s\-_–—/~·•.,!?'"()]/g, '');
+  }
+  function scoreGrammarMatch(g, q) {
+    if (!q) return 1;
+    const nq = normSearchText(q);
+    const cq = normCompact(q);
+    const pat = String(g.pattern || '').toLowerCase();
+    const npat = normSearchText(pat);
+    const cpat = normCompact(pat);
+    const mru = String(g.meaningRu || '').toLowerCase();
+    const usage = String(g.usage || '').toLowerCase();
+    const cat = String(g.categoryLabel || '').toLowerCase();
+
+    if (pat === q || (cq && cpat === cq)) return 1000;
+    if (pat.startsWith(q) || (nq && npat.startsWith(nq)) || (cq && cpat.startsWith(cq))) return 800;
+    if (pat.includes(q) || (nq && npat.includes(nq)) || (cq && cpat.includes(cq))) return 650;
+    if (mru.startsWith(q)) return 500;
+    if (mru.includes(q)) return 420;
+    if (usage.includes(q) || (nq && normSearchText(usage).includes(nq))) return 320;
+    if (cat.includes(q)) return 260;
+    if ((g.explanation || '').toLowerCase().includes(q)) return 200;
+    if ((g.examTip || '').toLowerCase().includes(q)) return 170;
+    if ((g.formula || []).some((f) => `${f.cond || ''} ${f.form || ''} ${f.ex || ''}`.toLowerCase().includes(q))) return 150;
+    if ((g.nuances || []).some((n) => `${n.label || ''} ${n.value || ''}`.toLowerCase().includes(q))) return 130;
+    if ((g.pitfalls || []).some((p) => `${p.bad || ''} ${p.good || ''} ${p.why || ''}`.toLowerCase().includes(q))) return 120;
+    if ((g.exampleKo || '').toLowerCase().includes(q) || (g.exampleRu || '').toLowerCase().includes(q)) return 100;
+    if ((g.examples || []).some((ex) => `${ex.ko || ''} ${ex.ru || ''} ${ex.tag || ''}`.toLowerCase().includes(q))) return 90;
+    return 0;
+  }
+
   // Grammar Explorer (문법) with pagination + dedicated full-screen lesson view
   function getFilteredGrammar() {
     const q = (document.getElementById('grammarSearch')?.value || '').trim().toLowerCase();
@@ -1763,37 +1807,32 @@
     const tag = document.getElementById('grammarTagFilter')?.value || 'all';
     const pos = document.getElementById('grammarPosFilter')?.value || 'all';
     const sortBy = document.getElementById('grammarSort')?.value || 'default';
-    const list = grammarList.filter((g) => {
+    const scored = [];
+    for (const g of grammarList) {
       if (state.grammarCategory === 'new') {
-        if (!NEW_GRAMMAR_SET.has(g.id)) return false;
+        if (!NEW_GRAMMAR_SET.has(g.id)) continue;
       } else if (state.grammarCategory === 'known') {
-        if (!isKnownItem('g', g.id)) return false;
+        if (!isKnownItem('g', g.id)) continue;
       } else if (state.grammarCategory === 'unseen') {
-        if (isKnownItem('g', g.id)) return false;
-      } else if (state.grammarCategory !== 'all' && g.category !== state.grammarCategory) return false;
-      if (lvl !== 'all' && g.level !== lvl) return false;
-      if (tag !== 'all' && !(g.examples || []).some((ex) => (ex.tag || '').includes(tag))) return false;
+        if (isKnownItem('g', g.id)) continue;
+      } else if (state.grammarCategory !== 'all' && g.category !== state.grammarCategory) continue;
+      if (lvl !== 'all' && g.level !== lvl) continue;
+      if (tag !== 'all' && !(g.examples || []).some((ex) => (ex.tag || '').includes(tag))) continue;
       if (pos !== 'all') {
         const u = String(g.usage || '');
         const re = new RegExp(`\\b${pos}\\b`);
-        if (!re.test(u)) return false;
+        if (!re.test(u)) continue;
       }
-      if (!q) return true;
-      const exMatch = (g.examples || []).some((ex) => ex.ko.toLowerCase().includes(q) || ex.ru.toLowerCase().includes(q));
-      const nMatch = (g.nuances || []).some((n) => n.label.toLowerCase().includes(q) || n.value.toLowerCase().includes(q));
-      return (
-        g.pattern.toLowerCase().includes(q) ||
-        g.meaningRu.toLowerCase().includes(q) ||
-        (g.explanation || '').toLowerCase().includes(q) ||
-        (g.exampleKo || '').toLowerCase().includes(q) ||
-        (g.exampleRu || '').toLowerCase().includes(q) ||
-        (g.examTip || '').toLowerCase().includes(q) ||
-        exMatch ||
-        nMatch
-      );
-    });
+      const sc = scoreGrammarMatch(g, q);
+      if (sc <= 0) continue;
+      scored.push({ g, sc });
+    }
     const lvlRank = (l) => (l === '3–4급' ? 1 : l === '4–5급' ? 2 : l === '5–6급' ? 3 : 9);
     const cleanKo = (s) => String(s || '').replace(/^[-(\s~으]+/, '');
+    if (sortBy === 'default' && q) {
+      scored.sort((a, b) => (b.sc - a.sc) || (lvlRank(a.g.level) - lvlRank(b.g.level)));
+    }
+    const list = scored.map((x) => x.g);
     if (sortBy === 'level-asc') list.sort((a, b) => lvlRank(a.level) - lvlRank(b.level));
     else if (sortBy === 'level-desc') list.sort((a, b) => lvlRank(b.level) - lvlRank(a.level));
     else if (sortBy === 'ko-asc') list.sort((a, b) => cleanKo(a.pattern).localeCompare(cleanKo(b.pattern), 'ko'));
@@ -2571,16 +2610,31 @@
       if (fk === 'known') p.textContent = `Знаю (${knTotal})`;
     });
     const q = (document.getElementById('dictExtraSearch')?.value || '').trim().toLowerCase();
-    const list = all.filter((item) => {
-      if (extraDictKnownFilter === 'known' && !isKnownItem('d', item.id)) return false;
-      if (extraDictKnownFilter === 'unseen' && isKnownItem('d', item.id)) return false;
-      if (!q) return true;
-      const hay = [
-        item.term, item.hanja, item.literal, item.kind, item.type, item.ru, item.defKo,
-        ...(item.examples || []).flatMap((ex) => [ex.ko, ex.ru, ex.tag])
-      ].filter(Boolean).join(' ').toLowerCase();
-      return hay.includes(q);
-    });
+    const cq = normCompact(q);
+    const scoredDict = [];
+    for (const item of all) {
+      if (extraDictKnownFilter === 'known' && !isKnownItem('d', item.id)) continue;
+      if (extraDictKnownFilter === 'unseen' && isKnownItem('d', item.id)) continue;
+      if (!q) { scoredDict.push({ item, sc: 1 }); continue; }
+      const term = String(item.term || '').toLowerCase();
+      const cterm = normCompact(term);
+      const hj = String(item.hanja || '').toLowerCase();
+      const ru = String(item.ru || '').toLowerCase();
+      const defKo = String(item.defKo || '').toLowerCase();
+      const lit = String(item.literal || '').toLowerCase();
+      let sc = 0;
+      if (term === q || (hj && hj === q) || (cq && cterm === cq)) sc = 1000;
+      else if (term.startsWith(q) || (cq && cterm.startsWith(cq))) sc = 800;
+      else if (term.includes(q) || (hj && hj.includes(q)) || (cq && cterm.includes(cq))) sc = 620;
+      else if (ru.startsWith(q)) sc = 480;
+      else if (ru.includes(q)) sc = 400;
+      else if (lit.includes(q) || defKo.includes(q)) sc = 260;
+      else if (String(item.kind || item.type || '').toLowerCase().includes(q)) sc = 200;
+      else if ((item.examples || []).some((ex) => `${ex.ko || ''} ${ex.ru || ''} ${ex.tag || ''}`.toLowerCase().includes(q))) sc = 100;
+      if (sc > 0) scoredDict.push({ item, sc });
+    }
+    if (q) scoredDict.sort((a, b) => b.sc - a.sc);
+    const list = scoredDict.map((x) => x.item);
     if (!list.length) {
       const msg = q ? `По запросу «${escapeHtml(q)}» ничего не найдено.` : (extraDictKnownFilter === 'known' ? 'В этом разделе пока нет отмеченных «Знаю» записей.' : 'Все записи уже отмечены как изученные!');
       grid.innerHTML = `<div class="card" style="grid-column:1/-1;color:var(--text-muted);font-size:13.5px">${msg}</div>`;
@@ -2837,11 +2891,21 @@
       return;
     }
 
-    const list = hanjaSeed.filter((h) => {
-      if (!q) return true;
-      if (h.hanja.includes(q) || h.reading.includes(q) || h.meaning.toLowerCase().includes(q)) return true;
-      return h.words.some((w) => w.word.includes(q) || w.hanja.includes(q) || w.ru.toLowerCase().includes(q));
-    });
+    const list = hanjaSeed
+      .map((h) => {
+        if (!q) return { h, sc: 1 };
+        const rd = (h.reading || '').toLowerCase();
+        const mn = (h.meaning || '').toLowerCase();
+        if (h.hanja === q || rd === q) return { h, sc: 100 };
+        if (h.hanja.includes(q) || rd.startsWith(q)) return { h, sc: 80 };
+        if (rd.includes(q) || mn.startsWith(q)) return { h, sc: 60 };
+        if (mn.includes(q)) return { h, sc: 40 };
+        if ((h.words || []).some((w) => (w.word || '').includes(q) || (w.hanja || '').includes(q) || (w.ru || '').toLowerCase().includes(q))) return { h, sc: 20 };
+        return { h, sc: 0 };
+      })
+      .filter((x) => x.sc > 0)
+      .sort((a, b) => q ? (b.sc - a.sc) : 0)
+      .map((x) => x.h);
 
     const ROOT_PER_PAGE = 12;
     const totalRootPages = Math.max(1, Math.ceil(list.length / ROOT_PER_PAGE));
@@ -4127,17 +4191,19 @@
         homeSearchRes.innerHTML = '';
         return;
       }
-      const gHits = grammarList.filter((g) =>
-        (g.pattern || '').toLowerCase().includes(q) ||
-        (g.meaningRu || '').toLowerCase().includes(q) ||
-        (g.explanation || '').toLowerCase().includes(q) ||
-        (g.exampleKo || '').toLowerCase().includes(q)
-      ).slice(0, 6);
+      const gHits = grammarList
+        .map((g) => ({ g, sc: scoreGrammarMatch(g, q) }))
+        .filter((x) => x.sc > 0)
+        .sort((a, b) => b.sc - a.sc)
+        .slice(0, 6)
+        .map((x) => x.g);
       const rHits = readingList.filter((r) =>
         (r.titleKo || '').toLowerCase().includes(q) ||
         (r.titleRu || '').toLowerCase().includes(q) ||
         (r.topic || '').toLowerCase().includes(q) ||
-        (r.text || '').toLowerCase().includes(q)
+        (r.level || '').toLowerCase().includes(q) ||
+        (r.text || '').toLowerCase().includes(q) ||
+        (r.gloss || []).some((s) => `${s.ko || ''} ${s.ru || ''}`.toLowerCase().includes(q))
       ).slice(0, 4);
       const tHits = getAllTasks().filter((t) =>
         (t.title || '').toLowerCase().includes(q) ||
@@ -4147,22 +4213,48 @@
       ).slice(0, 4);
       const hHits = hanjaSeed.filter((h) =>
         (h.hanja || '').includes(raw) ||
-        (h.hangul || '').toLowerCase().includes(q) ||
+        (h.reading || h.hangul || '').toLowerCase().includes(q) ||
         (h.meaning || '').toLowerCase().includes(q) ||
         (h.hun || '').toLowerCase().includes(q) ||
-        (h.words || []).some((w) => (w.ko || '').includes(raw) || (w.ru || '').toLowerCase().includes(q))
+        (h.words || []).some((w) => (w.word || w.ko || '').includes(raw) || (w.hanja || '').includes(raw) || (w.ru || '').toLowerCase().includes(q))
       ).slice(0, 4);
+      const dHits = [];
+      if (window._geulDicts) {
+        const cq = normCompact(q);
+        for (const [dictKey, badge] of [['idioms', '관용어'], ['sajaseong', '사자성어'], ['mimetics', '의성·의태']]) {
+          const arr = window._geulDicts[dictKey] || [];
+          for (const it of arr) {
+            const term = String(it.term || '').toLowerCase();
+            const cterm = normCompact(term);
+            const match =
+              term.includes(q) ||
+              (cq && cterm.includes(cq)) ||
+              (it.hanja || '').includes(raw) ||
+              (it.ru || '').toLowerCase().includes(q) ||
+              (it.defKo || '').toLowerCase().includes(q);
+            if (match) {
+              dHits.push({ dictKey, badge, item: it, sc: (term === q || (cq && cterm === cq)) ? 3 : (term.includes(q) || (it.hanja || '').includes(raw) ? 2 : 1) });
+            }
+          }
+        }
+        dHits.sort((a, b) => b.sc - a.sc);
+      }
 
       const rows = [];
       gHits.forEach((g) => rows.push(`<button class="home-sr-item" type="button" data-hs-g="${escapeHtml(g.id)}"><div class="home-sr-main"><span class="home-sr-title ko">${escapeHtml(g.pattern)}</span><span class="home-sr-sub">${escapeHtml(g.meaningRu)}</span></div><span class="badge badge-gold">문법</span></button>`));
+      dHits.slice(0, 4).forEach((dh, i) => rows.push(`<button class="home-sr-item" type="button" data-hs-d="${i}"><div class="home-sr-main"><span class="home-sr-title ko">${escapeHtml(dh.item.term)}${dh.item.hanja ? ` <span class="hanja" style="color:var(--gold);font-size:12px">${escapeHtml(dh.item.hanja)}</span>` : ''}</span><span class="home-sr-sub">${escapeHtml(dh.item.ru || '')}</span></div><span class="badge badge-accent">${dh.badge}</span></button>`));
       rHits.forEach((r) => rows.push(`<button class="home-sr-item" type="button" data-hs-r="${escapeHtml(r.id)}"><div class="home-sr-main"><span class="home-sr-title ko">${escapeHtml(r.titleKo)}</span><span class="home-sr-sub">${escapeHtml(r.titleRu)}</span></div><span class="badge badge-accent">읽기</span></button>`));
       tHits.forEach((t) => rows.push(`<button class="home-sr-item" type="button" data-hs-t="${escapeHtml(t.id)}"><div class="home-sr-main"><span class="home-sr-title">${escapeHtml(t.title)}</span><span class="home-sr-sub">Q${escapeHtml(t.type)} · ${escapeHtml(t.topic || '')}</span></div><span class="badge badge-muted">쓰기</span></button>`));
-      hHits.forEach((h) => rows.push(`<button class="home-sr-item" type="button" data-hs-h="${escapeHtml(h.hanja)}"><div class="home-sr-main"><span class="home-sr-title"><span class="hanja">${escapeHtml(h.hanja)}</span> · <span class="ko">${escapeHtml(h.hangul || '')}</span></span><span class="home-sr-sub">${escapeHtml(h.meaning || h.hun || '')}</span></div><span class="badge badge-ok">한자</span></button>`));
+      hHits.forEach((h) => rows.push(`<button class="home-sr-item" type="button" data-hs-h="${escapeHtml(h.hanja)}"><div class="home-sr-main"><span class="home-sr-title"><span class="hanja">${escapeHtml(h.hanja)}</span> · <span class="ko">${escapeHtml(h.reading || h.hangul || '')}</span></span><span class="home-sr-sub">${escapeHtml(h.meaning || h.hun || '')}</span></div><span class="badge badge-ok">한자</span></button>`));
       rows.push(`<button class="home-sr-item" type="button" data-hs-fullhanja="1"><div class="home-sr-main"><span class="home-sr-title">Искать «${escapeHtml(raw)}» в полной базе 한자</span><span class="home-sr-sub">9 031 знак · этимология · слова TOPIK</span></div><span class="badge badge-muted">→</span></button>`);
 
       homeSearchRes.innerHTML = rows.join('');
       homeSearchRes.style.display = 'flex';
       homeSearchRes.querySelectorAll('[data-hs-g]').forEach((b) => b.addEventListener('click', () => { setView('grammar'); openGrammarDetail(b.dataset.hsG); }));
+      homeSearchRes.querySelectorAll('[data-hs-d]').forEach((b) => b.addEventListener('click', () => {
+        const dh = dHits[Number(b.dataset.hsD)];
+        if (dh) openDictEntryModal(dh.item);
+      }));
       homeSearchRes.querySelectorAll('[data-hs-r]').forEach((b) => b.addEventListener('click', () => { setView('reading'); openReadingDetail(b.dataset.hsR); }));
       homeSearchRes.querySelectorAll('[data-hs-t]').forEach((b) => b.addEventListener('click', () => { state.activeTaskId = b.dataset.hsT; setView('practice'); }));
       homeSearchRes.querySelectorAll('[data-hs-h]').forEach((b) => b.addEventListener('click', () => { openHanjaModal(b.dataset.hsH); }));
