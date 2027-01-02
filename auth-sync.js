@@ -8,13 +8,14 @@ window.GEUL_SUPABASE_CONFIG = {
 window.GeulAuth = (function () {
   const CFG_KEY = 'geulspace_supabase_cfg_v1';
   const PENDING_INVITE_KEY = 'geulspace_pending_invite_v1';
+  const PENDING_INVITE_TTL_MS = 10 * 60 * 1000;
 
   function captureInviteFromUrl() {
     try {
       const params = new URLSearchParams(window.location.search);
       const token = (params.get('invite') || '').trim();
       if (token && token.length >= 16) {
-        localStorage.setItem(PENDING_INVITE_KEY, token);
+        localStorage.setItem(PENDING_INVITE_KEY, JSON.stringify({ token, ts: Date.now() }));
         params.delete('invite');
         const qs = params.toString();
         const cleanUrl = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
@@ -24,7 +25,24 @@ window.GeulAuth = (function () {
   }
 
   function getPendingInviteToken() {
-    try { return (localStorage.getItem(PENDING_INVITE_KEY) || '').trim(); } catch { return ''; }
+    try {
+      const raw = (localStorage.getItem(PENDING_INVITE_KEY) || '').trim();
+      if (!raw) return '';
+      if (raw.startsWith('{')) {
+        const parsed = JSON.parse(raw);
+        if (!parsed?.token || !parsed?.ts || Date.now() - Number(parsed.ts) > PENDING_INVITE_TTL_MS) {
+          localStorage.removeItem(PENDING_INVITE_KEY);
+          return '';
+        }
+        return String(parsed.token).trim();
+      }
+      // Legacy plain string without timestamp: clear so stale banners never stick
+      localStorage.removeItem(PENDING_INVITE_KEY);
+      return '';
+    } catch {
+      try { localStorage.removeItem(PENDING_INVITE_KEY); } catch {}
+      return '';
+    }
   }
 
   function clearPendingInviteToken() {
@@ -210,6 +228,7 @@ window.GeulAuth = (function () {
       return false;
     }
     whitelisted = true;
+    clearPendingInviteToken();
     try {
       const adm = await client.rpc('is_admin');
       isAdmin = Boolean(!adm.error && adm.data === true);
@@ -299,6 +318,7 @@ window.GeulAuth = (function () {
   }
 
   async function signOut() {
+    clearPendingInviteToken();
     if (!client) return;
     await client.auth.signOut();
     session = null;
