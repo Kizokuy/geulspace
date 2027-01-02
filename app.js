@@ -4960,6 +4960,89 @@
     });
     document.getElementById('closeHeadlineQuizModal')?.addEventListener('click', () => hqModal?.classList.remove('open'));
     hqModal?.addEventListener('click', (e) => { if (e.target.id === 'headlineQuizModal') hqModal.classList.remove('open'); });
+
+    // Unified instant search inside Dictionary hub (한자 + 관용어/속담 + 사자성어 + 의성어/의태어)
+    const dhInput = document.getElementById('dictHubSearch');
+    const dhClear = document.getElementById('dictHubSearchClear');
+    const dhRes = document.getElementById('dictHubSearchResults');
+    let dhSeq = 0;
+    const renderDictHubSearch = async () => {
+      if (!dhInput || !dhRes) return;
+      const raw = dhInput.value.trim();
+      const q = raw.toLowerCase();
+      if (dhClear) dhClear.style.display = raw ? '' : 'none';
+      if (!q) {
+        dhRes.style.display = 'none';
+        dhRes.innerHTML = '';
+        return;
+      }
+      const seq = ++dhSeq;
+      const data = await loadExtraDicts().catch(() => null);
+      if (seq !== dhSeq) return;
+      const cq = normCompact(q);
+      const dHits = [];
+      if (data) {
+        for (const [k, badge] of [['idioms', '관용어 · 속담'], ['sajaseong', '사자성어'], ['mimetics', '의성·의태']]) {
+          for (const it of (data[k] || [])) {
+            const term = String(it.term || '').toLowerCase();
+            const cterm = normCompact(term);
+            const hj = String(it.hanja || '').toLowerCase();
+            const ru = String(it.ru || '').toLowerCase();
+            const defKo = String(it.defKo || '').toLowerCase();
+            let sc = 0;
+            if (term === q || (hj && hj === q) || (cq && cterm === cq)) sc = 100;
+            else if (term.startsWith(q) || (cq && cterm.startsWith(cq))) sc = 80;
+            else if (term.includes(q) || (hj && hj.includes(q)) || (cq && cterm.includes(cq))) sc = 60;
+            else if (ru.startsWith(q)) sc = 45;
+            else if (ru.includes(q) || defKo.includes(q)) sc = 30;
+            if (sc > 0) dHits.push({ badge, item: it, sc });
+          }
+        }
+        dHits.sort((a, b) => b.sc - a.sc);
+      }
+      const hHits = hanjaSeed
+        .map((h) => {
+          const rd = (h.reading || '').toLowerCase();
+          const mn = (h.meaning || '').toLowerCase();
+          let sc = 0;
+          if (h.hanja === raw || rd === q) sc = 100;
+          else if (h.hanja.includes(raw) || rd.startsWith(q)) sc = 80;
+          else if (rd.includes(q) || mn.includes(q)) sc = 40;
+          else if ((h.words || []).some((w) => (w.word || '').includes(raw) || (w.hanja || '').includes(raw) || (w.ru || '').toLowerCase().includes(q))) sc = 25;
+          return { h, sc };
+        })
+        .filter((x) => x.sc > 0)
+        .sort((a, b) => b.sc - a.sc)
+        .slice(0, 4)
+        .map((x) => x.h);
+
+      const rows = [];
+      dHits.slice(0, 8).forEach((dh, i) => rows.push(`<button class="home-sr-item" type="button" data-dh-d="${i}"><div class="home-sr-main"><span class="home-sr-title ko">${escapeHtml(dh.item.term)}${dh.item.hanja ? ` <span class="hanja" style="color:var(--gold);font-size:12px">${escapeHtml(dh.item.hanja)}</span>` : ''}</span><span class="home-sr-sub">${escapeHtml(dh.item.ru || '')}</span></div><span class="badge badge-gold">${escapeHtml(dh.badge)}</span></button>`));
+      hHits.forEach((h) => rows.push(`<button class="home-sr-item" type="button" data-dh-h="${escapeHtml(h.hanja)}"><div class="home-sr-main"><span class="home-sr-title"><span class="hanja">${escapeHtml(h.hanja)}</span> · <span class="ko">${escapeHtml(h.reading || '')}</span></span><span class="home-sr-sub">${escapeHtml(h.meaning || '')}</span></div><span class="badge badge-ok">한자</span></button>`));
+      rows.push(`<button class="home-sr-item" type="button" data-dh-full="1"><div class="home-sr-main"><span class="home-sr-title">Искать «${escapeHtml(raw)}» в полной базе 한자</span><span class="home-sr-sub">9 031 знак · этимология · слова TOPIK</span></div><span class="badge badge-muted">→</span></button>`);
+
+      dhRes.innerHTML = rows.join('');
+      dhRes.style.display = 'flex';
+      dhRes.querySelectorAll('[data-dh-d]').forEach((b) => b.addEventListener('click', () => {
+        const dh = dHits[Number(b.dataset.dhD)];
+        if (dh) openDictEntryModal(dh.item);
+      }));
+      dhRes.querySelectorAll('[data-dh-h]').forEach((b) => b.addEventListener('click', () => openHanjaModal(b.dataset.dhH)));
+      dhRes.querySelector('[data-dh-full]')?.addEventListener('click', () => {
+        const hs = document.getElementById('hanjaSearch');
+        if (hs) hs.value = raw;
+        openDictSection('hanja');
+        if (hs) hs.dispatchEvent(new Event('input'));
+      });
+    };
+    dhInput?.addEventListener('input', renderDictHubSearch);
+    dhInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { dhInput.value = ''; renderDictHubSearch(); }
+    });
+    dhClear?.addEventListener('click', () => {
+      if (dhInput) { dhInput.value = ''; dhInput.focus(); }
+      renderDictHubSearch();
+    });
     document.getElementById('dictExtraSearch')?.addEventListener('input', () => {
       extraDictPage = 1;
       renderExtraDict();
