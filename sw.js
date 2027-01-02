@@ -1,4 +1,4 @@
-const APP_VERSION = '0.71.8';
+const APP_VERSION = '0.71.9';
 const CACHE_NAME = `geulspace-${APP_VERSION}`;
 const ASSETS = [
   './',
