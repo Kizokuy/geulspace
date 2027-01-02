@@ -3848,9 +3848,58 @@
       });
     };
 
+    const renderInviteLinkState = async () => {
+      const wrap = document.getElementById('inviteLinkBox');
+      if (!wrap || !window.GeulAuth) return;
+      if (!window.GeulAuth.getStatus().isAdmin) {
+        wrap.style.display = 'none';
+        return;
+      }
+      wrap.style.display = 'block';
+      const badge = document.getElementById('inviteLinkStatusBadge');
+      const hint = document.getElementById('inviteLinkMigrationHint');
+      const urlRow = document.getElementById('inviteLinkUrlRow');
+      const urlInp = document.getElementById('inviteLinkUrlInput');
+      const toggleBtn = document.getElementById('toggleInviteLinkBtn');
+      const metaEl = document.getElementById('inviteLinkUsesMeta');
+      const rotateBtn = document.getElementById('rotateInviteLinkBtn');
+      try {
+        const st = await window.GeulAuth.getInviteLinkState();
+        if (hint) hint.style.display = 'none';
+        if (rotateBtn) rotateBtn.disabled = false;
+        if (!st.exists) {
+          if (badge) { badge.className = 'badge badge-muted'; badge.textContent = 'Не создана'; }
+          if (urlRow) urlRow.style.display = 'none';
+          if (toggleBtn) toggleBtn.style.display = 'none';
+          if (metaEl) metaEl.textContent = '';
+          return;
+        }
+        if (badge) {
+          badge.className = st.isActive ? 'badge badge-ok' : 'badge badge-muted';
+          badge.textContent = st.isActive ? 'Открыта' : 'Закрыта';
+        }
+        if (urlRow) urlRow.style.display = 'flex';
+        if (urlInp) urlInp.value = st.url || '';
+        if (toggleBtn) {
+          toggleBtn.style.display = 'inline-flex';
+          toggleBtn.textContent = st.isActive ? 'Закрыть ссылку' : 'Открыть ссылку';
+          toggleBtn.dataset.nextActive = st.isActive ? '0' : '1';
+          toggleBtn.className = st.isActive ? 'btn btn-secondary btn-sm' : 'btn btn-primary btn-sm';
+        }
+        if (metaEl) metaEl.textContent = `Входов по этой ссылке: ${st.usesCount || 0}`;
+      } catch (err) {
+        if (badge) { badge.className = 'badge badge-muted'; badge.textContent = 'Нужен SQL'; }
+        if (hint) hint.style.display = 'flex';
+        if (urlRow) urlRow.style.display = 'none';
+        if (toggleBtn) toggleBtn.style.display = 'none';
+        if (metaEl) metaEl.textContent = '';
+      }
+    };
+
     const renderInviteList = async () => {
       const box = document.getElementById('inviteList');
       if (!box || !window.GeulAuth) return;
+      renderInviteLinkState();
       if (!window.GeulAuth.getStatus().isAdmin) {
         box.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted)">Вы можете приглашать новых друзей. Полный список видит только владелец.</div>`;
         return;
@@ -3880,12 +3929,64 @@
       });
     }
 
+    document.getElementById('copyInviteLinkBtn')?.addEventListener('click', async () => {
+      const val = document.getElementById('inviteLinkUrlInput')?.value || '';
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        showToast('Ссылка-приглашение скопирована');
+      } catch {
+        const inp = document.getElementById('inviteLinkUrlInput');
+        if (inp) { inp.select(); document.execCommand('copy'); }
+        showToast('Ссылка-приглашение скопирована');
+      }
+    });
+
+    document.getElementById('toggleInviteLinkBtn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const nextActive = btn.dataset.nextActive === '1';
+      try {
+        await window.GeulAuth.setInviteLinkActive(nextActive);
+        showToast(nextActive ? 'Ссылка открыта' : 'Ссылка закрыта');
+        renderInviteLinkState();
+      } catch (err) {
+        showToast(err.message || 'Не удалось обновить статус ссылки');
+      }
+    });
+
+    document.getElementById('rotateInviteLinkBtn')?.addEventListener('click', async () => {
+      const already = Boolean(document.getElementById('inviteLinkUrlInput')?.value);
+      if (already && !window.confirm('Создать новый адрес ссылки? Старая ссылка сразу перестанет работать.')) return;
+      try {
+        const res = await window.GeulAuth.generateNewInviteLink();
+        showToast('Создана новая открытая ссылка');
+        renderInviteLinkState();
+        if (res.url) {
+          try { await navigator.clipboard.writeText(res.url); showToast('Новая ссылка создана и скопирована'); } catch {}
+        }
+      } catch (err) {
+        showToast(err.message || 'Не удалось создать ссылку');
+      }
+    });
+
+    const gateInviteBanner = document.getElementById('gateInviteBanner');
+    if (gateInviteBanner && window.GeulAuth?.hasPendingInvite?.()) {
+      gateInviteBanner.style.display = 'flex';
+    }
+
     if (window.GeulAuth) {
       window.GeulAuth.onChange(updateAuthUI);
       window.GeulAuth.init();
 
+      window.addEventListener('geul:invite-redeemed', () => {
+        showToast('Доступ по ссылке-приглашению активирован');
+      });
+
       window.addEventListener('geul:auth-denied', (e) => {
-        const msg = `Доступ закрыт: ${e.detail?.email || 'этот email'} не найден в списке приглашённых (whitelist).`;
+        const reason = e.detail?.reason || '';
+        const msg = reason
+          ? `Доступ закрыт: ${reason}`
+          : `Доступ закрыт: ${e.detail?.email || 'этот email'} не найден в списке приглашённых (whitelist).`;
         authErr.innerHTML = `${ico('xCircle')}<span>${escapeHtml(msg)}</span>`;
         authErr.style.display = 'flex';
         if (gateErr) {
