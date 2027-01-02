@@ -1335,7 +1335,7 @@
         ${task.blanks.map((b) => `
           <div>
             <label for="blank-${b.key}" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:5px;color:var(--accent)">${escapeHtml(b.label)}</label>
-            <input class="korean-input ko" id="blank-${b.key}" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" value="${escapeHtml(draft[b.key] || '')}" placeholder="${escapeHtml(b.placeholder)}" />
+            <input class="korean-input ko" id="blank-${b.key}" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" value="${escapeHtml(draft[b.key] || '')}" placeholder="${task.type === '51' ? 'Введите фразу (-습니다 / -(으)십시오)…' : 'Введите фразу (-ㄴ다/는다/이다)…'}" />
           </div>
         `).join('')}
       </div>
