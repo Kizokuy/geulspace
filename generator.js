@@ -488,8 +488,8 @@ window.GeulGenerator = (function () {
         points: 10, level: 'TOPIK II · 실전', title: pick.title, subtitle: pick.subtitle,
         promptHtml: makePromptHtml(pick.plain), promptPlain: pick.plain, hints: pick.hints,
         blanks: [
-          { key: 'a', label: '㉠ (1-й пропуск)', placeholder: pick.ans.a },
-          { key: 'b', label: '㉡ (2-й пропуск)', placeholder: pick.ans.b }
+          { key: 'a', label: '㉠ (1-й пропуск)', placeholder: 'Введите ответ для ㉠' },
+          { key: 'b', label: '㉡ (2-й пропуск)', placeholder: 'Введите ответ для ㉡' }
         ],
         modelAnswer: pick.ans, explanation: pick.exp
       };
@@ -575,8 +575,8 @@ window.GeulGenerator = (function () {
       subtitle: 'Объяснительный текст (-ㄴ다/는다)',
       promptHtml: makePromptHtml(pick.plain), promptPlain: pick.plain, hints: pick.hints,
       blanks: [
-        { key: 'a', label: '㉠ (1-й пропуск)', placeholder: pick.ans.a },
-        { key: 'b', label: '㉡ (2-й пропуск)', placeholder: pick.ans.b }
+        { key: 'a', label: '㉠ (1-й пропуск)', placeholder: 'Введите ответ для ㉠' },
+        { key: 'b', label: '㉡ (2-й пропуск)', placeholder: 'Введите ответ для ㉡' }
       ],
       modelAnswer: pick.ans, explanation: pick.exp
     };
