@@ -9,15 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeulSpace" />
   <title>GeulSpace — Студия корейского языка</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.72.0" />
-  <link rel="icon" href="./favicon-32.png?v=0.72.0" sizes="32x32" type="image/png" />
-  <link rel="icon" href="./icon-192.png?v=0.72.0" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.72.0" sizes="180x180" />
-  <link rel="icon" href="./icon.svg?v=0.72.0" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.73.0" />
+  <link rel="icon" href="./favicon-32.png?v=0.73.0" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./icon-192.png?v=0.73.0" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.73.0" sizes="180x180" />
+  <link rel="icon" href="./icon.svg?v=0.73.0" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.72.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.73.0" />
   <style>
     body.auth-locked { overflow: hidden; }
     body.auth-locked header.app-header,
@@ -51,6 +51,9 @@
       <div id="gateChecking" style="display:none;font-size:13.5px;color:var(--text-muted);margin-bottom:14px">
         Проверяю доступ…
         <div class="gate-progress"><span></span></div>
+      </div>
+      <div id="gateInviteBanner" class="check-item ok" style="display:none;text-align:left;margin-bottom:14px;font-size:13px">
+        Вы перешли по ссылке-приглашению. Войдите через Google, чтобы получить доступ.
       </div>
       <div id="gateError" class="check-item err" style="display:none;text-align:left;margin-bottom:14px"></div>
       <button class="btn btn-primary" id="gateGoogleBtn" style="width:100%;padding:12px 16px;font-size:14.5px">
@@ -894,7 +897,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
             <div>
               <h3 class="card-title" style="margin:0 0 2px">Обновление приложения</h3>
-              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.72.0</span>
+              <span id="appVersionLabel" style="font-size:12px;color:var(--text-muted)">Версия: 0.73.0</span>
             </div>
             <button class="btn btn-secondary btn-sm" id="checkUpdateBtn"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Проверить обновление</button>
           </div>
@@ -942,6 +945,24 @@
             <input id="inviteEmailInput" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="friend@gmail.com" style="flex:2;min-width:170px;font:inherit;font-size:13.5px;padding:8px 11px;border-radius:10px;border:1px solid var(--border-strong);background:var(--wongoji-bg);color:var(--text)" />
             <input id="inviteNoteInput" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Имя (необяз.)" style="flex:1;min-width:110px;font:inherit;font-size:13.5px;padding:8px 11px;border-radius:10px;border:1px solid var(--border-strong);background:var(--wongoji-bg);color:var(--text)" />
             <button class="btn btn-gold btn-sm" id="inviteAddBtn">+ Добавить</button>
+          </div>
+          <div id="inviteLinkBox" style="display:none;margin:0 0 12px;padding:11px 12px;border-radius:12px;border:1px solid var(--border-strong);background:var(--surface-alt)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <strong style="font-size:13px">Ссылка-приглашение</strong>
+              <span class="badge badge-muted" id="inviteLinkStatusBadge">Не создана</span>
+            </div>
+            <div id="inviteLinkMigrationHint" class="check-item warn" style="display:none;font-size:12px;margin-bottom:8px">
+              Чтобы включить ссылку-приглашение, выполните <code>supabase/invite_links.sql</code> в Supabase SQL Editor (создаётся 1 строка &lt; 100 байт).
+            </div>
+            <div id="inviteLinkUrlRow" style="display:none;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+              <input id="inviteLinkUrlInput" type="text" readonly style="flex:1;min-width:190px;font:inherit;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text)" />
+              <button class="btn btn-secondary btn-sm" id="copyInviteLinkBtn" type="button">Копировать</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <button class="btn btn-primary btn-sm" id="toggleInviteLinkBtn" type="button" style="display:none">Открыть ссылку</button>
+              <button class="btn btn-ghost btn-sm" id="rotateInviteLinkBtn" type="button">Сгенерировать новую</button>
+              <span id="inviteLinkUsesMeta" style="font-size:11.5px;color:var(--text-muted);margin-left:auto"></span>
+            </div>
           </div>
           <div id="inviteSearchWrap" style="display:none;margin-bottom:10px">
             <input id="inviteSearchInput" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Поиск по email или имени…" style="width:100%;font:inherit;font-size:13px;padding:7px 11px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text)" />
@@ -1144,20 +1165,20 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data/tasks.js?v=0.72.0"></script>
-  <script src="./data/templates.js?v=0.72.0"></script>
-  <script src="./data/grammar.js?v=0.72.0"></script>
-  <script src="./data/reading.js?v=0.72.0"></script>
-  <script src="./data/hanja_preview.js?v=0.72.0"></script>
-  <script src="./data/hanja_ext.js?v=0.72.0"></script>
-  <script src="./data/quotes.js?v=0.72.0"></script>
-  <script src="./data/changelog.js?v=0.72.0"></script>
-  <script src="./dict-db.js?v=0.72.0"></script>
-  <script src="./wongoji.js?v=0.72.0"></script>
-  <script src="./ai-service.js?v=0.72.0"></script>
-  <script src="./generator.js?v=0.72.0"></script>
-  <script src="./srs.js?v=0.72.0"></script>
-  <script src="./auth-sync.js?v=0.72.0"></script>
-  <script src="./app.js?v=0.72.0"></script>
+  <script src="./data/tasks.js?v=0.73.0"></script>
+  <script src="./data/templates.js?v=0.73.0"></script>
+  <script src="./data/grammar.js?v=0.73.0"></script>
+  <script src="./data/reading.js?v=0.73.0"></script>
+  <script src="./data/hanja_preview.js?v=0.73.0"></script>
+  <script src="./data/hanja_ext.js?v=0.73.0"></script>
+  <script src="./data/quotes.js?v=0.73.0"></script>
+  <script src="./data/changelog.js?v=0.73.0"></script>
+  <script src="./dict-db.js?v=0.73.0"></script>
+  <script src="./wongoji.js?v=0.73.0"></script>
+  <script src="./ai-service.js?v=0.73.0"></script>
+  <script src="./generator.js?v=0.73.0"></script>
+  <script src="./srs.js?v=0.73.0"></script>
+  <script src="./auth-sync.js?v=0.73.0"></script>
+  <script src="./app.js?v=0.73.0"></script>
 </body>
 </html>
