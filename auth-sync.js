@@ -7,6 +7,31 @@ window.GEUL_SUPABASE_CONFIG = {
 
 window.GeulAuth = (function () {
   const CFG_KEY = 'geulspace_supabase_cfg_v1';
+  const PENDING_INVITE_KEY = 'geulspace_pending_invite_v1';
+
+  function captureInviteFromUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const token = (params.get('invite') || '').trim();
+      if (token && token.length >= 16) {
+        localStorage.setItem(PENDING_INVITE_KEY, token);
+        params.delete('invite');
+        const qs = params.toString();
+        const cleanUrl = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+    } catch {}
+  }
+
+  function getPendingInviteToken() {
+    try { return (localStorage.getItem(PENDING_INVITE_KEY) || '').trim(); } catch { return ''; }
+  }
+
+  function clearPendingInviteToken() {
+    try { localStorage.removeItem(PENDING_INVITE_KEY); } catch {}
+  }
+
+  captureInviteFromUrl();
   let client = null;
   let session = null;
   let whitelisted = false;
@@ -112,7 +137,51 @@ window.GeulAuth = (function () {
     }
     checking = true;
     emit();
-    const { data, error } = await client.rpc('is_whitelisted');
+    let { data, error } = await client.rpc('is_whitelisted');
+    if (error || data !== true) {
+      const pendingToken = getPendingInviteToken();
+      if (pendingToken) {
+        clearPendingInviteToken();
+        try {
+          const redeem = await client.rpc('redeem_invite_token', { p_token: pendingToken });
+          if (!redeem.error && (redeem.data === 'ok' || redeem.data === 'already_whitelisted')) {
+            const recheck = await client.rpc('is_whitelisted');
+            data = recheck.data;
+            error = recheck.error;
+            if (!error && data === true && redeem.data === 'ok') {
+              window.dispatchEvent(new CustomEvent('geul:invite-redeemed', { detail: { email: session.user.email || '' } }));
+            }
+          } else {
+            const reason = redeem.error
+              ? redeem.error.message
+              : (redeem.data === 'closed'
+                ? 'Ссылка-приглашение сейчас закрыта владельцем.'
+                : 'Ссылка-приглашение устарела или недействительна.');
+            checking = false;
+            whitelisted = false;
+            isAdmin = false;
+            canInvite = false;
+            const email = session.user.email || '';
+            await client.auth.signOut();
+            session = null;
+            emit();
+            window.dispatchEvent(new CustomEvent('geul:auth-denied', { detail: { email, reason } }));
+            return false;
+          }
+        } catch (err) {
+          checking = false;
+          whitelisted = false;
+          isAdmin = false;
+          canInvite = false;
+          const email = session.user.email || '';
+          await client.auth.signOut();
+          session = null;
+          emit();
+          window.dispatchEvent(new CustomEvent('geul:auth-denied', { detail: { email, reason: err?.message || 'Ошибка активации ссылки' } }));
+          return false;
+        }
+      }
+    }
     checking = false;
     if (error || data !== true) {
       whitelisted = false;
@@ -279,6 +348,86 @@ window.GeulAuth = (function () {
     return clean;
   }
 
+  function generateInviteToken() {
+    const bytes = new Uint8Array(18);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function buildInviteUrl(token) {
+    if (!token) return '';
+    return `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(token)}`;
+  }
+
+  async function getInviteLinkState() {
+    if (!client || !isAdmin) throw new Error('Доступно только владельцу');
+    const { data, error } = await client
+      .from('invite_link_state')
+      .select('token, is_active, uses_count, updated_at')
+      .eq('id', 1)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return { exists: false, token: '', url: '', isActive: false, usesCount: 0, updatedAt: null };
+    return {
+      exists: true,
+      token: data.token || '',
+      url: buildInviteUrl(data.token),
+      isActive: Boolean(data.is_active),
+      usesCount: Number(data.uses_count || 0),
+      updatedAt: data.updated_at || null
+    };
+  }
+
+  async function generateNewInviteLink() {
+    if (!client || !isAdmin) throw new Error('Доступно только владельцу');
+    const token = generateInviteToken();
+    const updatedBy = (session?.user?.email || '').toLowerCase() || null;
+    const now = new Date().toISOString();
+    const { error } = await client
+      .from('invite_link_state')
+      .upsert({
+        id: 1,
+        token,
+        is_active: true,
+        uses_count: 0,
+        updated_at: now,
+        updated_by: updatedBy
+      }, { onConflict: 'id' });
+    if (error) throw error;
+    return {
+      exists: true,
+      token,
+      url: buildInviteUrl(token),
+      isActive: true,
+      usesCount: 0,
+      updatedAt: now
+    };
+  }
+
+  async function setInviteLinkActive(active) {
+    if (!client || !isAdmin) throw new Error('Доступно только владельцу');
+    const updatedBy = (session?.user?.email || '').toLowerCase() || null;
+    const { data, error } = await client
+      .from('invite_link_state')
+      .update({
+        is_active: Boolean(active),
+        updated_at: new Date().toISOString(),
+        updated_by: updatedBy
+      })
+      .eq('id', 1)
+      .select('token, is_active, uses_count, updated_at')
+      .single();
+    if (error) throw error;
+    return {
+      exists: true,
+      token: data.token || '',
+      url: buildInviteUrl(data.token),
+      isActive: Boolean(data.is_active),
+      usesCount: Number(data.uses_count || 0),
+      updatedAt: data.updated_at || null
+    };
+  }
+
   async function pullState() {
     if (!client || !session?.user || !whitelisted) return null;
     const { data, error } = await client
@@ -410,6 +559,10 @@ window.GeulAuth = (function () {
     updateWhitelistNote,
     setCanInvite,
     removeWhitelistEmail,
+    getInviteLinkState,
+    generateNewInviteLink,
+    setInviteLinkActive,
+    hasPendingInvite: () => Boolean(getPendingInviteToken()),
     pingPresence
   };
 })();
