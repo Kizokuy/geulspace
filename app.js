@@ -2631,12 +2631,12 @@
     idioms: {
       eyebrow: 'Словарь · 관용어 · 속담',
       title: 'Идиомы и пословицы',
-      sub: '200 устойчивых выражений и пословиц с корейским толкованием, русским смыслом и озвученными примерами.'
+      sub: '223 устойчивых выражения и пословицы (включая 65 속담) с корейским толкованием, русским смыслом и озвученными примерами.'
     },
     sajaseong: {
       eyebrow: 'Словарь · 사자성어',
       title: 'Иероглифические идиомы',
-      sub: '200 четырёхсложных выражений с 한자, дословным смыслом, толкованием на корейском и примерами.'
+      sub: '204 четырёхсложных выражения с 한자, дословным смыслом, толкованием на корейском и примерами.'
     },
     mimetics: {
       eyebrow: 'Словарь · 의성어 · 의태어',
@@ -2647,6 +2647,7 @@
   let activeExtraDict = null;
   let extraDictPage = 1;
   let extraDictKnownFilter = 'all';
+  let extraDictTopicFilter = 'all';
   const EXTRA_DICT_PAGE_SIZE = 12;
 
   function showDictHub() {
@@ -2661,7 +2662,7 @@
 
   async function loadExtraDicts() {
     if (window._geulDicts) return window._geulDicts;
-    const res = await fetch('./data/dictionaries.json?v=0.66.0');
+    const res = await fetch('./data/dictionaries.json?v=0.71.0');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     window._geulDicts = data;
@@ -2775,12 +2776,22 @@
       if (fk === 'unseen') p.textContent = `Изучаю (${all.length - knTotal})`;
       if (fk === 'known') p.textContent = `Знаю (${knTotal})`;
     });
+    document.querySelectorAll('#dictExtraTopicFilters .pill').forEach((p) => {
+      p.classList.toggle('active', p.dataset.dtFilter === extraDictTopicFilter);
+    });
     const q = (document.getElementById('dictExtraSearch')?.value || '').trim().toLowerCase();
     const cq = normCompact(q);
     const scoredDict = [];
     for (const item of all) {
       if (extraDictKnownFilter === 'known' && !isKnownItem('d', item.id)) continue;
       if (extraDictKnownFilter === 'unseen' && isKnownItem('d', item.id)) continue;
+      if (extraDictTopicFilter === 'news') {
+        const hasNews = (item.examples || []).some((ex) => /TOPIK|Новости|Работа/i.test(ex.tag || ''));
+        if (!hasNews) continue;
+      } else if (extraDictTopicFilter === 'fiction') {
+        const hasFic = (item.examples || []).some((ex) => /Быт|Жизнь|Природа|Семья|Чат|Культура|Мысли/i.test(ex.tag || ''));
+        if (!hasFic) continue;
+      }
       if (!q) { scoredDict.push({ item, sc: 1 }); continue; }
       const term = String(item.term || '').toLowerCase();
       const cterm = normCompact(term);
@@ -2874,6 +2885,7 @@
     activeExtraDict = key;
     extraDictPage = 1;
     extraDictKnownFilter = 'all';
+    extraDictTopicFilter = 'all';
     if (hPanel) hPanel.style.display = 'none';
     if (ePanel) ePanel.style.display = 'block';
     const eyebrow = document.getElementById('dictExtraEyebrow');
@@ -4853,6 +4865,101 @@
         renderExtraDict();
       });
     });
+    document.querySelectorAll('#dictExtraTopicFilters .pill').forEach((p) => {
+      p.addEventListener('click', () => {
+        extraDictTopicFilter = p.dataset.dtFilter || 'all';
+        extraDictPage = 1;
+        renderExtraDict();
+      });
+    });
+
+    // Q25–Q27 Headline Idiom Trainer (100% offline, uses dictionaries.json)
+    let hqCorrect = 0;
+    let hqTotal = 0;
+    const hqModal = document.getElementById('headlineQuizModal');
+    const hqBody = document.getElementById('headlineQuizBody');
+    const hqBadge = document.getElementById('hqScoreBadge');
+    const nextHeadlineQuestion = async () => {
+      if (!hqBody) return;
+      hqBody.innerHTML = `<div style="color:var(--text-muted);font-size:13.5px">Загружаю словарь…</div>`;
+      const data = await loadExtraDicts();
+      const pool = [...(data.idioms || []), ...(data.sajaseong || [])].filter((x) => x && x.term && x.ru);
+      if (pool.length < 4) return;
+      const target = pool[Math.floor(Math.random() * pool.length)];
+      const distractors = [];
+      const used = new Set([target.id]);
+      while (distractors.length < 3 && used.size < pool.length) {
+        const cand = pool[Math.floor(Math.random() * pool.length)];
+        if (used.has(cand.id)) continue;
+        used.add(cand.id);
+        distractors.push(cand);
+      }
+      const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+      const exList = target.examples || [];
+      const bestEx = exList.find((e) => /TOPIK|Новости/i.test(e.tag || '')) || exList[0];
+      const badgeTxt = target.hanja ? '사자성어' : (target.kind || '관용어');
+
+      hqBody.innerHTML = `
+        <div class="card-subtle" style="padding:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+            <span class="badge badge-accent">${escapeHtml(badgeTxt)}</span>
+            ${bestEx?.tag ? `<span class="badge badge-muted">${escapeHtml(bestEx.tag)}</span>` : ''}
+          </div>
+          <div class="ko" style="font-size:21px;font-weight:700;color:var(--accent);line-height:1.35">${escapeHtml(target.term)}${target.hanja ? ` <span class="hanja" style="color:var(--gold);font-size:16px">(${escapeHtml(target.hanja)})</span>` : ''}</div>
+          ${bestEx?.ko ? `<div class="ko" style="font-size:13.5px;color:var(--text-muted);margin-top:6px;line-height:1.5">«${escapeHtml(bestEx.ko)}»</div>` : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px" id="hqOptions">
+          ${options.map((opt, idx) => `<button class="btn btn-secondary" type="button" data-hq-opt="${idx}" style="justify-content:flex-start;text-align:left;padding:10px 12px;font-size:13.5px">${idx + 1}. ${escapeHtml(opt.ru)}</button>`).join('')}
+        </div>
+        <div id="hqExplain" style="display:none;margin-top:12px"></div>
+      `;
+      let answered = false;
+      hqBody.querySelectorAll('[data-hq-opt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (answered) return;
+          answered = true;
+          const picked = options[Number(btn.dataset.hqOpt)];
+          const ok = picked.id === target.id;
+          hqTotal += 1;
+          if (ok) hqCorrect += 1;
+          if (hqBadge) hqBadge.textContent = `${hqCorrect} / ${hqTotal}`;
+          hqBody.querySelectorAll('[data-hq-opt]').forEach((b, i) => {
+            b.disabled = true;
+            if (options[i].id === target.id) {
+              b.style.borderColor = 'var(--ok)';
+              b.style.background = 'var(--ok-soft)';
+              b.style.color = 'var(--ok)';
+            } else if (b === btn && !ok) {
+              b.style.borderColor = 'var(--err)';
+              b.style.background = 'var(--err-soft)';
+              b.style.color = 'var(--err)';
+            }
+          });
+          const exp = hqBody.querySelector('#hqExplain');
+          if (exp) {
+            exp.style.display = 'block';
+            exp.innerHTML = `
+              <div class="card-subtle" style="padding:12px">
+                <div style="font-size:13.5px;font-weight:700;color:${ok ? 'var(--ok)' : 'var(--err)'};margin-bottom:4px">${ok ? 'Верно!' : `Неверно. Правильно: ${escapeHtml(target.ru)}`}</div>
+                ${target.defKo ? `<div class="ko" style="font-size:12.5px;color:var(--text-muted);margin-bottom:4px">${escapeHtml(target.defKo)}</div>` : ''}
+                ${bestEx?.ru ? `<div style="font-size:12.5px;margin-bottom:8px">${escapeHtml(bestEx.ru)}</div>` : ''}
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button class="btn btn-primary btn-sm" type="button" id="hqNextBtn">Следующий вопрос →</button>
+                  <button class="btn btn-ghost btn-sm" type="button" id="hqOpenCardBtn">Открыть карточку</button>
+                </div>
+              </div>`;
+            exp.querySelector('#hqNextBtn')?.addEventListener('click', nextHeadlineQuestion);
+            exp.querySelector('#hqOpenCardBtn')?.addEventListener('click', () => openDictEntryModal(target));
+          }
+        });
+      });
+    };
+    document.getElementById('openHeadlineQuizBtn')?.addEventListener('click', () => {
+      hqModal?.classList.add('open');
+      nextHeadlineQuestion();
+    });
+    document.getElementById('closeHeadlineQuizModal')?.addEventListener('click', () => hqModal?.classList.remove('open'));
+    hqModal?.addEventListener('click', (e) => { if (e.target.id === 'headlineQuizModal') hqModal.classList.remove('open'); });
     document.getElementById('dictExtraSearch')?.addEventListener('input', () => {
       extraDictPage = 1;
       renderExtraDict();
