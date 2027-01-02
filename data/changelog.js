@@ -1,6 +1,18 @@
 /* Auto-generated from CHANGELOG.md */
 window.GEUL_CHANGELOG = [
   {
+    "version": "0.73.1",
+    "date": "2027-01-03",
+    "sections": [
+      {
+        "title": "Исправлено",
+        "items": [
+          "**Очистка OAuth-токенов из адресной строки:** хвост `#access_token=...&refresh_token=...` после входа через Google теперь автоматически убирается из URL."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.73.0",
     "date": "2027-01-03",
     "sections": [
