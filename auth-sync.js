@@ -31,6 +31,20 @@ window.GeulAuth = (function () {
     try { localStorage.removeItem(PENDING_INVITE_KEY); } catch {}
   }
 
+  function cleanOAuthHashFromUrl() {
+    try {
+      const h = window.location.hash || '';
+      if (
+        h.includes('access_token=') ||
+        h.includes('refresh_token=') ||
+        h.includes('provider_token=') ||
+        h.includes('error_description=')
+      ) {
+        window.history.replaceState({}, '', window.location.pathname + window.location.search);
+      }
+    } catch {}
+  }
+
   captureInviteFromUrl();
   let client = null;
   let session = null;
@@ -111,6 +125,7 @@ window.GeulAuth = (function () {
     client.auth.onAuthStateChange(async (_evt, newSession) => {
       session = newSession;
       if (session?.user) {
+        cleanOAuthHashFromUrl();
         await verifyWhitelistAndPull();
       } else {
         whitelisted = false;
@@ -259,6 +274,7 @@ window.GeulAuth = (function () {
       const c = await ensureClient();
       const { data } = await c.auth.getSession();
       session = data?.session || null;
+      cleanOAuthHashFromUrl();
       if (session?.user) {
         await verifyWhitelistAndPull();
       } else {
