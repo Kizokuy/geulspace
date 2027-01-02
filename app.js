@@ -1101,6 +1101,27 @@
     }
   }
 
+  function deleteCustomTaskById(taskId) {
+    if (!taskId) return;
+    if (!window.confirm('Удалить это сгенерированное задание?')) return;
+    window.GeulGenerator.deleteCustomTask(taskId);
+    delete state.drafts[taskId];
+    delete state.draftMeta[taskId];
+    if (!state.deletedCustomIds.includes(taskId)) {
+      state.deletedCustomIds.push(taskId);
+      localStorage.setItem(DELETED_TASKS_KEY, JSON.stringify(state.deletedCustomIds.slice(-150)));
+    }
+    saveJson(DRAFT_KEY, state.drafts);
+    if (state.activeTaskId === taskId) {
+      const remaining = getAllTasks();
+      state.activeTaskId = remaining[0]?.id;
+    }
+    renderTaskList();
+    renderWorkspace();
+    updateHomeStats();
+    showToast('Сгенерированное задание удалено');
+  }
+
   // Practice sidebar
   function renderTaskList() {
     const all = getAllTasks();
@@ -1117,22 +1138,40 @@
       const hasAI = Boolean(state.lastAI[t.id] || (state.history[t.id] && state.history[t.id].length));
       const tagIcon = (t.sourceTag === 'ai' || t.sourceTag === '✨') ? ico('sparkles', 'ico-sm') : ((t.sourceTag === 'gen' || t.sourceTag === '🎲') ? ico('shuffle', 'ico-sm') : '');
       const tag = tagIcon ? `<span style="display:inline-flex;margin-right:3px">${tagIcon}</span>` : (t.sourceTag ? `<span style="margin-right:3px">${escapeHtml(t.sourceTag)}</span>` : '');
+      const statusBadge = hasAI ? `<span class="badge badge-ok">${ico('check', 'ico-sm')}</span>` : (hasDraft ? '<span class="badge badge-muted">черновик</span>' : '');
+      const delAction = t.isCustom ? `<button type="button" class="task-item-del" data-del-task-id="${t.id}" title="Удалить сгенерированное задание" aria-label="Удалить сгенерированное задание">${ico('trash', 'ico-sm')}</button>` : '';
       return `
-        <button class="task-item ${isActive ? 'active' : ''}" data-task-id="${t.id}">
+        <div class="task-item ${isActive ? 'active' : ''}" role="button" tabindex="0" data-task-id="${t.id}">
           <div class="task-item-top">
             <span class="badge ${t.type === '54' ? 'badge-gold' : 'badge-accent'}">${tag}Q${t.type} · ${t.points}б.</span>
-            ${hasAI ? `<span class="badge badge-ok">${ico('check', 'ico-sm')}</span>` : (hasDraft ? '<span class="badge badge-muted">черновик</span>' : '')}
+            <span class="task-item-actions">${statusBadge}${delAction}</span>
           </div>
           <div class="task-item-title">${escapeHtml(t.title)}</div>
           <div class="task-item-meta"><span>${escapeHtml(t.level)}</span><span>${t.minChars ? `${t.minChars}–${t.maxChars}자` : '2 пропуска'}</span></div>
-        </button>`;
+        </div>`;
     }).join('');
 
-    listEl.querySelectorAll('.task-item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.activeTaskId = btn.dataset.taskId;
+    listEl.querySelectorAll('.task-item').forEach((row) => {
+      const openTask = () => {
+        state.activeTaskId = row.dataset.taskId;
         renderTaskList();
         renderWorkspace();
+      };
+      row.addEventListener('click', openTask);
+      row.addEventListener('keydown', (e) => {
+        if (e.target !== row) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openTask();
+        }
+      });
+    });
+
+    listEl.querySelectorAll('.task-item-del').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        btn.blur();
+        deleteCustomTaskById(btn.dataset.delTaskId);
       });
     });
   }
@@ -1422,23 +1461,7 @@
     // Bind controls
     const delBtn = document.getElementById('deleteTaskBtn');
     if (delBtn) {
-      delBtn.addEventListener('click', () => {
-        if (!window.confirm('Удалить это сгенерированное задание?')) return;
-        window.GeulGenerator.deleteCustomTask(task.id);
-        delete state.drafts[task.id];
-        delete state.draftMeta[task.id];
-        if (!state.deletedCustomIds.includes(task.id)) {
-          state.deletedCustomIds.push(task.id);
-          localStorage.setItem(DELETED_TASKS_KEY, JSON.stringify(state.deletedCustomIds.slice(-150)));
-        }
-        saveJson(DRAFT_KEY, state.drafts);
-        const remaining = getAllTasks();
-        state.activeTaskId = remaining[0]?.id;
-        renderTaskList();
-        renderWorkspace();
-        updateHomeStats();
-        showToast('Сгенерированное задание удалено');
-      });
+      delBtn.addEventListener('click', () => deleteCustomTaskById(task.id));
     }
 
     document.getElementById('clearDraftBtn').addEventListener('click', () => {
